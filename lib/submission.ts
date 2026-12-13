@@ -10,7 +10,7 @@ import {
   type DataPointType,
 } from "@/lib/constants";
 import { normalizeDataPoint } from "@/lib/utils/normalize";
-import { hasUnsafeIdentifierChars, isValidEmail } from "@/lib/utils/validation";
+import { collapseWhitespace, hasUnsafeIdentifierChars, isValidEmail } from "@/lib/utils/validation";
 
 export const MAX_DATA_POINTS = 10;
 export const MAX_VALUE_LENGTH = 200;
@@ -71,7 +71,9 @@ export function sanitizeDataPoints(raw: unknown): Checked<CleanDataPoint[]> {
       return { ok: false, error: "Invalid data point value" };
     }
 
-    const trimmed = (value || "").trim();
+    // A tab or line break pasted into a detail becomes a space; any other
+    // control character still rejects the report below.
+    const trimmed = collapseWhitespace(value || "");
     if (!trimmed) continue;
     if (trimmed.length > MAX_VALUE_LENGTH) {
       return {
@@ -86,7 +88,7 @@ export function sanitizeDataPoints(raw: unknown): Checked<CleanDataPoint[]> {
     if (hasUnsafeIdentifierChars(trimmed)) {
       return {
         ok: false,
-        error: "Details cannot contain < or > or control characters",
+        error: "Details cannot contain < or >, control characters or invisible formatting characters",
       };
     }
 
@@ -207,6 +209,21 @@ export function checkEvidenceFile(file: {
   }
 
   return { ok: true, value: { contentType: sniffed, extension: EVIDENCE_TYPES[sniffed] } };
+}
+
+/** Anything with Supabase's storage API (the browser or the service client). */
+interface StorageClient {
+  storage: { from(bucket: string): { getPublicUrl(path: string): { data: { publicUrl: string } } } };
+}
+
+/**
+ * This project's public URL prefix for the evidence bucket, built the way
+ * /api/submit builds the stored URL (getPublicUrl). Used with
+ * evidenceObjectPath by the delete route (what to remove) and the admin
+ * dashboard (what to link).
+ */
+export function evidenceBucketPrefix(client: StorageClient): string {
+  return client.storage.from("evidence").getPublicUrl("x").data.publicUrl.replace(/x$/, "");
 }
 
 /**

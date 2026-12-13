@@ -109,8 +109,11 @@
 --      (/api/admin/disputes, /api/admin/reports).
 --
 -- 7. admin_delete_report(id): deletes a report and its data points in one
---    transaction, keeping its disputes (report_id set to NULL). Service role
---    only (/api/admin/reports).
+--    transaction, keeping its disputes (report_id set to NULL). Refuses a
+--    report marked disputed (SQLSTATE SG409): deleting it would also delete
+--    the record that a moderator upheld a dispute about its identifiers.
+--    Hide it instead, or clear the dispute first. Service role only
+--    (/api/admin/reports).
 --
 -- Nothing existing is dropped other than the status allow-list CHECKs in 4,
 -- the triggers and the re-created foreign key in 6, and the earlier draft's
@@ -711,6 +714,12 @@ GRANT EXECUTE ON FUNCTION public.admin_clear_disputed(UUID, TEXT)
 -- report_sources, report_trust_legacy and moderation_queue rows go by
 -- their ON DELETE CASCADE. Returns what was deleted (the route removes the
 -- evidence file from storage), or NULL for an unknown id.
+--
+-- A report marked disputed (an upheld dispute) is refused with SQLSTATE
+-- SG409, which /api/admin/reports answers with 409: its data points are
+-- what keeps the identifiers it names flagged, and they would go with it.
+-- The moderator hides it instead (status removed keeps the flag), or
+-- clears the dispute first.
 
 CREATE OR REPLACE FUNCTION public.admin_delete_report(p_report_id UUID)
 RETURNS JSONB
@@ -731,6 +740,10 @@ BEGIN
      FOR UPDATE;
   IF v_report IS NULL THEN
     RETURN NULL;
+  END IF;
+  IF (v_report ->> 'is_disputed')::BOOLEAN THEN
+    RAISE EXCEPTION 'report % has an upheld dispute: hide it instead, or clear the dispute first', p_report_id
+      USING ERRCODE = 'SG409';
   END IF;
 
   UPDATE public.disputes

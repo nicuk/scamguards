@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
+  evidenceBucketPrefix,
   evidenceObjectPath,
   MAX_DATA_POINTS,
   MAX_DESCRIPTION_LENGTH,
@@ -206,5 +209,41 @@ describe("evidenceObjectPath", () => {
     expect(evidenceObjectPath(`${prefix}x.png?download=1`, prefix)).toBeNull();
     expect(evidenceObjectPath("not a url", prefix)).toBeNull();
     expect(evidenceObjectPath(`${prefix}x.png`, "not a url")).toBeNull();
+  });
+});
+
+describe("evidenceBucketPrefix (what the dashboard links and the delete route removes)", () => {
+  const client = {
+    storage: {
+      from: (bucket: string) => ({
+        getPublicUrl: (p: string) => ({
+          data: { publicUrl: `https://abc.supabase.co/storage/v1/object/public/${bucket}/${p}` },
+        }),
+      }),
+    },
+  };
+
+  it("is this project's evidence bucket URL, and only its own files pass", () => {
+    const prefix = evidenceBucketPrefix(client);
+    expect(prefix).toBe("https://abc.supabase.co/storage/v1/object/public/evidence/");
+    expect(evidenceObjectPath(`${prefix}1-a.png`, prefix)).toBe("1-a.png");
+    for (const bad of [
+      "javascript:alert(1)",
+      "https://evil.test/storage/v1/object/public/evidence/1-a.png",
+      "https://abc.supabase.co/storage/v1/object/public/other/1-a.png",
+      `${prefix}../x.png`,
+      null,
+    ]) {
+      expect(evidenceObjectPath(bad, prefix)).toBeNull();
+    }
+  });
+
+  it("is the only way the dashboard decides to link evidence", () => {
+    const page = readFileSync(
+      fileURLToPath(new URL("../../app/admin/dashboard/page.tsx", import.meta.url)),
+      "utf8"
+    );
+    expect(page).toContain("evidenceObjectPath(selectedReport.evidence_url, evidencePrefix) ?");
+    expect(page.match(/href=\{selectedReport\.evidence_url\}/g)).toHaveLength(1);
   });
 });
