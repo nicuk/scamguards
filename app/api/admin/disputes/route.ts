@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getAdminEmail, notAuthorized } from "@/lib/admin-session";
 import { parseDisputeAction } from "@/lib/moderation";
+import { refreshLeaderboard } from "@/lib/leaderboard-data";
 
 export const dynamic = "force-dynamic";
 
@@ -87,6 +88,10 @@ export async function PATCH(request: NextRequest) {
       metadata: { admin: email, ...(result as Record<string, unknown>) },
     });
     if (logError) console.error("Dispute decision audit log error:", logError);
+
+    // an upheld dispute takes an identifier off the most-reported list, a
+    // rejected one can put it back
+    refreshLeaderboard(decision.auditAction);
 
     return NextResponse.json({ result });
   } catch (error) {

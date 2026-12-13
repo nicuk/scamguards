@@ -18,6 +18,13 @@ export function Header() {
     { href: "/", label: t("home") },
     { href: "/search", label: t("search") },
     { href: "/submit", label: t("reportScam") },
+    // Desktop bar from lg up only: between md and lg the bar is already full
+    // (it overflows at 768px without this link); the mobile menu always has it
+    {
+      href: "/most-reported",
+      label: lang === "ms" ? "Paling Dilaporkan" : "Most Reported",
+      wideOnly: true,
+    },
     { href: "/how-it-works", label: t("howItWorks") },
     { href: "/scams", label: lang === "ms" ? "Jenis Penipuan" : "Scam Types" },
   ];
@@ -62,6 +69,7 @@ export function Header() {
                 href={link.href}
                 className={cn(
                   "text-sm font-medium transition-colors hover:text-primary",
+                  "wideOnly" in link && link.wideOnly && "hidden lg:inline",
                   pathname === link.href
                     ? "text-primary"
                     : "text-muted-foreground"

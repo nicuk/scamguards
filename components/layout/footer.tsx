@@ -40,6 +40,14 @@ export function Footer() {
               </li>
               <li>
                 <Link
+                  href="/most-reported"
+                  className="text-muted-foreground hover:text-primary transition-colors"
+                >
+                  Most Reported
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/how-it-works"
                   className="text-muted-foreground hover:text-primary transition-colors"
                 >

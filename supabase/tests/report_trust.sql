@@ -1,6 +1,9 @@
 -- ============================================
--- TEST: report trust migrations (011, 012, optional reset)
+-- TEST: report trust migrations (011, 013, 012, optional reset)
 -- ============================================
+-- 013 (most-reported list) is applied right after 011, so every
+-- get_identifier_trust check below runs on 013's body; its own checks are in
+-- leaderboard.sql, which the same runner executes in a fresh database.
 -- Runs against a THROWAWAY plain Postgres 17 database, never Supabase:
 --   bash supabase/tests/run_report_trust.sh
 -- (starts postgres:17 in Docker, copies supabase/ in, writes the two files
@@ -257,6 +260,13 @@ SELECT pg_temp.check('after unlinking the orphan, 011 re-adds the key, validated
     WHERE conrelid = 'public.disputes'::regclass AND conname = 'disputes_report_id_fkey'));
 DELETE FROM public.disputes WHERE reason = 'orphan';
 
+-- 013 (most-reported list) right after 011 and BEFORE 012: everything below
+-- that reads get_identifier_trust reads 013's body (one source rule, in
+-- report_source_keys). supabase/tests/leaderboard.sql applies 013 AFTER 012.
+\ir ../migrations/013_leaderboard.sql
+SELECT pg_temp.check('013 applied before 012: get_identifier_trust reads report_source_keys',
+  pg_get_functiondef('public.get_identifier_trust(text, text)'::regprocedure) LIKE '%public.report_source_keys%');
+
 -- 011 must be safe while the OLD code still runs: the old path still works
 SET ROLE anon;
 WITH r AS (
@@ -407,6 +417,8 @@ SELECT pg_temp.check('2 legacy fingerprints + 2 non-legacy fingerprints -> 3 sou
 -- them to the snapshot (independent of the clock: the marker decides)
 CREATE TEMP TABLE legacy_before_rerun AS SELECT report_id FROM public.report_trust_legacy;
 \ir ../migrations/011_report_trust.sql
+-- re-running 011 puts its own get_identifier_trust body back; 013 again
+\ir ../migrations/013_leaderboard.sql
 SELECT pg_temp.check('re-applying 011 after new reports exist adds none of them to the snapshot',
   (SELECT COUNT(*) FROM public.report_trust_legacy)
     = (SELECT COUNT(*) FROM legacy_before_rerun)
@@ -992,12 +1004,15 @@ END $$;
 -- kept ones (app-called, read-only, trigger functions). A new definer
 -- function that anon can execute fails this until it is reviewed.
 SELECT pg_temp.check('anon-executable SECURITY DEFINER functions = the reviewed keep list',
-  (SELECT array_agg(p.proname::TEXT ORDER BY p.proname)
+  (SELECT array_agg(p.proname::TEXT ORDER BY p.proname COLLATE "C")
      FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public' AND p.prosecdef
       AND has_function_privilege('anon', p.oid, 'EXECUTE'))
   = ARRAY['auto_flag_suspicious_report', 'check_duplicate_data_point',
-          'check_rate_limit', 'get_identifier_trust', 'get_scammer_stats',
+          'check_rate_limit', 'get_identifier_trust',
+          -- (013's get_most_reported / get_scam_trends / get_leaderboard_candidates
+          -- are service_role only and must never appear here)
+          'get_scammer_stats',
           'increment_sponsor_click', 'search_similar',
           'update_report_disputed_status', 'update_reporter_reputation',
           'update_updated_at_column']);

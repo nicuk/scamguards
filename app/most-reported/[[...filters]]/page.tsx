@@ -1,0 +1,293 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { FileText, ListOrdered, Search } from "lucide-react";
+import { SponsoredProjectsSection } from "@/components/home/sponsored-projects-section";
+import { FOCUS_RING, LeaderboardList } from "@/components/leaderboard/leaderboard-list";
+import { TrendsSection } from "@/components/leaderboard/trends-section";
+import { SITE_NAME, SITE_URL } from "@/lib/seo-config";
+import {
+  LEADERBOARD_BAR,
+  LEADERBOARD_TYPES,
+  LEADERBOARD_WINDOWS,
+  TYPE_FILTER_LABELS,
+  WINDOW_DAYS,
+  WINDOW_LABELS,
+  allLeaderboardFilters,
+  buildLeaderboardJsonLd,
+  isDefaultView,
+  leaderboardMeta,
+  leaderboardPath,
+  leaderboardSegments,
+  parseLeaderboardSegments,
+  type LeaderboardFilters,
+} from "@/lib/leaderboard";
+import { getMostReported, getScamTrends } from "@/lib/leaderboard-data";
+import { jsonLdScript } from "@/lib/json-ld";
+
+// Every view is a static page. The page itself is rebuilt at most every 5
+// minutes: the sponsor board on it caches for 300 s (lib/sponsors.ts), and
+// Next uses the shortest cache on a page, so this says 300 to match what the
+// build actually does. The list and trend data underneath are cached for an
+// hour (LEADERBOARD_REVALIDATE_SECONDS) and cleared whenever a moderator
+// changes a report or a dispute (refreshLeaderboard in the admin routes).
+export const revalidate = 300;
+// NOT dynamicParams = false: on Next 14.2 a revalidateTag on such a route
+// turns every view into a 404 until the next deploy (reproduced with
+// next build && next start). Unknown filter segments still 404 through
+// notFound() in resolve().
+//
+// A failed read never throws (lib/leaderboard-data.ts explains why and
+// how): while cached rows exist the page keeps rendering them, and when
+// there are none this page shows its own "could not be loaded" notice and
+// is kept for only RETRY_AFTER_FAILURE_SECONDS.
+
+interface Params {
+  filters?: string[];
+}
+
+export function generateStaticParams(): Params[] {
+  return allLeaderboardFilters().map((f) => ({ filters: leaderboardSegments(f) }));
+}
+
+function resolve(params: Params): LeaderboardFilters {
+  const filters = parseLeaderboardSegments(params.filters);
+  if (!filters) notFound();
+  return filters;
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<Params>;
+}): Promise<Metadata> {
+  const filters = parseLeaderboardSegments((await params).filters);
+  if (!filters) return { title: `Not Found | ${SITE_NAME}`, robots: { index: false, follow: false } };
+
+  const { title, description } = leaderboardMeta(filters);
+  // Filtered views are for visitors; search engines get the one list page.
+  const canonical = `${SITE_URL}/most-reported`;
+  const url = `${SITE_URL}${leaderboardPath(filters)}`;
+  return {
+    title,
+    description,
+    keywords: [
+      "senarai scammer",
+      "senarai scammer malaysia",
+      "most reported scammer malaysia",
+      "scammer list malaysia",
+      "senarai nombor scammer",
+    ],
+    alternates: { canonical },
+    openGraph: { title, description, url, type: "website", siteName: SITE_NAME },
+    twitter: { card: "summary_large_image", title, description },
+  };
+}
+
+function FilterLink({
+  filters,
+  current,
+  children,
+}: {
+  filters: LeaderboardFilters;
+  current: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link
+      href={leaderboardPath(filters)}
+      aria-current={current ? "page" : undefined}
+      className={`inline-flex h-9 items-center rounded-full border px-3 text-sm font-medium transition-colors ${
+        current
+          ? "border-primary bg-primary text-primary-foreground"
+          : "bg-background hover:bg-accent"
+      } ${FOCUS_RING}`}
+    >
+      {children}
+    </Link>
+  );
+}
+
+export default async function MostReportedPage({ params }: { params: Promise<Params> }) {
+  const filters = resolve(await params);
+  const windowDays = WINDOW_DAYS[filters.window];
+  const trendDays = windowDays ?? 30;
+
+  const [list, trends] = await Promise.all([getMostReported(filters), getScamTrends(trendDays)]);
+  const entries = list.ok ? list.value : [];
+
+  const { title, description } = leaderboardMeta(filters);
+  const heading = "Most Reported Numbers, Accounts and Emails";
+  const windowText = WINDOW_LABELS[filters.window].en.toLowerCase();
+  const typeText = filters.type ? TYPE_FILTER_LABELS[filters.type].toLowerCase() : null;
+  const listLabel = `Most reported${typeText ? ` ${typeText}` : ""}, ${windowText}`;
+  const jsonLd = buildLeaderboardJsonLd(entries, filters, title.replace(/ \| ScamGuards$/, ""), description);
+
+  return (
+    <div className="container mx-auto max-w-3xl px-4 py-12">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />
+
+      <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted-foreground">
+        <Link href="/" className={`hover:text-primary ${FOCUS_RING}`}>
+          Home
+        </Link>
+        <span className="mx-2" aria-hidden="true">/</span>
+        <span className="text-foreground">Most Reported</span>
+      </nav>
+
+      <header className="mb-8">
+        <p className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
+          <ListOrdered className="h-3.5 w-3.5" aria-hidden="true" />
+          <span lang="ms">Senarai scammer dilaporkan</span>
+        </p>
+        <h1 className="mt-4 text-3xl font-bold tracking-tight md:text-4xl">{heading}</h1>
+        <p className="mt-3 text-lg text-muted-foreground">
+          Phone numbers, bank accounts and emails reported most often on ScamGuards. An entry
+          appears only when it was reported by at least {LEADERBOARD_BAR.minSeparateReporters}{" "}
+          separate reporters <strong className="font-semibold text-foreground">and</strong>{" "}
+          confirmed by a moderator, and no moderator has upheld a dispute about it. Being listed
+          means it was reported as a scam by the community, not that its owner has been proven to
+          be a scammer.
+        </p>
+        <p lang="ms" className="mt-3 text-sm text-muted-foreground">
+          <strong>Ringkasan:</strong> senarai nombor telefon, akaun bank dan emel yang paling banyak
+          dilaporkan di ScamGuards. Setiap entri dilaporkan oleh sekurang-kurangnya{" "}
+          {LEADERBOARD_BAR.minSeparateReporters} pelapor berasingan dan disahkan oleh moderator.
+          Ini laporan komuniti, bukan bukti undang-undang.
+        </p>
+      </header>
+
+      <nav aria-label="Filter the list" className="mb-6 space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="w-full text-xs font-medium uppercase tracking-wide text-muted-foreground sm:w-auto sm:pr-1">
+            Period
+          </span>
+          {LEADERBOARD_WINDOWS.map((w) => (
+            <FilterLink key={w} filters={{ ...filters, window: w }} current={filters.window === w}>
+              {WINDOW_LABELS[w].en}
+            </FilterLink>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="w-full text-xs font-medium uppercase tracking-wide text-muted-foreground sm:w-auto sm:pr-1">
+            Type
+          </span>
+          <FilterLink filters={{ ...filters, type: null }} current={filters.type === null}>
+            All
+          </FilterLink>
+          {LEADERBOARD_TYPES.map((t) => (
+            <FilterLink key={t} filters={{ ...filters, type: t }} current={filters.type === t}>
+              {TYPE_FILTER_LABELS[t]}
+            </FilterLink>
+          ))}
+        </div>
+      </nav>
+
+      <section aria-labelledby="list-heading" className="mb-8">
+        <h2 id="list-heading" className="mb-3 text-xl font-semibold">
+          {listLabel.charAt(0).toUpperCase() + listLabel.slice(1)}
+        </h2>
+        {!list.ok ? (
+          <div className="rounded-lg border bg-muted/30 p-5 text-sm">
+            <p className="font-medium">The list could not be loaded right now.</p>
+            <p className="mt-1 text-muted-foreground">
+              Please try again later. You can still{" "}
+              <Link href="/search" className={`underline hover:text-primary ${FOCUS_RING}`}>
+                check a number or account
+              </Link>
+              .
+            </p>
+          </div>
+        ) : entries.length === 0 ? (
+          <div className="rounded-lg border bg-muted/30 p-5 text-sm">
+            <p className="font-medium">
+              No {typeText ?? "numbers, accounts or emails"} meet the bar
+              {filters.window === "all-time" ? "" : ` in the ${windowText}`} yet.
+            </p>
+            <p className="mt-1 text-muted-foreground">
+              An entry appears once at least {LEADERBOARD_BAR.minSeparateReporters} separate
+              reporters have reported it and a moderator has confirmed it for this list after
+              reading those reports. So this list starts empty and grows slowly; we do not lower the
+              bar to fill it. If you were targeted, your report helps others spot it.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Link
+                href="/submit"
+                className={`inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90 ${FOCUS_RING}`}
+              >
+                <FileText className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+                <span>Report a scam</span>
+              </Link>
+              {!isDefaultView(filters) && (
+                <Link
+                  href="/most-reported"
+                  className={`inline-flex h-10 items-center rounded-md border bg-background px-5 text-sm font-medium hover:bg-accent ${FOCUS_RING}`}
+                >
+                  See the full list
+                </Link>
+              )}
+            </div>
+          </div>
+        ) : (
+          <LeaderboardList entries={entries} label={listLabel} />
+        )}
+        <p className="mt-4 text-xs text-muted-foreground">
+          ScamGuards reports are community-sourced and not legal proof of fraud. Each entry links
+          to its own page with the reports behind it.
+        </p>
+      </section>
+
+      <SponsoredProjectsSection placement="inline" className="mb-10" />
+
+      <TrendsSection trends={trends} windowDays={trendDays} />
+
+      <section aria-labelledby="how-heading" className="mb-8 rounded-xl border bg-muted/30 p-5">
+        <h2 id="how-heading" className="mb-2 text-lg font-semibold">
+          How this list works, and how to disagree with an entry
+        </h2>
+        <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted-foreground">
+          <li>
+            Entries are ranked by the number of separate reporters, then by reports with evidence,
+            then by the most recent report. Several reports from the same source count as one
+            reporter.
+          </li>
+          <li>
+            A moderator reads the reports behind a number, account or email before confirming it
+            for this list. Reports that arrive after that are counted, but not checked one by one.
+            &ldquo;With evidence&rdquo; counts reports with a file the reporter attached.
+          </li>
+          <li>
+            Only published reports count. New reports reach this list within about an hour; a
+            moderator&rsquo;s decision takes effect when the page next rebuilds, usually within
+            minutes.
+          </li>
+          <li>
+            If you own a number, account or email on this list and the reports are wrong, submit a
+            dispute. A moderator reviews it, and an upheld dispute takes the entry off this list.
+          </li>
+        </ul>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Link
+            href="/dispute"
+            className={`inline-flex h-10 items-center rounded-md border bg-background px-5 text-sm font-medium hover:bg-accent ${FOCUS_RING}`}
+          >
+            Dispute an entry
+          </Link>
+          <Link
+            href="/how-it-works"
+            className={`inline-flex h-10 items-center rounded-md border bg-background px-5 text-sm font-medium hover:bg-accent ${FOCUS_RING}`}
+          >
+            How ScamGuards works
+          </Link>
+          <Link
+            href="/search"
+            className={`inline-flex h-10 items-center gap-2 rounded-md border bg-background px-5 text-sm font-medium hover:bg-accent ${FOCUS_RING}`}
+          >
+            <Search className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+            <span>Check a number</span>
+          </Link>
+        </div>
+      </section>
+    </div>
+  );
+}

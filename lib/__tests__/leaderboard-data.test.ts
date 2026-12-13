@@ -1,0 +1,183 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  RETRY_AFTER_FAILURE_SECONDS,
+  getMostReported,
+  getScamTrends,
+  getTeaserEntries,
+  refreshLeaderboard,
+} from "@/lib/leaderboard-data";
+import { LEADERBOARD_CACHE_TAG } from "@/lib/leaderboard";
+
+// vi.mock is hoisted above the imports. No Next.js runtime and no database here: the cache is a pass-through and
+// the service-role client returns whatever the test sets.
+const rpc = vi.fn();
+const revalidateTag = vi.fn();
+// Every unstable_cache function, by key, with its options and its calls.
+type CacheEntry = { revalidate?: number; tags?: string[]; calls: number; throws?: boolean };
+const cached = vi.hoisted(() => new Map<string, CacheEntry>());
+vi.mock("next/cache", () => ({
+  unstable_cache: (fn: (...a: unknown[]) => unknown, keyParts: string[], opts: { revalidate?: number; tags?: string[] }) => {
+    const entry: CacheEntry = { ...opts, calls: 0 };
+    cached.set(keyParts.join(","), entry);
+    return (...args: unknown[]) => {
+      entry.calls++;
+      if (entry.throws) throw new Error("incremental cache unavailable");
+      return fn(...args);
+    };
+  },
+  revalidateTag: (tag: string) => revalidateTag(tag),
+}));
+const retryMarker = () => cached.get("most-reported-retry-after-failure")!;
+vi.mock("@/lib/supabase/server", () => ({
+  createAdminClient: () => ({ rpc }),
+}));
+
+
+const VIEW = { window: "all-time", type: null } as const;
+
+describe("a failed read", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    rpc.mockResolvedValue({ data: null, error: { message: "boom" } });
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+    rpc.mockReset();
+  });
+
+  it("never throws at run time (Next 14.2 would answer a bare 500): it logs and renders could-not-load", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PHASE", "");
+    await expect(getMostReported(VIEW)).resolves.toEqual({ ok: false });
+    await expect(getScamTrends(30)).resolves.toEqual({ ok: false });
+    expect(console.error).toHaveBeenCalledWith("most-reported read failed:", "get_most_reported: boom");
+    expect(console.error).toHaveBeenCalledWith("scam-trends read failed:", "get_scam_trends: boom");
+    rpc.mockRejectedValue(new Error("network down"));
+    await expect(getMostReported(VIEW)).resolves.toEqual({ ok: false });
+  });
+
+  it("the same during next build and in next dev", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PHASE", "phase-production-build");
+    await expect(getMostReported(VIEW)).resolves.toEqual({ ok: false });
+    vi.stubEnv("NODE_ENV", "development");
+    await expect(getScamTrends(30)).resolves.toEqual({ ok: false });
+  });
+
+  it("keeps a could-not-load page short-lived, and only that page", async () => {
+    expect(RETRY_AFTER_FAILURE_SECONDS).toBe(60);
+    expect(retryMarker().revalidate).toBe(RETRY_AFTER_FAILURE_SECONDS);
+    const before = retryMarker().calls;
+    await getMostReported(VIEW);
+    await getScamTrends(30);
+    expect(retryMarker().calls).toBe(before + 2);
+    rpc.mockResolvedValue({ data: [], error: null });
+    await getMostReported(VIEW);
+    expect(retryMarker().calls).toBe(before + 2);
+  });
+
+  it("still returns could-not-load when shortening the page lifetime fails", async () => {
+    retryMarker().throws = true;
+    try {
+      await expect(getMostReported(VIEW)).resolves.toEqual({ ok: false });
+      expect(console.error).toHaveBeenCalledWith(
+        "could not shorten the page lifetime after a failed read:",
+        expect.any(Error)
+      );
+    } finally {
+      retryMarker().throws = false;
+    }
+  });
+
+  it("caches the rows for an hour under the tag a moderator change clears", () => {
+    for (const key of ["most-reported", "scam-trends"]) {
+      expect(cached.get(key), key).toMatchObject({ revalidate: 3600, tags: [LEADERBOARD_CACHE_TAG] });
+    }
+    expect(retryMarker().tags).toBeUndefined();
+  });
+
+  it("never takes the home page down: the teaser hides itself (null) and logs, at run time too", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PHASE", "");
+    await expect(getTeaserEntries()).resolves.toBeNull();
+    expect(console.error).toHaveBeenCalledWith("most-reported read failed:", "get_most_reported: boom");
+    rpc.mockRejectedValue(new Error("network down"));
+    await expect(getTeaserEntries()).resolves.toBeNull();
+    // a parse that blows up on a malformed row is caught as well
+    rpc.mockResolvedValue({ data: [null], error: null });
+    await expect(getTeaserEntries()).resolves.toBeNull();
+  });
+
+  it("the teaser falls back from 7 to 30 days, and hides when both are empty", async () => {
+    const listed = {
+      type: "phone", normalized_value: "60123456789", value: "60123456789", distinct_sources: 3,
+      total_reports: 3, evidence_reports: 0, first_reported: null, last_reported: null,
+      top_scam_type: "job_scam", heat_level: "MEDIUM", listed_at: "2026-12-01T00:00:00Z",
+    };
+    rpc.mockImplementation(async (_fn: string, args: { p_days: number }) => ({
+      data: args.p_days === 7 ? [] : [listed],
+      error: null,
+    }));
+    await expect(getTeaserEntries()).resolves.toMatchObject({ window: "30-days", entries: [{ canonical: "60123456789" }] });
+    rpc.mockResolvedValue({ data: [], error: null });
+    await expect(getTeaserEntries()).resolves.toBeNull();
+  });
+
+  it("calls the service-role-only functions with the clamped arguments", async () => {
+    rpc.mockResolvedValue({ data: [], error: null });
+    await expect(getMostReported({ window: "7-days", type: "account" }, 5)).resolves.toEqual({ ok: true, value: [] });
+    expect(rpc).toHaveBeenCalledWith("get_most_reported", { p_days: 7, p_type: "bank_account", p_limit: 5 });
+  });
+});
+
+describe("refreshLeaderboard", () => {
+  afterEach(() => {
+    revalidateTag.mockReset();
+    vi.restoreAllMocks();
+  });
+
+  it("clears the cache tag the reads are stored under", () => {
+    refreshLeaderboard("test");
+    expect(revalidateTag).toHaveBeenCalledWith(LEADERBOARD_CACHE_TAG);
+    expect(LEADERBOARD_CACHE_TAG).toBe("most-reported");
+  });
+
+  it("logs instead of throwing when the cache cannot be cleared", () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    revalidateTag.mockImplementation(() => {
+      throw new Error("no cache");
+    });
+    expect(() => refreshLeaderboard("test")).not.toThrow();
+    expect(err).toHaveBeenCalledTimes(1);
+  });
+
+  it("is called by every moderator action that can change the list", () => {
+    const src = (p: string) =>
+      readFileSync(fileURLToPath(new URL(`../../${p}`, import.meta.url)), "utf8");
+    const reports = src("app/api/admin/reports/route.ts");
+    const disputes = src("app/api/admin/disputes/route.ts");
+    // PATCH (verify, unverify, set_status, clear_disputed) and DELETE
+    expect(reports.match(/refreshLeaderboard\(/g)).toHaveLength(2);
+    // uphold / reject
+    expect(disputes.match(/refreshLeaderboard\(/g)).toHaveLength(1);
+    // list / unlist an identifier
+    const listing = src("app/api/admin/leaderboard-candidates/route.ts");
+    expect(listing.match(/refreshLeaderboard\(/g)).toHaveLength(1);
+    expect(listing).toContain("getAdminEmail()");
+  });
+
+  it("keeps the page reachable after the tag is cleared", () => {
+    // On Next 14.2, dynamicParams = false plus revalidateTag turned every
+    // /most-reported view into a 404 until the next deploy (seen with
+    // next build && next start). Unknown filters 404 through notFound().
+    const page = readFileSync(
+      fileURLToPath(new URL("../../app/most-reported/[[...filters]]/page.tsx", import.meta.url)),
+      "utf8"
+    );
+    expect(page).not.toMatch(/export const dynamicParams\s*=\s*false/);
+    expect(page).toContain("notFound()");
+  });
+});

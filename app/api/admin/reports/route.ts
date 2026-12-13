@@ -8,6 +8,7 @@ import {
   parseReportAction,
 } from "@/lib/moderation";
 import { evidenceBucketPrefix, evidenceObjectPath } from "@/lib/submission";
+import { refreshLeaderboard } from "@/lib/leaderboard-data";
 
 export const dynamic = "force-dynamic";
 
@@ -137,6 +138,10 @@ export async function PATCH(request: NextRequest) {
     });
     if (logError) console.error("Moderation audit log error:", logError);
 
+    // verify / unverify / set_status / clear_disputed can all change the
+    // most-reported list
+    refreshLeaderboard(change.auditAction);
+
     return NextResponse.json({ report: after });
   } catch (error) {
     console.error("Admin moderation API error:", error);
@@ -202,6 +207,8 @@ export async function DELETE(request: NextRequest) {
       metadata: { report_id: id, admin: email, report: deleted, evidence_removed: evidenceRemoved },
     });
     if (logError) console.error("Delete audit log error:", logError);
+
+    refreshLeaderboard("admin_delete");
 
     return NextResponse.json({ deleted: id, evidenceRemoved });
   } catch (error) {

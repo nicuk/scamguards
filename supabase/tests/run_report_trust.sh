@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Runs supabase/tests/report_trust.sql against a throwaway postgres:17
-# container, then removes that container. Never touches Supabase.
+# Runs supabase/tests/report_trust.sql, then supabase/tests/leaderboard.sql
+# in a fresh database, against a throwaway postgres:17 container, then
+# removes that container. Never touches Supabase.
 #
 #   bash supabase/tests/run_report_trust.sh
 #
@@ -47,3 +48,9 @@ docker exec "$NAME" sh -c '
 
 docker exec "$NAME" psql -U postgres -X -q -v ON_ERROR_STOP=1 \
   -f /supabase/tests/report_trust.sql
+
+# 013 (most-reported list), in a fresh database of its own
+docker exec "$NAME" psql -U postgres -X -q -v ON_ERROR_STOP=1 \
+  -c 'CREATE DATABASE leaderboard_test'
+docker exec "$NAME" psql -U postgres -X -q -v ON_ERROR_STOP=1 \
+  -d leaderboard_test -f /supabase/tests/leaderboard.sql

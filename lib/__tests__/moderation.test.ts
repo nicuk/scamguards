@@ -8,6 +8,7 @@ import {
   buttonsFor,
   isReportId,
   parseDisputeAction,
+  parseListingAction,
   parseReportAction,
 } from "@/lib/moderation";
 
@@ -117,5 +118,39 @@ describe("deleting a disputed report", () => {
       /if \(error\?\.code === DELETE_DISPUTED_SQLSTATE\) \{\s*return NextResponse\.json\(\{ error: DELETE_DISPUTED_MESSAGE \}, \{ status: 409 \}\);/
     );
     expect(DELETE_DISPUTED_MESSAGE).toMatch(/Hide it instead, or clear the dispute first/);
+  });
+});
+
+describe("parseListingAction (list / unlist one identifier)", () => {
+  it("accepts a list or unlist of a phone, account or email", () => {
+    expect(
+      parseListingAction({ action: "list_identifier", type: "phone", normalized_value: "60123456789", note: "  read all 3  " })
+    ).toEqual({
+      ok: true,
+      value: {
+        action: "list_identifier",
+        type: "phone",
+        normalizedValue: "60123456789",
+        note: "read all 3",
+        auditAction: "admin_list_identifier",
+      },
+    });
+    const un = parseListingAction({ action: "unlist_identifier", type: "email", normalized_value: "a@x.co", note: "x" });
+    expect(un.ok && un.value).toMatchObject({ auditAction: "admin_unlist_identifier", note: null });
+  });
+
+  it.each([
+    [null],
+    [{ action: "verify", type: "phone", normalized_value: "60123456789" }],
+    [{ action: "list_identifier", type: "whatsapp", normalized_value: "60123456789" }],
+    [{ action: "list_identifier", type: "phone", normalized_value: "" }],
+    [{ action: "list_identifier", type: "phone", normalized_value: " 60123456789" }],
+    [{ action: "list_identifier", type: "email", normalized_value: "<b>@x.co" }],
+    [{ action: "list_identifier", type: "phone", normalized_value: "6012\u202e3456789" }],
+    [{ action: "list_identifier", type: "phone", normalized_value: "6".repeat(255) }],
+    [{ action: "list_identifier", type: "phone", normalized_value: "60123456789", note: 5 }],
+    [{ action: "list_identifier", type: "phone", normalized_value: "60123456789", note: "x".repeat(501) }],
+  ])("refuses %j", (body) => {
+    expect(parseListingAction(body).ok).toBe(false);
   });
 });

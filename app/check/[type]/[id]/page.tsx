@@ -14,6 +14,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { fetchIdentifierTrust, heatLevelFor } from "@/lib/trust";
 import { SITE_URL, SITE_NAME } from "@/lib/seo-config";
+import { buildReportPrefillPath } from "@/lib/report-prefill";
 import {
   buildCheckPath,
   canonicalizeIdentifier,
@@ -353,11 +354,12 @@ export default async function CheckPage({
         </p>
         <div className="flex flex-wrap gap-3">
           <Link
-            href="/submit"
-            className="inline-flex items-center gap-2 h-10 px-5 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-medium"
+            href={buildReportPrefillPath(type, canonical)}
+            rel="nofollow"
+            className="inline-flex items-center gap-2 h-10 px-5 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             <FileText className="h-4 w-4 flex-shrink-0" />
-            <span>Report this scammer</span>
+            <span>This happened to me too</span>
           </Link>
           <Link
             href="/search"
