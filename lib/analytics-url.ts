@@ -13,12 +13,32 @@ export const CHECK_ID_PLACEHOLDER = "_id";
 /** Page title sent for check pages, whose real title contains the identifier. */
 export const CHECK_PAGE_TITLE = "Check page | ScamGuards";
 
-const CHECK_PATH = /^\/check\/([^/]+)\/[^/]+(\/.*)?$/;
+const CHECK_PATH = /^\/check\/([^/]+)\/[^/]+(\/.*)?$/i;
+
+/**
+ * A path segment that looks like a phone number, account number or email:
+ * anything with an @, or six or more digits once spaces, + - . ( ) and
+ * their URL encodings are ignored. Backstop for any route that puts an
+ * identifier in its path, not only /check.
+ */
+export function looksLikeIdentifier(segment: string): boolean {
+  let s = segment;
+  try {
+    s = decodeURIComponent(segment);
+  } catch {
+    // keep the raw segment
+  }
+  if (s.includes("@")) return true;
+  return /^[\d\s+\-.()_]+$/.test(s) && s.replace(/\D/g, "").length >= 6;
+}
 
 export function scrubPath(pathname: string): string {
   const m = CHECK_PATH.exec(pathname);
-  if (!m) return pathname;
-  return `/check/${m[1]}/${CHECK_ID_PLACEHOLDER}${m[2] ?? ""}`;
+  const path = m ? `/check/${m[1]}/${CHECK_ID_PLACEHOLDER}${m[2] ?? ""}` : pathname;
+  return path
+    .split("/")
+    .map((seg) => (seg && looksLikeIdentifier(seg) ? CHECK_ID_PLACEHOLDER : seg))
+    .join("/");
 }
 
 /** origin + scrubbed path, no query, no hash. Null when it is not a URL. */

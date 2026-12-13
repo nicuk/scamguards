@@ -30,10 +30,20 @@ function gtag(...args: unknown[]) {
  * automatic page_view is off (send_page_view: false), and 'set' makes every
  * later event (lib/analytics.ts) carry the same scrubbed fields.
  *
- * GA4's Enhanced measurement can also send its own page_view on browser
- * history changes, with the full URL. Turn that off in GA4: Admin > Data
- * streams > the web stream > Enhanced measurement > Page views > Show
- * advanced settings > untick "Page changes based on browser history events".
+ * What this code cannot stop: GA4's Enhanced measurement sends its own hits
+ * from gtag.js, configured in GA4, not here. Each can carry a URL with an
+ * identifier in it. In GA4: Admin > Data streams > the web stream >
+ * Enhanced measurement, then:
+ * - Page views > Show advanced settings > untick "Page changes based on
+ *   browser history events" (a page_view with the full URL on every client
+ *   navigation, e.g. /results?value_0=…);
+ * - turn off "Outbound clicks" (link_url is the full href of any link to
+ *   another site; the WhatsApp share is a button for this reason);
+ * - turn off "Site search" (reads search terms from query parameters);
+ * - turn off "Form interactions" (form_destination is the form's action,
+ *   which defaults to the page URL with its query string).
+ * Scrolls, file downloads and video engagement carry no identifier and can
+ * stay on.
  */
 function GaPageViews({ gaId }: { gaId: string }) {
   const pathname = usePathname();

@@ -24,6 +24,13 @@ describe("scrubPageUrl", () => {
     ["home untouched", `${SITE}/`, `${SITE}/`],
     ["other paths untouched", `${SITE}/most-reported/7-days`, `${SITE}/most-reported/7-days`],
     ["check index untouched", `${SITE}/check`, `${SITE}/check`],
+    ["upper-case CHECK", `${SITE}/CHECK/phone/60123456789`, `${SITE}/check/phone/_id`],
+    ["mixed-case Check", `${SITE}/Check/Email/ali%40x.co`, `${SITE}/check/Email/_id`],
+    ["phone in another path", `${SITE}/report/0123456789`, `${SITE}/report/_id`],
+    ["spaced phone segment", `${SITE}/x/012%20345%206789/y`, `${SITE}/x/_id/y`],
+    ["email segment anywhere", `${SITE}/u/ali%40example.com`, `${SITE}/u/_id`],
+    ["short numbers kept", `${SITE}/most-reported/30-days`, `${SITE}/most-reported/30-days`],
+    ["blog slug kept", `${SITE}/blog/what-to-do-if-scammed-whatsapp-malaysia`, `${SITE}/blog/what-to-do-if-scammed-whatsapp-malaysia`],
   ])("%s", (_name, input, expected) => {
     expect(scrubPageUrl(input)).toBe(expected);
   });
@@ -52,6 +59,7 @@ describe("scrubTitle and scrubbedPageFields", () => {
   it("replaces a check page title, which names the identifier", () => {
     expect(scrubTitle("/check/phone/60123456789", "Is +60 12-345 6789 a scammer? | ScamGuards")).toBe(CHECK_PAGE_TITLE);
     expect(scrubTitle("/search", "Check a number | ScamGuards")).toBe("Check a number | ScamGuards");
+    expect(scrubTitle("/CHECK/phone/60123456789", "Is +60 12-345 6789 a scammer?")).toBe(CHECK_PAGE_TITLE);
   });
 
   it("builds all three fields with no identifier left", () => {
@@ -91,9 +99,22 @@ describe("events carry the scrubbed page fields", () => {
 
 describe("components/analytics.tsx", () => {
   const src = readFileSync(fileURLToPath(new URL("../../components/analytics.tsx", import.meta.url)), "utf8");
-  it("turns off the automatic page_view and sends scrubbed fields", () => {
-    expect(src).toMatch(/send_page_view:\s*false/);
-    expect(src).toContain("scrubbedPageFields(");
+  it("configures GA with the automatic page_view off and scrubbed fields", () => {
+    expect(src).toMatch(/gtag\("config", gaId, \{ send_page_view: false, \.\.\.fields \}\)/);
+    expect(src).toContain("scrubbedPageFields(window.location, document.title, document.referrer)");
     expect(src).not.toMatch(/gtag\(\s*['"]config['"],\s*['"`$]/); // no bare config with defaults
+  });
+
+  it("sends the page_view by hand, with the scrubbed fields, once per navigation", () => {
+    expect(src).toMatch(/gtag\("set", fields\)/);
+    expect(src).toMatch(/gtag\("event", "page_view", fields\)/);
+    expect(src).toMatch(/\}, \[gaId, pathname, searchParams\]\)/);
+    expect(src.match(/"page_view"/g)).toHaveLength(1);
+  });
+
+  it("lists every automatic GA hit the owner must switch off", () => {
+    for (const setting of ["browser history events", "Outbound clicks", "Site search", "Form interactions"]) {
+      expect(src).toContain(setting);
+    }
   });
 });

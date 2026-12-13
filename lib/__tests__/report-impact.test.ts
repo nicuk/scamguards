@@ -1,3 +1,6 @@
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { buildReportImpact, impactMessage, shareMessage, whatsappShareUrl } from "@/lib/report-impact";
 import { SITE_URL } from "@/lib/seo-config";
@@ -27,12 +30,12 @@ describe("buildReportImpact", () => {
     expect(impactMessage(impact, "ms")).toContain("3 pelapor berasingan");
   });
 
-  it("says first only when the server confirmed no other report of any status", () => {
+  it("says first published only when the server confirmed no other published report", () => {
     const impact = buildReportImpact([phone({ sourceCount: 1, isNew: true, firstReport: true })], { pending: false })!;
     expect(impact.first).toBe(true);
-    expect(impactMessage(impact, "en")).toContain("You are the first to report this number");
-    // No other ACTIVE report, but a pending or removed one exists (or the
-    // lookup failed): not "first".
+    expect(impactMessage(impact, "en")).toContain("Yours is the first published report about this number");
+    expect(impactMessage(impact, "ms")).toContain("laporan pertama yang diterbitkan");
+    // Another published report exists, or the lookup failed: not "first".
     for (const firstReport of [false, undefined]) {
       const other = buildReportImpact([phone({ sourceCount: 1, isNew: true, firstReport })], { pending: false })!;
       expect(other.first).toBe(false);
@@ -105,5 +108,38 @@ describe("shareMessage", () => {
     expect(msg).not.toMatch(/verified|confirmed|disahkan/i);
     expect(msg.length).toBeLessThan(300);
     expect(whatsappShareUrl(msg)).toBe(`https://wa.me/?text=${encodeURIComponent(msg)}`);
+  });
+});
+
+describe("the WhatsApp share is not a link GA can record", () => {
+  // GA4 Enhanced measurement's outbound-click tracking sends the full href of
+  // any link to another site; the share URL contains the reported detail.
+  const root = fileURLToPath(new URL("../../", import.meta.url));
+  const src = readFileSync(join(root, "components/submit/report-impact.tsx"), "utf8");
+
+  it("is a button that opens the share URL from script", () => {
+    expect(src).not.toMatch(/<a[\s>]/);
+    expect(src).not.toMatch(/href=/);
+    expect(src).toMatch(/<button\s+type="button"/);
+    expect(src).toContain('window.open(whatsappShareUrl(shareMessage(impact, lang)), "_blank", "noopener,noreferrer")');
+    expect(src).toContain('trackEvent("report_shared"');
+    expect(src).toContain("focus-visible:ring-2");
+  });
+
+  it("no page or component links to wa.me or another share host", () => {
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const p = join(dir, name);
+        if (statSync(p).isDirectory()) walk(p);
+        else if (p.endsWith(".tsx")) files.push(p);
+      }
+    };
+    walk(join(root, "app"));
+    walk(join(root, "components"));
+    for (const f of files) {
+      const text = readFileSync(f, "utf8");
+      expect(text, f).not.toMatch(/href=[^>]*(wa\.me|api\.whatsapp|t\.me\/share|facebook\.com\/sharer|twitter\.com\/intent)/);
+    }
   });
 });

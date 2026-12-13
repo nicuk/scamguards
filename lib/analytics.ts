@@ -14,8 +14,9 @@
  *   that components/analytics.tsx sends.
  * Pinned by lib/__tests__/analytics.test.ts and analytics-url.test.ts.
  *
- * Outside this code: GA4's Enhanced measurement must not send its own
- * history-change page_view (see components/analytics.tsx).
+ * Outside this code: GA4's Enhanced measurement sends hits of its own
+ * (history page views, outbound clicks, site search, form interactions);
+ * the owner must switch those off as listed in components/analytics.tsx.
  */
 
 import { scrubbedPageFields } from "@/lib/analytics-url";
