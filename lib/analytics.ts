@@ -3,11 +3,22 @@
  * NEXT_PUBLIC_GA_ID is set); this sends events through the global gtag it
  * defines, and does nothing when GA is not on the page.
  *
- * No identifier, description, name or any other text a person typed ever
- * goes into an event. Each event has a fixed set of parameters, each either
- * a number, a boolean or one of a few fixed words; anything else is dropped
- * by sanitizeEventParams before it is sent. Pinned by lib/__tests__/analytics.test.ts.
+ * No identifier, description, name or any other text a person typed goes
+ * into an event:
+ * - each event has a fixed set of parameters, each a number, a boolean or
+ *   one of a few fixed words; anything else is dropped by
+ *   sanitizeEventParams before it is sent;
+ * - the page fields gtag attaches to every hit (page_location,
+ *   page_referrer, page_title) are sent scrubbed (lib/analytics-url.ts: no
+ *   query string, no check page identifier), here and in the page_view
+ *   that components/analytics.tsx sends.
+ * Pinned by lib/__tests__/analytics.test.ts and analytics-url.test.ts.
+ *
+ * Outside this code: GA4's Enhanced measurement must not send its own
+ * history-change page_view (see components/analytics.tsx).
  */
+
+import { scrubbedPageFields } from "@/lib/analytics-url";
 
 export type SearchResultKind = "found" | "none";
 /** Where a report was started from. */
@@ -83,8 +94,13 @@ export function trackEvent<E extends AnalyticsEvent>(event: E, params?: EventPar
   if (!clean) return;
   const gtag = (window as unknown as { gtag?: Gtag }).gtag;
   if (typeof gtag !== "function") return;
+  const page =
+    typeof document !== "undefined" && window.location
+      ? scrubbedPageFields(window.location, document.title, document.referrer)
+      : null;
   try {
-    gtag("event", event, clean);
+    // Page fields last, so nothing can override them with a raw URL.
+    gtag("event", event, page ? { ...clean, page_location: page.page_location, page_title: page.page_title } : clean);
   } catch (error) {
     console.error("Analytics event failed:", event, error);
   }
