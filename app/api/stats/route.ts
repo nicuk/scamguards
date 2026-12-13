@@ -15,6 +15,8 @@ export async function GET() {
           .from("reports")
           .select("*", { count: "exact", head: true })
           .eq("status", "active"),
+        // Moderator-verified reports: is_verified is set only from the admin
+        // dashboard, never by the submit route.
         supabase
           .from("reports")
           .select("*", { count: "exact", head: true })

@@ -31,11 +31,47 @@ export function isValidMalaysianPhone(phone: string): boolean {
 }
 
 /**
- * Validate email format
+ * The one email shape ScamGuards stores and publishes: a plain address with
+ * one @, letters/digits and . ! # $ & * + / = ? ^ _ ~ - before it, a
+ * dotted host name after it and a letters-only top-level domain. No
+ * whitespace, quotes, brackets, backslashes or < >, so a stored address can
+ * never carry markup. Upper case is allowed here; stored values are lower
+ * case (normalizeEmail). No % either: the check URL is decoded twice
+ * (Next, then canonicalizeIdentifier), so a stored "a%41b@x.co" would open
+ * the page of "aab@x.co" instead of its own.
+ *
+ * A string, not a RegExp, so the SQL side can be pinned against it: the
+ * same pattern is used in supabase/migrations/013_leaderboard.sql.
  */
+export const EMAIL_PATTERN =
+  "^[A-Za-z0-9.!#$&*+/=?^_~-]{1,64}@([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z]{2,63}$";
+export const MAX_EMAIL_LENGTH = 254;
+const EMAIL_RE = new RegExp(EMAIL_PATTERN);
+
 export function isValidEmail(email: string): boolean {
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  return emailRegex.test(email);
+  return email.length <= MAX_EMAIL_LENGTH && EMAIL_RE.test(email);
+}
+
+/**
+ * Characters no identifier (phone, account, username, wallet, name...) may
+ * contain: control characters, the Unicode line/paragraph separators, < or
+ * > (what markup needs), and the invisible bidi and zero-width characters
+ * (U+202A-U+202E, U+2066-U+2069, U+200B-U+200D, U+FEFF) that make one
+ * value look like another. Identifiers are not prose.
+ *
+ * Collapse ordinary whitespace first (collapseWhitespace): a tab or line
+ * break pasted into a detail is harmless and should not reject the report.
+ */
+const UNSAFE_IDENTIFIER_CHARS =
+  /[\u0000-\u001f\u007f-\u009f\u200b-\u200d\u2028-\u202e\u2066-\u2069\ufeff<>]/;
+
+export function hasUnsafeIdentifierChars(value: string): boolean {
+  return UNSAFE_IDENTIFIER_CHARS.test(value);
+}
+
+/** Runs of ASCII whitespace (space, tab, CR, LF, FF, VT) become one space; trimmed. */
+export function collapseWhitespace(value: string): string {
+  return value.replace(/[ \t\r\n\f\v]+/g, " ").trim();
 }
 
 /**

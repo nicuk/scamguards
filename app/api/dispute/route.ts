@@ -1,110 +1,89 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
-import { normalizeDataPoint } from "@/lib/utils/normalize";
+import { createAdminClient } from "@/lib/supabase/server";
+import { DISPUTE_SOURCE_CAPPED, disputeMatchCandidates, validateDispute } from "@/lib/dispute";
+import { ipBucket } from "@/lib/ip";
+import { checkRateLimit, getClientIp, hashIdentifier } from "@/lib/rate-limit";
 
-interface DisputeInput {
-  disputedInfo: string;
-  reason: string;
-  contactEmail: string;
-}
+export const dynamic = "force-dynamic";
 
+/** Per network, per hour. */
+const DISPUTE_LIMIT = 3;
+const HOUR = 3600;
+
+/**
+ * A dispute is a pending record for a moderator. Filing one never changes a
+ * report: only a moderator upholding it (/api/admin/disputes) sets
+ * reports.is_disputed. Otherwise anyone, including the person reported,
+ * could hide a report's weight with one anonymous request.
+ */
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json()) as DisputeInput;
-    const { disputedInfo, reason, contactEmail } = body;
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+    }
 
-    // Validation
-    if (!disputedInfo || !disputedInfo.trim()) {
+    const check = validateDispute(body);
+    if (!check.ok) {
+      return NextResponse.json({ error: check.error }, { status: 400 });
+    }
+    const { disputedInfo, reason, contactEmail } = check.value;
+
+    // Own key prefixes: the rate-limit key and the stored dispute source are
+    // never equal to each other or to a report source hash.
+    const bucket = ipBucket(getClientIp(request));
+    const rateCheck = await checkRateLimit(
+      hashIdentifier(`dispute:${bucket}`),
+      "ip_hash",
+      "dispute",
+      DISPUTE_LIMIT,
+      HOUR
+    );
+    if (!rateCheck.allowed) {
       return NextResponse.json(
-        { error: "Disputed information is required" },
-        { status: 400 }
+        { error: "Too many disputes from here. Please try again later." },
+        { status: 429, headers: { "Retry-After": String(rateCheck.retryAfter ?? HOUR) } }
       );
     }
 
-    if (!reason || !reason.trim()) {
-      return NextResponse.json(
-        { error: "Reason is required" },
-        { status: 400 }
-      );
-    }
-
-    if (!contactEmail || !contactEmail.includes("@")) {
-      return NextResponse.json(
-        { error: "Valid email is required" },
-        { status: 400 }
-      );
-    }
-
-    const supabase = await createClient();
-
-    // Try to find matching reports based on the disputed info
-    // We'll search in data_points for matches
-    const normalizedValue = disputedInfo.toLowerCase().replace(/[\s-]/g, "");
-
-    const { data: matchingPoints } = await supabase
-      .from("data_points")
-      .select("report_id, normalized_value")
-      .ilike("normalized_value", `%${normalizedValue}%`)
-      .limit(5);
-
-    // Create dispute records for any matching reports
-    const points = matchingPoints as { report_id: string; normalized_value: string }[] | null;
-    
-    if (points && points.length > 0) {
-      const reportIds = points.map((p) => p.report_id);
-      const uniqueReportIds = Array.from(new Set(reportIds));
-
-      for (const reportId of uniqueReportIds) {
-        // Create dispute
-        await supabase.from("disputes").insert({
-          report_id: reportId,
-          reason,
-          contact_email: contactEmail,
-          status: "pending",
-        });
-
-        // Mark report as disputed
-        await supabase
-          .from("reports")
-          .update({ is_disputed: true })
-          .eq("id", reportId);
-      }
-    } else {
-      // No matching reports found, create a general dispute record
-      // First, create a placeholder report to link the dispute to
-      const { data: placeholderReport } = await supabase
-        .from("reports")
-        .insert({
-          scam_type: "other",
-          description: `Dispute filed for: ${disputedInfo}`,
-          status: "under_review",
-          is_disputed: true,
-        })
-        .select()
-        .single();
-
-      if (placeholderReport) {
-        await supabase.from("disputes").insert({
-          report_id: placeholderReport.id,
-          reason,
-          contact_email: contactEmail,
-          status: "pending",
-        });
-      }
-    }
-
-    // Log the dispute (audit trail)
-    await supabase.from("audit_logs").insert({
-      action: "dispute",
-      metadata: {
-        disputed_info: disputedInfo,
-        found_matches: matchingPoints?.length || 0,
-      },
+    // file_dispute (migration 011, service role only) attaches one pending
+    // dispute to every report with an exactly matching identifier, or stores
+    // one unmatched dispute (short text is never matched), in one
+    // transaction, with the filer's network hash in dispute_sources. It
+    // stores nothing and returns DISPUTE_SOURCE_CAPPED when this network
+    // already has 10 pending dispute rows from the last 24 hours.
+    const admin = createAdminClient();
+    const { data: attached, error } = await admin.rpc("file_dispute", {
+      p_disputed_info: disputedInfo,
+      p_candidates: disputeMatchCandidates(disputedInfo),
+      p_reason: reason,
+      p_contact_email: contactEmail,
+      p_source_hash: hashIdentifier(`dispute-source:${bucket}`),
     });
+    if (error || typeof attached !== "number") {
+      console.error("file_dispute error:", error ?? { attached });
+      return NextResponse.json({ error: "Could not record the dispute" }, { status: 500 });
+    }
+    if (attached === DISPUTE_SOURCE_CAPPED) {
+      // 10+ pending dispute rows from this network in the last 24 hours;
+      // nothing was stored.
+      return NextResponse.json(
+        { error: "Too many disputes from here are waiting for review. Please try again later." },
+        { status: 429, headers: { "Retry-After": String(24 * HOUR) } }
+      );
+    }
+
+    const { error: logError } = await admin.from("audit_logs").insert({
+      action: "dispute",
+      metadata: { matched_reports: attached },
+    });
+    if (logError) console.error("Dispute audit log error:", logError);
 
     return NextResponse.json({
       success: true,
-      message: "Dispute submitted successfully",
+      message: "Dispute submitted. A moderator will review it.",
     });
   } catch (error) {
     console.error("Dispute API error:", error);

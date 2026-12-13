@@ -27,9 +27,11 @@ interface SearchResult {
   analysis: AnalysisResult;
   reportCount: number;
   dateRange?: { earliest: string; latest: string };
-  verifiedCount?: number;
+  evidenceCount?: number;
+  moderatorVerifiedCount?: number;
   disputedCount?: number;
   uniqueReporters?: number;
+  identifierCount?: number;
 }
 
 function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
@@ -162,9 +164,11 @@ function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
         result={result.analysis}
         reportCount={result.reportCount}
         dateRange={result.dateRange}
-        verifiedCount={result.verifiedCount}
+        evidenceCount={result.evidenceCount}
+        moderatorVerifiedCount={result.moderatorVerifiedCount}
         disputedCount={result.disputedCount}
         uniqueReporters={result.uniqueReporters}
+        identifierCount={result.identifierCount}
       />
 
       {/* Actions */}

@@ -14,6 +14,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  MAX_DISPUTED_INFO_LENGTH,
+  MAX_EMAIL_LENGTH,
+  MAX_REASON_LENGTH,
+} from "@/lib/dispute";
 
 export default function DisputePage() {
   const [isLoading, setIsLoading] = useState(false);
@@ -110,10 +115,10 @@ export default function DisputePage() {
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>How Disputes Work</AlertTitle>
           <AlertDescription>
-            We take disputes seriously. After submission, we will review the
-            reported information and may mark the associated report as
-            &quot;disputed&quot; while under review. This status will be visible in
-            search results.
+            We take disputes seriously. A moderator reviews every dispute. If
+            the moderator upholds it, the report is marked &quot;disputed&quot; and
+            that is shown in search results. Submitting a dispute does not
+            change a report by itself.
           </AlertDescription>
         </Alert>
 
@@ -138,6 +143,7 @@ export default function DisputePage() {
                   id="disputedInfo"
                   value={disputedInfo}
                   onChange={(e) => setDisputedInfo(e.target.value)}
+                  maxLength={MAX_DISPUTED_INFO_LENGTH}
                   placeholder="e.g., Phone number 012-345 6789"
                 />
                 <p className="text-xs text-muted-foreground">
@@ -155,6 +161,7 @@ export default function DisputePage() {
                   id="reason"
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
+                  maxLength={MAX_REASON_LENGTH}
                   placeholder="Please explain why you believe this report is incorrect..."
                   rows={5}
                 />
@@ -170,6 +177,7 @@ export default function DisputePage() {
                   type="email"
                   value={contactEmail}
                   onChange={(e) => setContactEmail(e.target.value)}
+                  maxLength={MAX_EMAIL_LENGTH}
                   placeholder="your.email@example.com"
                 />
                 <p className="text-xs text-muted-foreground">

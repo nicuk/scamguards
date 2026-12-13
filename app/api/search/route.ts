@@ -2,6 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { analyzeSearchResults } from "@/lib/ai/analyze";
 import { normalizeDataPoint } from "@/lib/utils/normalize";
+import {
+  confidenceFor,
+  fetchIdentifierTrust,
+  heatLevelFor,
+  strongestTrust,
+  type IdentifierTrust,
+} from "@/lib/trust";
+import { containsPattern, mergeById, topIdentifiers } from "@/lib/search";
 
 interface SearchInput {
   type: string;
@@ -11,9 +19,8 @@ interface SearchInput {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyRecord = Record<string, any>;
 
-function escapeIlike(value: string): string {
-  return value.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
-}
+/** Cap on identifiers looked up per search (a fuzzy name can match many). */
+const MAX_TRUST_LOOKUPS = 25;
 
 export async function POST(request: NextRequest) {
   try {
@@ -39,18 +46,30 @@ export async function POST(request: NextRequest) {
     const matchPromises = normalizedInputs.map(async (input) => {
       // For names, use fuzzy matching; for others, use exact match
       if (input.type === "name" || input.type === "company") {
-        // Try fuzzy search using ilike for partial matches
-        const { data, error } = await supabase
-          .from("data_points")
-          .select("*, reports(*)")
-          .eq("type", input.type)
-          .or(`normalized_value.ilike.%${escapeIlike(input.normalizedValue)}%,value.ilike.%${escapeIlike(input.value)}%`);
+        // Partial match on either column. Two queries merged here rather than
+        // one .or("..."): user text inside an .or() string is parsed as
+        // PostgREST filter syntax.
+        const [byNormalized, byValue] = await Promise.all([
+          supabase
+            .from("data_points")
+            .select("*, reports(*)")
+            .eq("type", input.type)
+            .ilike("normalized_value", containsPattern(input.normalizedValue)),
+          supabase
+            .from("data_points")
+            .select("*, reports(*)")
+            .eq("type", input.type)
+            .ilike("value", containsPattern(input.value)),
+        ]);
 
-        if (error) {
-          console.error("Fuzzy search error:", error);
-          return [];
+        if (byNormalized.error || byValue.error) {
+          console.error("Fuzzy search error:", byNormalized.error || byValue.error);
         }
-        return (data || []) as AnyRecord[];
+        type Row = AnyRecord & { id: string };
+        return mergeById(
+          (byNormalized.data || []) as Row[],
+          (byValue.data || []) as Row[]
+        );
       } else {
         // Exact match for phone, email, etc.
         const { data, error } = await supabase
@@ -89,51 +108,48 @@ export async function POST(request: NextRequest) {
 
     const matchedReports = Array.from(reportMap.values());
 
-    // Calculate date range, counts, and aggregate report counts
+    // Date range and per-report facts, over every matched active report
     let dateRange: { earliest: string; latest: string } | undefined;
-    let verifiedCount = 0;
-    let disputedCount = 0;
-    let totalReportCount = 0;
-    let uniqueReporters = 0;
-    let confidenceScore = 50;
-    let heatLevel = "LOW";
-    
     if (matchedReports.length > 0) {
       const dates = matchedReports.map((r) => new Date(r.created_at).getTime());
       dateRange = {
         earliest: new Date(Math.min(...dates)).toISOString(),
         latest: new Date(Math.max(...dates)).toISOString(),
       };
-      
-      verifiedCount = matchedReports.filter((r) => r.is_verified).length;
-      disputedCount = matchedReports.filter((r) => r.is_disputed).length;
-      
-      // Count unique reporters for corroboration
-      const reporterHashes = new Set(
-        matchedReports.map((r) => r.reporter_hash).filter(Boolean)
-      );
-      uniqueReporters = reporterHashes.size;
-      
-      // Get the highest report_count from matched data points
-      const reportCounts = allMatches
-        .filter((m) => m.report_count)
-        .map((m) => m.report_count as number);
-      
-      totalReportCount = reportCounts.length > 0 ? Math.max(...reportCounts) : matchedReports.length;
-      
-      // Calculate confidence score (50 base + 10 per report, max 100)
-      confidenceScore = Math.min(100, 50 + (totalReportCount * 10));
-      
-      // Determine heat level
-      heatLevel = totalReportCount >= 10 ? "CRITICAL" :
-                  totalReportCount >= 5 ? "HIGH" :
-                  totalReportCount >= 3 ? "MEDIUM" : "LOW";
     }
+    // Evidence attached and moderator-verified are separate facts: an upload
+    // is not a check.
+    const evidenceCount = matchedReports.filter((r) => r.evidence_url).length;
+    const moderatorVerifiedCount = matchedReports.filter((r) => r.is_verified).length;
+    const disputedCount = matchedReports.filter((r) => r.is_disputed).length;
+
+    // Separate reporters and heat come from get_identifier_trust, per exact
+    // identifier. A search can match several identifiers (several inputs, or
+    // a fuzzy name match), so we show the strongest single identifier and
+    // never add identifiers together. Past the cap, the identifiers in the
+    // most matched reports are the ones looked up.
+    const { identifiers: checkedIdentifiers, total: identifierCount } = topIdentifiers(
+      matchedReports as { id: string; matched_points: { type: string; normalized_value: string }[] }[],
+      MAX_TRUST_LOOKUPS
+    );
+    if (identifierCount > MAX_TRUST_LOOKUPS) {
+      console.warn(`Search matched ${identifierCount} identifiers; trust checked for the ${MAX_TRUST_LOOKUPS} in the most reports`);
+    }
+    const trusts = await Promise.all(
+      checkedIdentifiers.map((i) => fetchIdentifierTrust(supabase, i.type, i.normalizedValue))
+    );
+    const strongest = strongestTrust(
+      trusts.filter((t): t is IdentifierTrust => t !== null)
+    );
+    const uniqueReporters = strongest.distinctSources;
+    const heatLevel = heatLevelFor(uniqueReporters);
+    const confidenceScore = confidenceFor(uniqueReporters);
 
     // Analyze with AI
     const analysis = await analyzeSearchResults(
       inputs,
-      matchedReports
+      matchedReports,
+      { distinctSources: uniqueReporters }
     );
 
     // Log the search (audit trail)
@@ -151,18 +167,21 @@ export async function POST(request: NextRequest) {
       analysis,
       reportCount: matchedReports.length,
       dateRange,
-      verifiedCount,
+      evidenceCount,
+      moderatorVerifiedCount,
       disputedCount,
       uniqueReporters,
+      identifierCount,
       scammerProfile: {
-        totalReportCount,
+        totalReportCount: matchedReports.length,
+        distinctSources: uniqueReporters,
         confidenceScore,
         heatLevel,
         corroborated: uniqueReporters >= 2,
-        message: totalReportCount > 1 
-          ? `Reported ${totalReportCount} times by the community`
-          : totalReportCount === 1 
-            ? "First report in our database"
+        message: uniqueReporters >= 2
+          ? `Reported by ${uniqueReporters} separate reporters`
+          : matchedReports.length > 0
+            ? "Reported, but not yet by more than one reporter"
             : null,
       },
     });
