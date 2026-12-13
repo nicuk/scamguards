@@ -6,9 +6,11 @@
  * number ten times is still one source.
  *
  * The SQL function public.get_identifier_trust (supabase/migrations/
- * 011_report_trust.sql) computes the counts and applies the same thresholds.
- * Both sides are pinned by tests: lib/__tests__/trust.test.ts for this file
- * and supabase/tests/report_trust.sql for the SQL. Change one, change both.
+ * 011_report_trust.sql, re-written in 013_leaderboard.sql to read the one
+ * source rule in report_source_keys) computes the counts; the SQL thresholds
+ * live in public.trust_heat_level (013). Both sides are pinned by tests:
+ * lib/__tests__/trust.test.ts for this file and supabase/tests/
+ * report_trust.sql + leaderboard.sql for the SQL. Change one, change both.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
