@@ -104,7 +104,7 @@ export function ResultCard({
               <p className="text-sm text-muted-foreground">
                 Found in <strong>{reportCount}</strong> community {reportCount === 1 ? "report" : "reports"}
                 {uniqueReporters >= 2 && (
-                  <> from <strong>{identifierCount > 1 ? "at least " : ""}{uniqueReporters} different people</strong></>
+                  <> from <strong>{identifierCount > 1 ? "at least " : ""}{uniqueReporters} separate reporters</strong></>
                 )}
                 {dateRange && (
                   <>
@@ -125,14 +125,14 @@ export function ResultCard({
                 {uniqueReporters >= 2 && (
                   <Badge variant="destructive" className="flex items-center gap-1">
                     <Users className="h-3 w-3" />
-                    Confirmed by {uniqueReporters} people
+                    {uniqueReporters} separate reporters
                   </Badge>
                 )}
                 {uniqueReporters <= 1 && (
                   <Badge variant="outline" className="flex items-center gap-1">
                     <AlertTriangle className="h-3 w-3" />
                     {reportCount === 1
-                      ? "Single report — not yet confirmed by others"
+                      ? "Single report — not yet confirmed by a separate reporter"
                       : "Not yet confirmed by a second reporter"}
                   </Badge>
                 )}

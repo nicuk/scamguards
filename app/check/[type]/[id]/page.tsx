@@ -262,7 +262,7 @@ export default async function CheckPage({
           {aggregate.totalReports === 1
             ? `This ${label.toLowerCase()} has been reported once in the ScamGuards Malaysia community database.`
             : aggregate.distinctSources >= 2
-            ? `This ${label.toLowerCase()} has been reported ${aggregate.totalReports} times by ${aggregate.distinctSources} different people in the ScamGuards Malaysia community database.`
+            ? `This ${label.toLowerCase()} has been reported ${aggregate.totalReports} times by ${aggregate.distinctSources} separate reporters in the ScamGuards Malaysia community database.`
             : `This ${label.toLowerCase()} has been reported ${aggregate.totalReports} times in the ScamGuards Malaysia community database${aggregate.sourcesKnown ? ", not yet by more than one reporter" : ""}.`}
         </p>
       </header>
