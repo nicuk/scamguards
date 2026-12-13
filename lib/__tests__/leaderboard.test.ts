@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PLATFORMS, SCAM_TYPES } from "@/lib/constants";
 import { EMAIL_PATTERN, MAX_EMAIL_LENGTH } from "@/lib/utils/validation";
-import { LIST_ALREADY_LISTED_SQLSTATE, LIST_NOT_CANDIDATE_SQLSTATE } from "@/lib/moderation";
+import { REMOVE_ALREADY_REMOVED_SQLSTATE, REMOVE_REFUSED_SQLSTATE } from "@/lib/moderation";
 import {
   DEFAULT_WINDOW,
   LEADERBOARD_BAR,
@@ -28,100 +28,146 @@ import {
   type MostReportedRow,
 } from "@/lib/leaderboard";
 
-const MIGRATION = readFileSync(
-  fileURLToPath(new URL("../../supabase/migrations/013_leaderboard.sql", import.meta.url)),
-  "utf8"
-);
+const read = (p: string) => readFileSync(fileURLToPath(new URL(`../../${p}`, import.meta.url)), "utf8");
+/** 013: the list the deployed site read before 014, and the trends. */
+const M013 = read("supabase/migrations/013_leaderboard.sql");
+/** 014: the automatic list the site reads now. Additive only. */
+const M014 = read("supabase/migrations/014_public_top10.sql");
 
-/** The body of one CREATE FUNCTION in 013, between its $$ markers. */
-function sqlFunction(name: string): string {
-  const start = MIGRATION.indexOf(`CREATE OR REPLACE FUNCTION public.${name}(`);
-  expect(start, `${name} in 013`).toBeGreaterThan(-1);
-  const open = MIGRATION.indexOf("$$", start);
-  const close = MIGRATION.indexOf("$$", open + 2);
-  return MIGRATION.slice(open + 2, close);
+/** The body of one CREATE FUNCTION, between its $$ markers (014 first, then 013). */
+function sqlFunction(name: string, from: "013" | "014" | "any" = "any"): string {
+  const sources = from === "013" ? [M013] : from === "014" ? [M014] : [M014, M013];
+  for (const src of sources) {
+    const start = src.indexOf(`CREATE OR REPLACE FUNCTION public.${name}(`);
+    if (start === -1) continue;
+    const open = src.indexOf("$$", start);
+    const close = src.indexOf("$$", open + 2);
+    return src.slice(open + 2, close);
+  }
+  throw new Error(`${name} not found in ${from}`);
 }
+
+/** 014 without its comments: what actually runs. */
+const M014_CODE = M014.split(/\r?\n/).filter((l) => !/^\s*--/.test(l)).join("\n");
+
+const NEW_FUNCTIONS = [
+  "public_leaderboard_bar",
+  "leaderboard_value_ok",
+  "public_leaderboard_counts",
+  "get_public_leaderboard",
+  "get_public_leaderboard_admin",
+  "admin_remove_identifier",
+  "admin_restore_identifier",
+];
 
 // ---------------------------------------------------------------------------
 // The bar: TypeScript and SQL must agree (the SQL boundaries themselves are
-// tested in supabase/tests/leaderboard.sql)
+// tested in supabase/tests/public_top10.sql)
 // ---------------------------------------------------------------------------
 describe("the bar", () => {
   it("pins the TypeScript side", () => {
-    expect(LEADERBOARD_BAR).toEqual({ minSeparateReporters: 3, requiresModeratorListing: true });
+    expect(LEADERBOARD_BAR).toEqual({ minSeparateReporters: 3, requiresModeratorListing: false });
     expect(TRENDS_PRIVACY_FLOOR).toBe(3);
     expect(TRENDS_TOP_PLATFORMS).toBe(6);
   });
 
-  it("matches leaderboard_bar(), the one place the SQL bar lives", () => {
-    const body = sqlFunction("leaderboard_bar");
+  it("matches public_leaderboard_bar(), the one place the SQL bar lives", () => {
+    const body = sqlFunction("public_leaderboard_bar", "014");
     const m = body.match(/^\s*SELECT (\d+) AS min_sources, (TRUE|FALSE) AS requires_listing;\s*$/);
     expect(m, body).not.toBeNull();
     expect(Number(m![1])).toBe(LEADERBOARD_BAR.minSeparateReporters);
     expect(m![2] === "TRUE").toBe(LEADERBOARD_BAR.requiresModeratorListing);
-    // no other copy anywhere in 013
-    expect(MIGRATION.match(/\d+ AS min_sources/g)).toHaveLength(1);
-    expect(MIGRATION.match(/AS requires_listing/g)).toHaveLength(1);
-    expect(MIGRATION).not.toMatch(/min_backed_reports|min_verified_reports|evidence_reports\s*>=/);
-    // the list, the candidates and admin_list_identifier all read it
-    expect(sqlFunction("get_most_reported")).toContain("public.leaderboard_bar()");
-    expect(sqlFunction("get_most_reported")).toContain("(NOT b.requires_listing OR c.listed_at IS NOT NULL)");
-    expect(sqlFunction("get_leaderboard_candidates")).toContain("public.leaderboard_bar()");
-    expect(sqlFunction("admin_list_identifier")).toContain("public.leaderboard_bar()");
+    // no other copy anywhere in 014
+    expect(M014_CODE.match(/\d+ AS min_sources/g)).toHaveLength(1);
+    expect(M014_CODE).not.toMatch(/min_backed_reports|min_verified_reports|evidence_reports\s*>=/);
+    // the list, the dashboard view and the removal all read it; true fails closed
+    for (const fn of ["get_public_leaderboard", "get_public_leaderboard_admin"]) {
+      const b = sqlFunction(fn, "014");
+      expect(b, fn).toContain("public.public_leaderboard_bar()");
+      expect(b, fn).toContain("AND NOT b.requires_listing");
+      expect(b, fn).toContain("c.removed_at IS NULL");
+    }
+    expect(sqlFunction("get_public_leaderboard", "014")).toContain("c.disputed_report_ids IS NULL");
+    expect(sqlFunction("admin_remove_identifier", "014")).toContain("public.public_leaderboard_bar()");
+  });
+
+  it("014 is additive: it redefines, drops or re-grants nothing 013 made", () => {
+    expect(M014_CODE).not.toMatch(/\bDROP\b/i);
+    for (const old of [
+      "leaderboard_bar",
+      "leaderboard_identifier_counts",
+      "get_most_reported",
+      "get_leaderboard_candidates",
+      "admin_list_identifier",
+      "admin_unlist_identifier",
+      "unlist_on_upheld_dispute",
+      "get_scam_trends",
+      "get_identifier_trust",
+    ]) {
+      expect(M014_CODE, old).not.toMatch(new RegExp(`FUNCTION public\\.${old}\\(`));
+    }
+    expect(M014_CODE).not.toMatch(/ON public\.listed_identifiers|TRIGGER/);
+    // and the new code reads only 014's names
+    const data = read("lib/leaderboard-data.ts");
+    expect(data).toContain('rpc("get_public_leaderboard"');
+    expect(data).toContain('rpc("get_public_leaderboard_admin"');
+    expect(data).not.toMatch(/rpc\("(get_most_reported|get_leaderboard_candidates)"/);
   });
 
   it("never lets a verified report decide the list", () => {
-    for (const fn of ["leaderboard_identifier_counts", "get_most_reported", "get_leaderboard_candidates", "admin_list_identifier"]) {
-      expect(sqlFunction(fn), fn).not.toMatch(/verified/);
+    for (const fn of ["public_leaderboard_counts", "get_public_leaderboard", "get_public_leaderboard_admin", "admin_remove_identifier"]) {
+      expect(sqlFunction(fn, "014"), fn).not.toMatch(/verified/);
     }
   });
 
-  it("unlists every identifier of a report when a dispute on it is upheld, by trigger", () => {
-    expect(sqlFunction("unlist_on_upheld_dispute")).toMatch(/DELETE FROM public\.listed_identifiers[\s\S]*dp\.report_id = NEW\.id/);
-    expect(MIGRATION).toMatch(/CREATE TRIGGER unlist_on_upheld_dispute\s+AFTER UPDATE OF is_disputed ON public\.reports\s+FOR EACH ROW\s+WHEN \(NEW\.is_disputed\)/);
-    // 011's admin_resolve_dispute is not copied into 013
-    expect(MIGRATION).not.toContain("FUNCTION public.admin_resolve_dispute");
+  it("uses the SQLSTATEs the leaderboard route maps", () => {
+    const fn = sqlFunction("admin_remove_identifier", "014");
+    expect(fn).toContain(`ERRCODE = '${REMOVE_REFUSED_SQLSTATE}'`);
+    expect(fn).toContain(`ERRCODE = '${REMOVE_ALREADY_REMOVED_SQLSTATE}'`);
+    // and writes its own audit row, in the same transaction
+    expect(fn).toContain("INSERT INTO public.audit_logs");
+    expect(sqlFunction("admin_restore_identifier", "014")).toContain("INSERT INTO public.audit_logs");
   });
 
-  it("uses the SQLSTATEs the listing route maps", () => {
-    const fn = sqlFunction("admin_list_identifier");
-    expect(fn).toContain(`ERRCODE = '${LIST_NOT_CANDIDATE_SQLSTATE}'`);
-    expect(fn).toContain(`ERRCODE = '${LIST_ALREADY_LISTED_SQLSTATE}'`);
-  });
-
-  it("filters emails in SQL with the same pattern and rules as the TypeScript validator", () => {
-    const body = sqlFunction("leaderboard_identifier_counts");
-    const m = body.match(/WHEN 'email' THEN c\.normalized_value ~ '([^']+)'\s+AND length\(c\.normalized_value\) <= (\d+)\s+AND c\.normalized_value = lower\(c\.normalized_value\)/);
-    expect(m, "email clause in leaderboard_identifier_counts").not.toBeNull();
+  it("filters values in SQL with the same pattern and rules as the TypeScript validator", () => {
+    const body = sqlFunction("leaderboard_value_ok", "014");
+    const m = body.match(/WHEN 'email' THEN p_value ~ '([^']+)'\s+AND length\(p_value\) <= (\d+)\s+AND p_value = lower\(p_value\)/);
+    expect(m, "email clause in leaderboard_value_ok").not.toBeNull();
     expect(m![1]).toBe(EMAIL_PATTERN);
     expect(Number(m![2])).toBe(MAX_EMAIL_LENGTH);
-    // and the other two formats match isValidCanonicalIdentifier
-    expect(body).toContain("WHEN 'phone' THEN c.normalized_value ~ '^60[0-9]{8,11}$'");
-    expect(body).toContain("WHEN 'bank_account' THEN c.normalized_value ~ '^[0-9]{6,20}$'");
+    expect(body).toContain("WHEN 'phone' THEN p_value ~ '^60[0-9]{8,11}$'");
+    expect(body).toContain("WHEN 'bank_account' THEN p_value ~ '^[0-9]{6,20}$'");
+    expect(sqlFunction("public_leaderboard_counts", "014")).toContain("public.leaderboard_value_ok(dp.type, dp.normalized_value)");
+    // 013's inline copy (still read by the deployed site until it is retired) agrees
+    const old = sqlFunction("leaderboard_identifier_counts", "013");
+    expect(old).toContain(`c.normalized_value ~ '${EMAIL_PATTERN}'`);
   });
 
   it("ignores unsourced reports and keeps upheld disputes across every report status", () => {
-    const body = sqlFunction("leaderboard_identifier_counts");
+    const body = sqlFunction("public_leaderboard_counts", "014");
     expect(body).toContain("k.has_source");
     expect(body).not.toContain("'unsourced'");
     const start = body.indexOf("upheld AS (");
     expect(start).toBeGreaterThan(-1);
-    const upheld = body.slice(start, body.indexOf(")", body.indexOf("WHERE", start)) + 1);
+    const upheld = body.slice(start, body.indexOf("GROUP BY", start));
     expect(upheld).toContain("JOIN public.reports r ON r.id = dp.report_id");
     expect(upheld).toContain("r.is_disputed");
     expect(upheld).not.toMatch(/status/);
   });
 
-  it("lets only service_role execute the readers and the listing functions", () => {
-    for (const fn of ["get_most_reported", "get_scam_trends", "get_leaderboard_candidates", "admin_list_identifier", "admin_unlist_identifier"]) {
-      expect(MIGRATION).toMatch(new RegExp(`REVOKE ALL ON FUNCTION public\\.${fn}\\([^)]*\\) FROM PUBLIC, anon, authenticated;`));
-      expect(MIGRATION).toMatch(new RegExp(`GRANT EXECUTE ON FUNCTION public\\.${fn}\\([^)]*\\) TO service_role;`));
-      expect(MIGRATION).not.toMatch(new RegExp(`GRANT EXECUTE ON FUNCTION public\\.${fn}\\([^)]*\\) TO [^;]*\\b(anon|authenticated)\\b`));
+  it("lets only service_role execute the new functions", () => {
+    for (const fn of NEW_FUNCTIONS) {
+      expect(M014_CODE).toMatch(new RegExp(`REVOKE ALL ON FUNCTION public\\.${fn}\\([^)]*\\) FROM PUBLIC, anon, authenticated;`));
+      expect(M014_CODE).toMatch(new RegExp(`GRANT EXECUTE ON FUNCTION public\\.${fn}\\([^)]*\\) TO service_role;`));
+      expect(M014_CODE).not.toMatch(new RegExp(`GRANT EXECUTE ON FUNCTION public\\.${fn}\\([^)]*\\) TO [^;]*\\b(anon|authenticated)\\b`));
     }
+    expect(M014_CODE).not.toMatch(/SECURITY DEFINER/);
+    expect(M014_CODE).toContain("REVOKE ALL ON public.removed_identifiers FROM PUBLIC, anon, authenticated, service_role;");
+    expect(M014_CODE).toContain("GRANT SELECT, INSERT, DELETE ON public.removed_identifiers TO service_role;");
   });
 
-  it("matches the privacy block in get_scam_trends", () => {
-    const body = sqlFunction("get_scam_trends");
+  it("matches the privacy block in get_scam_trends (unchanged since 013)", () => {
+    const body = sqlFunction("get_scam_trends", "013");
     const m = body.match(/privacy AS \(\s*SELECT (\d+) AS min_reports,\s*(\d+) AS top_platforms\s*\)/);
     expect(m).not.toBeNull();
     expect(Number(m![1])).toBe(TRENDS_PRIVACY_FLOOR);
@@ -129,27 +175,25 @@ describe("the bar", () => {
   });
 
   it("lists only the types a /check page renders", () => {
-    const body = sqlFunction("leaderboard_identifier_counts");
-    expect(body).toContain("dp.type IN ('phone', 'email', 'bank_account')");
+    expect(sqlFunction("public_leaderboard_counts", "014")).toContain("dp.type IN ('phone', 'email', 'bank_account')");
   });
 
   it("keeps the SQL scam-type and platform lists equal to lib/constants", () => {
     const quoted = (s: string) => Array.from(s.matchAll(/'([^']+)'/g), (m) => m[1]);
-    const scam = sqlFunction("public_scam_type");
+    const scam = sqlFunction("public_scam_type", "013");
     const scamList = quoted(scam.slice(scam.indexOf("IN ("), scam.indexOf(")", scam.indexOf("IN ("))));
     expect(scamList.sort()).toEqual(Object.keys(SCAM_TYPES).sort());
 
-    const plat = sqlFunction("public_platform");
+    const plat = sqlFunction("public_platform", "013");
     const platList = quoted(plat.slice(plat.indexOf("ARRAY["), plat.indexOf("]", plat.indexOf("ARRAY["))));
     expect(platList).toEqual([...PLATFORMS]);
   });
 
   it.each([
-    [{ distinctSources: 2, listedAt: "2026-12-01T00:00:00Z" }, false],
-    [{ distinctSources: 3, listedAt: null }, false], // not listed by a moderator
-    [{ distinctSources: 3, listedAt: "not a date" }, false],
-    [{ distinctSources: 3, listedAt: "2026-12-01T00:00:00Z" }, true],
-    [{ distinctSources: 10, listedAt: null }, false],
+    [{ distinctSources: 0 }, false],
+    [{ distinctSources: 2 }, false],
+    [{ distinctSources: 3 }, true],
+    [{ distinctSources: 10 }, true],
   ])("meetsBar(%o) -> %s", (counts, expected) => {
     expect(meetsBar(counts)).toBe(expected);
   });
@@ -207,10 +251,10 @@ const row = (over: Partial<MostReportedRow> = {}): MostReportedRow => ({
   distinct_sources: 4,
   total_reports: 6,
   evidence_reports: 2,
-  listed_at: "2026-12-02T03:00:00Z",
   first_reported: "2026-11-01T00:00:00Z",
   last_reported: "2026-12-01T10:00:00Z",
   top_scam_type: "job_scam",
+  scam_types: ["job_scam", "love_scam"],
   heat_level: "MEDIUM",
   ...over,
 });
@@ -232,9 +276,10 @@ describe("parseLeaderboardRows", () => {
       evidenceReports: 2,
       heatLevel: "MEDIUM",
       topScamType: "job_scam",
-      listedAt: "2026-12-02T03:00:00Z",
+      scamTypes: ["job_scam", "love_scam"],
     });
     expect(e).not.toHaveProperty("moderatorVerifiedReports");
+    expect(e).not.toHaveProperty("listedAt");
   });
 
   it("maps bank_account to the account check page and keeps the database's order", () => {
@@ -253,6 +298,18 @@ describe("parseLeaderboardRows", () => {
     expect(parseLeaderboardRows([row({ top_scam_type: null })])[0].topScamType).toBe("other");
   });
 
+  it("keeps every reported scam type, folding unknown ones into one other, never empty", () => {
+    const types = (over: Partial<MostReportedRow>) => parseLeaderboardRows([row(over)])[0].scamTypes;
+    expect(types({ scam_types: ["love_scam", "<b>x</b>", "job_scam", "Call 0123", "other"] })).toEqual([
+      "love_scam",
+      "other",
+      "job_scam",
+    ]);
+    // a row from 013's get_most_reported (no scam_types) still shows its top type
+    expect(types({ scam_types: null })).toEqual(["job_scam"]);
+    expect(types({ scam_types: [] as string[], top_scam_type: null })).toEqual(["other"]);
+  });
+
   it("recomputes heat from separate reporters, ignoring the row's own label", () => {
     expect(parseLeaderboardRows([row({ distinct_sources: 10, heat_level: "LOW" })])[0].heatLevel).toBe("CRITICAL");
   });
@@ -265,8 +322,8 @@ describe("parseLeaderboardRows", () => {
       row({ normalized_value: "6012" }),
       row({ normalized_value: "<script>" }),
       row({ distinct_sources: 2 }),
-      row({ listed_at: null }),
-      row({ evidence_reports: 3, listed_at: null }),
+      row({ distinct_sources: 0, evidence_reports: 3 }),
+      row({ distinct_sources: null }),
       row({ type: "email", normalized_value: "</script><script>alert(1)</script>@x.co" }),
       row({ type: "email", normalized_value: "Seller@x.test" }),
       null,
@@ -296,15 +353,36 @@ describe("formatReportDate", () => {
 // SEO
 // ---------------------------------------------------------------------------
 describe("titles and JSON-LD", () => {
-  it("keeps every title within 60 characters and every description within 160", () => {
-    expect(LEADERBOARD_TITLE.toLowerCase().startsWith("senarai scammer")).toBe(true);
+  it("leads the main page with Senarai Scammer; filtered titles stay within 60, descriptions within 160", () => {
+    // The owner chose the long Malay-first title for "senarai scammer"
+    expect(LEADERBOARD_TITLE).toBe("Senarai Scammer Malaysia: Nombor, Akaun Bank & Emel Paling Banyak Dilaporkan");
+    expect(LEADERBOARD_TITLE.length).toBeLessThanOrEqual(80);
     for (const f of allLeaderboardFilters()) {
       const { title, description } = leaderboardMeta(f);
-      expect(title.length, title).toBeLessThanOrEqual(60);
-      expect(title.endsWith("| ScamGuards")).toBe(true);
+      if (title !== LEADERBOARD_TITLE) {
+        expect(title.length, title).toBeLessThanOrEqual(60);
+        expect(title.endsWith("| ScamGuards")).toBe(true);
+      }
       expect(description.length, description).toBeLessThanOrEqual(160);
     }
     expect(LEADERBOARD_DESCRIPTION.length).toBeLessThanOrEqual(160);
+  });
+
+  it("never says or implies that a moderator checked or confirmed each entry", () => {
+    const publicText = [
+      LEADERBOARD_TITLE,
+      LEADERBOARD_DESCRIPTION,
+      ...allLeaderboardFilters().flatMap((f) => Object.values(leaderboardMeta(f))),
+      read("app/most-reported/[[...filters]]/page.tsx"),
+      read("components/leaderboard/leaderboard-list.tsx"),
+      read("components/home/most-reported-top10-view.tsx"),
+    ].join("\n");
+    expect(publicText).not.toMatch(/confirmed by a moderator|checked by a moderator|disahkan oleh moderator|disemak oleh moderator|moderator has (checked|confirmed)|before confirming/i);
+    // and it says how entries get there
+    expect(read("app/most-reported/[[...filters]]/page.tsx")).toMatch(/automatically/);
+    expect(read("app/most-reported/[[...filters]]/page.tsx")).toMatch(/not individually verified/);
+    expect(read("components/home/most-reported-top10-view.tsx")).toMatch(/appear automatically/);
+    expect(LEADERBOARD_DESCRIPTION).toMatch(/not verified/);
   });
 
   it("builds an ItemList from exactly the rendered rows, with a breadcrumb", () => {

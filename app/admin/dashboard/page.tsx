@@ -29,6 +29,7 @@ import { SCAM_TYPES } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/client";
 import { HIDE_STATUS, buttonsFor, type DashboardButton } from "@/lib/moderation";
 import { dataTypeToCheckType } from "@/lib/leaderboard";
+import { scamTypeShortLabel } from "@/lib/scam-type-labels";
 import { buildCheckPath } from "@/lib/utils/check-url";
 import { evidenceBucketPrefix, evidenceObjectPath } from "@/lib/submission";
 
@@ -69,31 +70,38 @@ interface Dispute {
   } | null;
 }
 
-/** A listed identifier (listed_identifiers, migration 013) */
-interface ListedIdentifier {
-  type: string;
-  normalized_value: string;
-  listed_by: string;
-  listed_at: string;
-  note: string | null;
-}
-
-/** What "List this identifier" does, shown on the card and in the confirmation. */
-const LISTING_EXPLAINED =
-  "Listing shows this number, account or email on the public Most reported page, as reported by at least 3 separate reporters and confirmed by a moderator.";
-const LISTING_CHECKS =
-  "Before you list it, open its reports and check that they describe a scam, that they read like different people, and that this identifier belongs to the scammer (not a victim, a bank, or someone named by mistake). Reports that arrive later are not checked one by one.";
-
-/** get_leaderboard_candidates (migration 013), via /api/admin/leaderboard-candidates */
-interface LeaderboardCandidate {
+/** GET /api/admin/leaderboard (migration 014) */
+interface BoardRow {
   type: string;
   normalized_value: string;
   distinct_sources: number;
   total_reports: number;
   evidence_reports: number;
   last_reported: string | null;
+  scam_types: string[] | null;
   report_ids: string[];
+  disputed_reports: { id: string; status: string; upheld_dispute_on_record: boolean }[] | null;
 }
+
+interface RemovedIdentifier {
+  type: string;
+  normalized_value: string;
+  removed_by: string;
+  removed_at: string;
+  note: string | null;
+}
+
+interface Board {
+  onList: BoardRow[];
+  heldByDispute: BoardRow[];
+  removed: RemovedIdentifier[];
+}
+
+/** What the public list is, shown on the cards and in the confirmations. */
+const LIST_EXPLAINED =
+  "The public Most reported page and the home page's Top 10 fill themselves: any phone number, bank account or email named by at least 3 separate reporters appears there, with no moderator check first. Reports are not checked one by one.";
+const REMOVE_EXPLAINED =
+  "Remove takes it off the public list at once and keeps it off however many reports arrive, until you restore it. It does not hide or delete the reports themselves. Remove it when the reports do not hold up: it looks like a victim's or a bank's number, one person reporting under several names, or the reports do not describe a scam.";
 
 const STATUS_LABELS: Record<string, string> = {
   active: "Active (public)",
@@ -152,8 +160,7 @@ export default function AdminDashboard() {
   const [reports, setReports] = useState<Report[]>([]);
   const [disputes, setDisputes] = useState<Dispute[]>([]);
   const [selectedReport, setSelectedReport] = useState<Report | null>(null);
-  const [candidates, setCandidates] = useState<LeaderboardCandidate[] | null>(null);
-  const [listed, setListed] = useState<ListedIdentifier[] | null>(null);
+  const [board, setBoard] = useState<Board | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
@@ -217,15 +224,17 @@ export default function AdminDashboard() {
         console.error("Failed to fetch disputes");
       }
 
-      const candidatesResponse = await fetch("/api/admin/leaderboard-candidates");
-      if (candidatesResponse.ok) {
-        const candidateData = await candidatesResponse.json();
-        setCandidates(candidateData.candidates || []);
-        setListed(candidateData.listed || []);
+      const boardResponse = await fetch("/api/admin/leaderboard");
+      if (boardResponse.ok) {
+        const boardData = await boardResponse.json();
+        setBoard({
+          onList: boardData.onList || [],
+          heldByDispute: boardData.heldByDispute || [],
+          removed: boardData.removed || [],
+        });
       } else {
-        console.error("Failed to fetch leaderboard candidates");
-        setCandidates(null);
-        setListed(null);
+        console.error("Failed to fetch the leaderboard");
+        setBoard(null);
       }
     } catch (error) {
       console.error("Fetch data error:", error);
@@ -270,38 +279,94 @@ export default function AdminDashboard() {
     }
   };
 
-  // List or unlist one identifier on the public most-reported page. The
-  // server checks the admin, re-checks the bar, writes the audit row and
-  // clears the page cache.
-  const handleListing = async (
-    action: "list_identifier" | "unlist_identifier",
+  // Remove or restore one identifier on the public list. The server checks
+  // the admin; the database writes the audit row; the route clears the page
+  // cache.
+  const handleBoard = async (
+    action: "remove_identifier" | "restore_identifier",
     type: string,
     normalizedValue: string
   ) => {
-    const question =
-      action === "list_identifier"
-        ? `List ${normalizedValue}?\n\n${LISTING_EXPLAINED}\n\n${LISTING_CHECKS}`
-        : `Take ${normalizedValue} off the public Most reported page?`;
-    if (!confirm(question)) return;
+    let note: string | null = null;
+    if (action === "remove_identifier") {
+      const answer = prompt(
+        `Remove ${normalizedValue} from the public list?\n\n${REMOVE_EXPLAINED}\n\nOptional note (why), then OK:`,
+        ""
+      );
+      if (answer === null) return;
+      note = answer.trim() || null;
+    } else if (!confirm(`Restore ${normalizedValue}? It shows on the public list again whenever it has at least 3 separate reporters and no upheld dispute.`)) {
+      return;
+    }
     const key = `${type}:${normalizedValue}`;
     setActionLoading(key);
     try {
-      const response = await fetch("/api/admin/leaderboard-candidates", {
+      const response = await fetch("/api/admin/leaderboard", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, type, normalized_value: normalizedValue }),
+        body: JSON.stringify({ action, type, normalized_value: normalizedValue, note }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         console.error(`${action} failed:`, data.error || response.status);
-        alert(`Could not ${action === "list_identifier" ? "list" : "unlist"} it: ${data.error || response.status}`);
+        alert(`Could not ${action === "remove_identifier" ? "remove" : "restore"} it: ${data.error || response.status}`);
       }
       await fetchData();
     } catch (error) {
-      console.error("Listing error:", error);
+      console.error("Leaderboard action error:", error);
     } finally {
       setActionLoading(null);
     }
+  };
+
+  const openReport = (id: string) => {
+    const report = reports.find((r) => r.id === id);
+    if (!report) return;
+    setSelectedReport(report);
+    document.getElementById("report-details")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const boardRowHeader = (c: BoardRow) => {
+    const checkType = dataTypeToCheckType(c.type);
+    return (
+      <>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <Badge variant="outline">{c.type}</Badge>
+          <span className="font-mono font-medium break-all">{c.normalized_value}</span>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {c.distinct_sources} separate reporters · {c.total_reports} reports · {c.evidence_reports} with
+          evidence
+          {c.last_reported && ` · last ${new Date(c.last_reported).toLocaleDateString()}`}
+          {c.scam_types?.length ? ` · ${c.scam_types.map((t) => scamTypeShortLabel(t)).join(", ")}` : ""}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {c.report_ids.map((id, i) => {
+            const report = reports.find((r) => r.id === id);
+            return (
+              <Button
+                key={id}
+                size="sm"
+                variant="outline"
+                disabled={!report}
+                title={report ? undefined : "Not among the latest 500 reports loaded above"}
+                onClick={() => openReport(id)}
+              >
+                Open report {i + 1}
+                {report?.evidence_url ? " (evidence)" : ""}
+              </Button>
+            );
+          })}
+          {checkType && (
+            <Button size="sm" variant="ghost" asChild>
+              <a href={buildCheckPath(checkType, c.normalized_value)} target="_blank" rel="noopener noreferrer">
+                Public check page
+              </a>
+            </Button>
+          )}
+        </div>
+      </>
+    );
   };
 
   const handleDispute = async (disputeId: string, uphold: boolean) => {
@@ -753,106 +818,111 @@ export default function AdminDashboard() {
         </CardContent>
       </Card>
 
-      {/* Most-reported candidates */}
+      {/* The automatic public list */}
       <Card className="mt-6">
         <CardHeader>
-          <CardTitle>
-            Leaderboard candidates{candidates ? ` (${candidates.length})` : ""}
-          </CardTitle>
+          <CardTitle>On the public leaderboard{board ? ` (${board.onList.length})` : ""}</CardTitle>
           <CardDescription>
-            Reported by at least 3 separate reporters with no upheld dispute, but not confirmed by
-            a moderator yet, so not on the public list. {LISTING_EXPLAINED} {LISTING_CHECKS}{" "}
-            Verifying a report does not list anything.
+            {LIST_EXPLAINED} {REMOVE_EXPLAINED}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {candidates === null ? (
-            <p className="text-center text-muted-foreground py-8">Could not load the candidates</p>
-          ) : candidates.length === 0 ? (
-            <p className="text-center text-muted-foreground py-8">No candidates</p>
+          {board === null ? (
+            <p className="text-center text-muted-foreground py-8">Could not load the leaderboard</p>
+          ) : board.onList.length === 0 ? (
+            <p className="text-center text-muted-foreground py-8">Nothing has 3 separate reporters yet</p>
           ) : (
             <div className="space-y-3 max-h-[600px] overflow-y-auto">
-              {candidates.map((c) => {
-                const checkType = dataTypeToCheckType(c.type);
-                return (
-                  <div key={`${c.type}:${c.normalized_value}`} className="p-4 rounded-lg border space-y-2">
-                    <div className="flex flex-wrap items-center gap-2 text-sm">
-                      <Badge variant="outline">{c.type}</Badge>
-                      <span className="font-mono font-medium break-all">{c.normalized_value}</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      {c.distinct_sources} separate reporters · {c.total_reports} reports ·{" "}
-                      {c.evidence_reports} with evidence
-                      {c.last_reported && ` · last ${new Date(c.last_reported).toLocaleDateString()}`}
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {c.report_ids.map((id, i) => {
-                        const report = reports.find((r) => r.id === id);
-                        return (
-                          <Button
-                            key={id}
-                            size="sm"
-                            variant="outline"
-                            disabled={!report}
-                            title={report ? undefined : "Not among the latest 500 reports loaded above"}
-                            onClick={() => {
-                              if (!report) return;
-                              setSelectedReport(report);
-                              document
-                                .getElementById("report-details")
-                                ?.scrollIntoView({ behavior: "smooth", block: "start" });
-                            }}
-                          >
-                            Open report {i + 1}
-                            {report?.evidence_url ? " (evidence)" : ""}
-                          </Button>
-                        );
-                      })}
-                      {checkType && (
-                        <Button size="sm" variant="ghost" asChild>
-                          <a
-                            href={buildCheckPath(checkType, c.normalized_value)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            Public check page
-                          </a>
-                        </Button>
-                      )}
-                    </div>
-                    <Button
-                      size="sm"
-                      onClick={() => handleListing("list_identifier", c.type, c.normalized_value)}
-                      disabled={actionLoading === `${c.type}:${c.normalized_value}`}
-                    >
-                      List this identifier
-                    </Button>
-                  </div>
-                );
-              })}
+              {board.onList.map((c) => (
+                <div key={`${c.type}:${c.normalized_value}`} className="p-4 rounded-lg border space-y-2">
+                  {boardRowHeader(c)}
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => handleBoard("remove_identifier", c.type, c.normalized_value)}
+                    disabled={actionLoading === `${c.type}:${c.normalized_value}`}
+                  >
+                    Remove from the public list
+                  </Button>
+                </div>
+              ))}
             </div>
           )}
         </CardContent>
       </Card>
 
-      {/* Listed identifiers */}
+      {/* Held back by a disputed flag (reviewer note N3) */}
       <Card className="mt-6">
         <CardHeader>
-          <CardTitle>Listed identifiers{listed ? ` (${listed.length})` : ""}</CardTitle>
+          <CardTitle>Held back by a disputed report{board ? ` (${board.heldByDispute.length})` : ""}</CardTitle>
           <CardDescription>
-            Confirmed by a moderator for the public Most reported page. An identifier shows there
-            while it still has at least 3 separate reporters in the period shown and no upheld
-            dispute; an upheld dispute unlists it automatically. Unlist takes it off at once.
+            These have at least 3 separate reporters but stay off the public list because one of
+            their reports is marked disputed. Before migration 011, every anonymous dispute set that
+            mark without a moderator, so a mark with no upheld dispute on record is probably stale:
+            read the report and clear the mark if the dispute never held up. Clearing it puts the
+            identifier back on the public list by itself.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {listed === null ? (
-            <p className="text-center text-muted-foreground py-8">Could not load the listed identifiers</p>
-          ) : listed.length === 0 ? (
-            <p className="text-center text-muted-foreground py-8">Nothing listed yet</p>
+          {board === null ? (
+            <p className="text-center text-muted-foreground py-8">Could not load the leaderboard</p>
+          ) : board.heldByDispute.length === 0 ? (
+            <p className="text-center text-muted-foreground py-8">Nothing is held back</p>
           ) : (
             <div className="space-y-3 max-h-[600px] overflow-y-auto">
-              {listed.map((l) => (
+              {board.heldByDispute.map((c) => (
+                <div key={`${c.type}:${c.normalized_value}`} className="p-4 rounded-lg border space-y-2">
+                  {boardRowHeader(c)}
+                  <ul className="space-y-2 text-sm">
+                    {(c.disputed_reports ?? []).map((d) => (
+                      <li key={d.id} className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs">{d.id.slice(0, 8)}</span>
+                        <Badge variant="outline">{STATUS_LABELS[d.status] ?? d.status}</Badge>
+                        <Badge variant={d.upheld_dispute_on_record ? "destructive" : "secondary"}>
+                          {d.upheld_dispute_on_record ? "Upheld dispute on record" : "No upheld dispute on record (probably stale)"}
+                        </Badge>
+                        <Button size="sm" variant="outline" disabled={!reports.some((r) => r.id === d.id)} onClick={() => openReport(d.id)}>
+                          Open
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={actionLoading === d.id}
+                          onClick={() => {
+                            if (confirm("Clear the disputed mark on this report? If no other report is disputed, the identifier goes back on the public list.")) {
+                              handleReportAction(d.id, "clear_disputed");
+                            }
+                          }}
+                        >
+                          Clear disputed mark
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Removed by a moderator */}
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>Removed identifiers{board ? ` (${board.removed.length})` : ""}</CardTitle>
+          <CardDescription>
+            Taken off the public list by a moderator. They stay off however many reports arrive.
+            Restore puts one back whenever it meets the bar again.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {board === null ? (
+            <p className="text-center text-muted-foreground py-8">Could not load the removed identifiers</p>
+          ) : board.removed.length === 0 ? (
+            <p className="text-center text-muted-foreground py-8">Nothing removed</p>
+          ) : (
+            <div className="space-y-3 max-h-[600px] overflow-y-auto">
+              {board.removed.map((l) => (
                 <div
                   key={`${l.type}:${l.normalized_value}`}
                   className="p-4 rounded-lg border flex flex-wrap items-center justify-between gap-2"
@@ -863,17 +933,17 @@ export default function AdminDashboard() {
                       <span className="font-mono font-medium break-all">{l.normalized_value}</span>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      Listed by {l.listed_by} on {new Date(l.listed_at).toLocaleDateString()}
+                      Removed by {l.removed_by} on {new Date(l.removed_at).toLocaleDateString()}
                       {l.note ? ` · ${l.note}` : ""}
                     </p>
                   </div>
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => handleListing("unlist_identifier", l.type, l.normalized_value)}
+                    onClick={() => handleBoard("restore_identifier", l.type, l.normalized_value)}
                     disabled={actionLoading === `${l.type}:${l.normalized_value}`}
                   >
-                    Unlist
+                    Restore
                   </Button>
                 </div>
               ))}

@@ -2,9 +2,9 @@ import { revalidateTag, unstable_cache } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   LEADERBOARD_CACHE_TAG,
+  HOME_TOP_LIMIT,
   LEADERBOARD_LIMIT,
   LEADERBOARD_REVALIDATE_SECONDS,
-  TEASER_LIMIT,
   WINDOW_DAYS,
   checkTypeToLeaderboardDataType,
   parseLeaderboardRows,
@@ -15,12 +15,12 @@ import {
   type ScamTrends,
 } from "@/lib/leaderboard";
 
-// Reads for the most-reported page, the home teaser and the admin
-// candidates card.
+// Reads for the most-reported page, the home page's Top 10 and the admin
+// leaderboard cards.
 //
-// SERVER ONLY. get_most_reported, get_scam_trends and
-// get_leaderboard_candidates are executable by service_role only (migration
-// 013), so this module uses the service key (createAdminClient, which reads
+// SERVER ONLY. get_public_leaderboard, get_public_leaderboard_admin
+// (migration 014) and get_scam_trends (013) are executable by service_role
+// only, so this module uses the service key (createAdminClient, which reads
 // SUPABASE_SERVICE_ROLE_KEY, a variable without a public prefix, so Next
 // never puts it in a browser bundle). Only server components and route
 // handlers import this file; the client teaser receives plain rows as props.
@@ -44,12 +44,12 @@ import {
 //   bare "500: Internal Server Error" page. Never rethrow here.
 
 async function readMostReported(days: number | null, dataType: string | null, limit: number) {
-  const { data, error } = await createAdminClient().rpc("get_most_reported", {
+  const { data, error } = await createAdminClient().rpc("get_public_leaderboard", {
     p_days: days,
     p_type: dataType,
     p_limit: limit,
   });
-  if (error) throw new Error(`get_most_reported: ${error.message}`);
+  if (error) throw new Error(`get_public_leaderboard: ${error.message}`);
   return (data ?? []) as unknown[];
 }
 
@@ -119,24 +119,18 @@ export async function getScamTrends(days: number): Promise<Loaded<ScamTrends>> {
 }
 
 /**
- * Home teaser: the top entries of the last 7 days, else of the last 30
- * days, else null. NEVER throws: on any failure it logs and returns null,
- * and the section hides itself, so a failed read can never take the home
- * page down (it is one small section of it).
+ * The home page's "Top 10 most reported": the all-time list (traffic is
+ * low, so a weekly list would be mostly empty), or null when it is empty.
+ * NEVER throws: on any failure it logs and returns null, and the section
+ * hides itself, so a failed read can never take the home page down.
  */
-export async function getTeaserEntries(): Promise<{
-  window: Exclude<LeaderboardWindow, "all-time">;
-  entries: LeaderboardEntry[];
-} | null> {
+export async function getHomeTopEntries(): Promise<LeaderboardEntry[] | null> {
   try {
-    for (const window of ["7-days", "30-days"] as const) {
-      const res = await getMostReported({ window, type: null }, TEASER_LIMIT);
-      if (!res.ok) return null;
-      if (res.value.length > 0) return { window, entries: res.value };
-    }
-    return null;
+    const res = await getMostReported({ window: "all-time", type: null }, HOME_TOP_LIMIT);
+    if (!res.ok || res.value.length === 0) return null;
+    return res.value;
   } catch (error) {
-    console.error("most-reported teaser hidden, read failed:", error instanceof Error ? error.message : error);
+    console.error("home top 10 hidden, read failed:", error instanceof Error ? error.message : error);
     return null;
   }
 }
@@ -156,10 +150,20 @@ export function refreshLeaderboard(reason: string): void {
 }
 
 // ---------------------------------------------------------------------------
-// Admin: identifiers waiting for a moderator (never cached)
+// Admin: what is on the list, what a disputed flag holds back, what a
+// moderator removed (never cached)
 // ---------------------------------------------------------------------------
 
-export interface LeaderboardCandidate {
+export interface DisputedReport {
+  id: string;
+  status: string;
+  /** False: the flag has no upheld dispute behind it (probably stale). */
+  upheld_dispute_on_record: boolean;
+}
+
+/** get_public_leaderboard_admin (migration 014) */
+export interface LeaderboardAdminRow {
+  state: "public" | "disputed";
   type: string;
   normalized_value: string;
   distinct_sources: number;
@@ -167,32 +171,34 @@ export interface LeaderboardCandidate {
   evidence_reports: number;
   first_reported: string | null;
   last_reported: string | null;
+  scam_types: string[] | null;
   report_ids: string[];
+  disputed_reports: DisputedReport[] | null;
 }
 
-export async function getLeaderboardCandidates(limit = 50): Promise<LeaderboardCandidate[]> {
-  const { data, error } = await createAdminClient().rpc("get_leaderboard_candidates", {
+export async function getLeaderboardAdmin(limit = 100): Promise<LeaderboardAdminRow[]> {
+  const { data, error } = await createAdminClient().rpc("get_public_leaderboard_admin", {
     p_limit: limit,
   });
-  if (error) throw new Error(`get_leaderboard_candidates: ${error.message}`);
-  return (data ?? []) as LeaderboardCandidate[];
+  if (error) throw new Error(`get_public_leaderboard_admin: ${error.message}`);
+  return (data ?? []) as LeaderboardAdminRow[];
 }
 
-export interface ListedIdentifier {
+export interface RemovedIdentifier {
   type: string;
   normalized_value: string;
-  listed_by: string;
-  listed_at: string;
+  removed_by: string;
+  removed_at: string;
   note: string | null;
 }
 
-/** Every identifier a moderator listed, newest first (the dashboard's Unlist card). */
-export async function getListedIdentifiers(): Promise<ListedIdentifier[]> {
+/** Every identifier a moderator removed, newest first (the Restore card). */
+export async function getRemovedIdentifiers(): Promise<RemovedIdentifier[]> {
   const { data, error } = await createAdminClient()
-    .from("listed_identifiers")
-    .select("type, normalized_value, listed_by, listed_at, note")
-    .order("listed_at", { ascending: false })
+    .from("removed_identifiers")
+    .select("type, normalized_value, removed_by, removed_at, note")
+    .order("removed_at", { ascending: false })
     .limit(500);
-  if (error) throw new Error(`listed_identifiers: ${error.message}`);
-  return (data ?? []) as ListedIdentifier[];
+  if (error) throw new Error(`removed_identifiers: ${error.message}`);
+  return (data ?? []) as RemovedIdentifier[];
 }

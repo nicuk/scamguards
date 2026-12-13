@@ -8,7 +8,7 @@ import {
   buttonsFor,
   isReportId,
   parseDisputeAction,
-  parseListingAction,
+  parseLeaderboardAction,
   parseReportAction,
 } from "@/lib/moderation";
 
@@ -121,36 +121,32 @@ describe("deleting a disputed report", () => {
   });
 });
 
-describe("parseListingAction (list / unlist one identifier)", () => {
-  it("accepts a list or unlist of a phone, account or email", () => {
+describe("parseLeaderboardAction (remove / restore one identifier)", () => {
+  it("accepts a removal with a trimmed note, and a restore without one", () => {
     expect(
-      parseListingAction({ action: "list_identifier", type: "phone", normalized_value: "60123456789", note: "  read all 3  " })
+      parseLeaderboardAction({ action: "remove_identifier", type: "phone", normalized_value: "60123456789", note: "  victim number  " })
     ).toEqual({
       ok: true,
-      value: {
-        action: "list_identifier",
-        type: "phone",
-        normalizedValue: "60123456789",
-        note: "read all 3",
-        auditAction: "admin_list_identifier",
-      },
+      value: { action: "remove_identifier", type: "phone", normalizedValue: "60123456789", note: "victim number" },
     });
-    const un = parseListingAction({ action: "unlist_identifier", type: "email", normalized_value: "a@x.co", note: "x" });
-    expect(un.ok && un.value).toMatchObject({ auditAction: "admin_unlist_identifier", note: null });
+    const back = parseLeaderboardAction({ action: "restore_identifier", type: "email", normalized_value: "a@x.co", note: "x" });
+    expect(back.ok && back.value).toEqual({ action: "restore_identifier", type: "email", normalizedValue: "a@x.co", note: null });
+    const blank = parseLeaderboardAction({ action: "remove_identifier", type: "bank_account", normalized_value: "1234567890", note: "   " });
+    expect(blank.ok && blank.value.note).toBeNull();
   });
 
   it.each([
     [null],
-    [{ action: "verify", type: "phone", normalized_value: "60123456789" }],
-    [{ action: "list_identifier", type: "whatsapp", normalized_value: "60123456789" }],
-    [{ action: "list_identifier", type: "phone", normalized_value: "" }],
-    [{ action: "list_identifier", type: "phone", normalized_value: " 60123456789" }],
-    [{ action: "list_identifier", type: "email", normalized_value: "<b>@x.co" }],
-    [{ action: "list_identifier", type: "phone", normalized_value: "6012\u202e3456789" }],
-    [{ action: "list_identifier", type: "phone", normalized_value: "6".repeat(255) }],
-    [{ action: "list_identifier", type: "phone", normalized_value: "60123456789", note: 5 }],
-    [{ action: "list_identifier", type: "phone", normalized_value: "60123456789", note: "x".repeat(501) }],
+    [{ action: "list_identifier", type: "phone", normalized_value: "60123456789" }],
+    [{ action: "remove_identifier", type: "whatsapp", normalized_value: "60123456789" }],
+    [{ action: "remove_identifier", type: "phone", normalized_value: "" }],
+    [{ action: "remove_identifier", type: "phone", normalized_value: " 60123456789" }],
+    [{ action: "remove_identifier", type: "email", normalized_value: "<b>@x.co" }],
+    [{ action: "remove_identifier", type: "phone", normalized_value: "6012\u202e3456789" }],
+    [{ action: "remove_identifier", type: "phone", normalized_value: "6".repeat(255) }],
+    [{ action: "remove_identifier", type: "phone", normalized_value: "60123456789", note: 5 }],
+    [{ action: "remove_identifier", type: "phone", normalized_value: "60123456789", note: "x".repeat(501) }],
   ])("refuses %j", (body) => {
-    expect(parseListingAction(body).ok).toBe(false);
+    expect(parseLeaderboardAction(body).ok).toBe(false);
   });
 });

@@ -1,11 +1,16 @@
 import Link from "next/link";
-import { ShieldCheck } from "lucide-react";
 import { HeatBadge } from "@/components/leaderboard/heat-badge";
 import {
   formatReportDate,
   scamTypeShortLabel,
   type LeaderboardEntry,
 } from "@/lib/leaderboard";
+
+/** "Job scam, Love scam, Other": every scam type reported, most reported first. */
+export function scamTypeList(types: string[], lang: "en" | "ms" = "en"): string {
+  const other = lang === "ms" ? "Lain-lain" : "Other";
+  return types.map((t) => (t === "other" ? other : scamTypeShortLabel(t, lang))).join(", ");
+}
 
 export const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
@@ -40,8 +45,7 @@ export function LeaderboardList({
                 <HeatBadge level={e.heatLevel} />
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
-                {e.typeLabel} · Most common scam type:{" "}
-                {e.topScamType === "other" ? "Other" : scamTypeShortLabel(e.topScamType)}
+                {e.typeLabel} · Reported as: {scamTypeList(e.scamTypes)}
               </p>
               <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
                 <div>
@@ -67,13 +71,6 @@ export function LeaderboardList({
                   </dd>
                 </div>
               </dl>
-              <p className="mt-2 inline-flex items-center gap-1 text-xs text-green-700">
-                <ShieldCheck className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
-                <span>
-                  Confirmed by a moderator on{" "}
-                  <time dateTime={e.listedAt}>{formatReportDate(e.listedAt)}</time>
-                </span>
-              </p>
             </div>
           </div>
         </li>

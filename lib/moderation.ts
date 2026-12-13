@@ -127,41 +127,40 @@ export function buttonsFor(report: {
 }
 
 // ---------------------------------------------------------------------------
-// Most-reported list: a moderator lists or unlists one identifier
-// (admin_list_identifier / admin_unlist_identifier, migration 013)
+// Most-reported list: a moderator removes or restores one identifier
+// (admin_remove_identifier / admin_restore_identifier, migration 014)
 // ---------------------------------------------------------------------------
 
-export const LISTABLE_TYPES = ["phone", "email", "bank_account"] as const;
-export type ListableType = (typeof LISTABLE_TYPES)[number];
+export const REMOVABLE_TYPES = ["phone", "email", "bank_account"] as const;
+export type RemovableType = (typeof REMOVABLE_TYPES)[number];
 
-/** SQLSTATEs admin_list_identifier raises (migration 013). */
-export const LIST_NOT_CANDIDATE_SQLSTATE = "SG422";
-export const LIST_ALREADY_LISTED_SQLSTATE = "SG409";
+/** SQLSTATEs admin_remove_identifier raises (migration 014). */
+export const REMOVE_REFUSED_SQLSTATE = "SG422";
+export const REMOVE_ALREADY_REMOVED_SQLSTATE = "SG409";
 
-export const MAX_LISTING_NOTE_LENGTH = 500;
+export const MAX_REMOVAL_NOTE_LENGTH = 500;
 
-export interface ListingChange {
-  action: "list_identifier" | "unlist_identifier";
-  type: ListableType;
+export interface LeaderboardChange {
+  action: "remove_identifier" | "restore_identifier";
+  type: RemovableType;
   normalizedValue: string;
   note: string | null;
-  auditAction: "admin_list_identifier" | "admin_unlist_identifier";
 }
 
 /**
- * POST /api/admin/leaderboard-candidates body:
- * { action: "list_identifier" | "unlist_identifier", type, normalized_value, note? }
- * The database decides whether the identifier may be listed; this only
- * refuses what is malformed.
+ * POST /api/admin/leaderboard body:
+ * { action: "remove_identifier" | "restore_identifier", type, normalized_value, note? }
+ * The database decides whether the identifier may be removed (and writes
+ * the audit row); this only refuses what is malformed.
  */
-export function parseListingAction(body: unknown): Checked<ListingChange> {
+export function parseLeaderboardAction(body: unknown): Checked<LeaderboardChange> {
   if (!body || typeof body !== "object") return { ok: false, error: "Invalid request" };
   const { action, type, normalized_value, note } = body as Record<string, unknown>;
-  if (action !== "list_identifier" && action !== "unlist_identifier") {
+  if (action !== "remove_identifier" && action !== "restore_identifier") {
     return { ok: false, error: "Invalid action" };
   }
-  if (typeof type !== "string" || !(LISTABLE_TYPES as readonly string[]).includes(type)) {
-    return { ok: false, error: "Only phone numbers, bank accounts and emails can be listed" };
+  if (typeof type !== "string" || !(REMOVABLE_TYPES as readonly string[]).includes(type)) {
+    return { ok: false, error: "Only phone numbers, bank accounts and emails are on the list" };
   }
   if (
     typeof normalized_value !== "string" ||
@@ -176,17 +175,16 @@ export function parseListingAction(body: unknown): Checked<ListingChange> {
     return { ok: false, error: "Invalid note" };
   }
   const cleanNote = typeof note === "string" ? note.trim() : "";
-  if (cleanNote.length > MAX_LISTING_NOTE_LENGTH) {
-    return { ok: false, error: `The note must be ${MAX_LISTING_NOTE_LENGTH} characters or fewer` };
+  if (cleanNote.length > MAX_REMOVAL_NOTE_LENGTH) {
+    return { ok: false, error: `The note must be ${MAX_REMOVAL_NOTE_LENGTH} characters or fewer` };
   }
   return {
     ok: true,
     value: {
       action,
-      type: type as ListableType,
+      type: type as RemovableType,
       normalizedValue: normalized_value,
-      note: action === "list_identifier" && cleanNote ? cleanNote : null,
-      auditAction: action === "list_identifier" ? "admin_list_identifier" : "admin_unlist_identifier",
+      note: action === "remove_identifier" && cleanNote ? cleanNote : null,
     },
   };
 }

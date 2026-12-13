@@ -5,11 +5,15 @@
  * page's URL scheme, display formatting and JSON-LD. The reads live in
  * lib/leaderboard-data.ts.
  *
- * THE BAR is decided in SQL (public.leaderboard_bar in
- * supabase/migrations/013_leaderboard.sql) and mirrored
- * here. lib/__tests__/leaderboard.test.ts reads the migration and fails if
- * the two disagree; supabase/tests/leaderboard.sql tests the SQL side at
- * its boundaries. Change one, change both.
+ * THE BAR is decided in SQL (public.public_leaderboard_bar in
+ * supabase/migrations/014_public_top10.sql) and mirrored here.
+ * lib/__tests__/leaderboard.test.ts reads the migration and fails if the two
+ * disagree; supabase/tests/public_top10.sql tests the SQL side at its
+ * boundaries. Change one, change both.
+ *
+ * The list is automatic: an identifier appears once enough separate
+ * reporters name it, unless a moderator upheld a dispute about it or
+ * removed it. Nobody checks each entry first, and the public copy says so.
  */
 
 import { PLATFORMS, SCAM_TYPES } from "@/lib/constants";
@@ -36,11 +40,11 @@ export const LEADERBOARD_BAR = {
   /** Separate reporters (distinct sources) among the counted reports. */
   minSeparateReporters: 3,
   /**
-   * A moderator listed this identifier (listed_identifiers). A verified
-   * report does not count: one report can name a scammer's phone and an
-   * innocent account.
+   * No moderator step before an entry appears (the owner's decision; a
+   * moderator can remove one afterwards). If this is ever set to true the
+   * list shows nothing: there is no listing step to satisfy any more.
    */
-  requiresModeratorListing: true,
+  requiresModeratorListing: false,
 } as const;
 
 /**
@@ -52,9 +56,9 @@ export const TRENDS_PRIVACY_FLOOR = 3;
 /** Platforms named in the trends; the rest are "Other". */
 export const TRENDS_TOP_PLATFORMS = 6;
 
-/** Rows on the full page and in the home teaser. */
+/** Rows on the full page, and in the home page's Top 10. */
 export const LEADERBOARD_LIMIT = 50;
-export const TEASER_LIMIT = 5;
+export const HOME_TOP_LIMIT = 10;
 
 /**
  * How long the list and trend data stay cached, in seconds. The admin
@@ -174,7 +178,7 @@ export function isDefaultView(filters: LeaderboardFilters): boolean {
 // Rows
 // ---------------------------------------------------------------------------
 
-/** Row shape returned by the get_most_reported RPC. */
+/** Row shape returned by the get_public_leaderboard RPC (migration 014). */
 export interface MostReportedRow {
   type: string;
   normalized_value: string;
@@ -185,9 +189,9 @@ export interface MostReportedRow {
   first_reported: string | null;
   last_reported: string | null;
   top_scam_type: string | null;
+  /** Every scam type reported for it, most reported first. */
+  scam_types: string[] | null;
   heat_level: string | null;
-  /** When a moderator listed the identifier. */
-  listed_at: string | null;
 }
 
 export interface LeaderboardEntry {
@@ -203,9 +207,9 @@ export interface LeaderboardEntry {
   firstReported: string | null;
   lastReported: string | null;
   topScamType: string;
+  /** Known scam types reported for it, most reported first (never empty). */
+  scamTypes: string[];
   heatLevel: HeatLevel;
-  /** When a moderator confirmed the identifier for the list. */
-  listedAt: string;
 }
 
 function count(v: unknown): number {
@@ -214,12 +218,20 @@ function count(v: unknown): number {
 }
 
 /** True when the row meets the bar (the SQL already applied it). */
-export function meetsBar(e: { distinctSources: number; listedAt: string | null }): boolean {
-  const listed = typeof e.listedAt === "string" && !Number.isNaN(Date.parse(e.listedAt));
-  return (
-    e.distinctSources >= LEADERBOARD_BAR.minSeparateReporters &&
-    (!LEADERBOARD_BAR.requiresModeratorListing || listed)
-  );
+export function meetsBar(e: { distinctSources: number }): boolean {
+  const needsListing: boolean = LEADERBOARD_BAR.requiresModeratorListing;
+  return !needsListing && e.distinctSources >= LEADERBOARD_BAR.minSeparateReporters;
+}
+
+/** Known scam types from the row, most reported first, never empty. */
+function scamTypesOf(raw: Partial<MostReportedRow>, top: string): string[] {
+  const list = Array.isArray(raw.scam_types) ? raw.scam_types : [];
+  const out: string[] = [];
+  for (const t of list) {
+    const key = typeof t === "string" && KNOWN_SCAM_TYPES.has(t) ? t : "other";
+    if (!out.includes(key)) out.push(key);
+  }
+  return out.length > 0 ? out : [top];
 }
 
 /**
@@ -246,11 +258,14 @@ export function parseLeaderboardRows(data: unknown): LeaderboardEntry[] {
       totalReports: count(raw.total_reports),
       evidenceReports: count(raw.evidence_reports),
     };
-    const listedAt = typeof raw.listed_at === "string" ? raw.listed_at : null;
-    if (!meetsBar({ ...entry, listedAt }) || listedAt === null) {
+    if (!meetsBar(entry)) {
       dropped.push(`${checkType}: below the bar`);
       continue;
     }
+    const topScamType =
+      typeof raw.top_scam_type === "string" && KNOWN_SCAM_TYPES.has(raw.top_scam_type)
+        ? raw.top_scam_type
+        : "other";
     out.push({
       rank: out.length + 1,
       checkType,
@@ -261,17 +276,14 @@ export function parseLeaderboardRows(data: unknown): LeaderboardEntry[] {
       ...entry,
       firstReported: typeof raw.first_reported === "string" ? raw.first_reported : null,
       lastReported: typeof raw.last_reported === "string" ? raw.last_reported : null,
-      topScamType:
-        typeof raw.top_scam_type === "string" && KNOWN_SCAM_TYPES.has(raw.top_scam_type)
-          ? raw.top_scam_type
-          : "other",
+      topScamType,
+      scamTypes: scamTypesOf(raw, topScamType),
       heatLevel: heatLevelFor(entry.distinctSources),
-      listedAt,
     });
   }
 
   if (dropped.length > 0) {
-    console.error("get_most_reported: dropped rows the page cannot show:", dropped);
+    console.error("get_public_leaderboard: dropped rows the page cannot show:", dropped);
   }
   return out;
 }
@@ -295,9 +307,11 @@ export { scamTypeShortLabel };
 // SEO
 // ---------------------------------------------------------------------------
 
-export const LEADERBOARD_TITLE = "Senarai Scammer Dilaporkan: Most Reported | ScamGuards";
+// Malay first, for the search "senarai scammer" (the owner's choice). No
+// "| ScamGuards" suffix: the title is already longer than results show.
+export const LEADERBOARD_TITLE = "Senarai Scammer Malaysia: Nombor, Akaun Bank & Emel Paling Banyak Dilaporkan";
 export const LEADERBOARD_DESCRIPTION =
-  "Numbers, accounts and emails reported by 3+ separate reporters and confirmed by a moderator. Senarai scammer dilaporkan di Malaysia. Not legal proof.";
+  "Senarai nombor, akaun bank & emel yang dinamakan 3+ pelapor berasingan. Numbers, accounts & emails named by 3+ reporters. User reports, not verified.";
 
 /** Title and description for one view. The unfiltered page uses the constants. */
 export function leaderboardMeta(filters: LeaderboardFilters): { title: string; description: string } {
@@ -308,7 +322,7 @@ export function leaderboardMeta(filters: LeaderboardFilters): { title: string; d
   const when = WINDOW_LABELS[filters.window].en;
   return {
     title: `Most Reported ${what}, ${when} | ScamGuards`,
-    description: `${what} reported by at least 3 separate reporters and confirmed by a moderator (${when.toLowerCase()}). Not legal proof.`,
+    description: `${what} named by at least 3 separate reporters on ScamGuards (${when.toLowerCase()}). User reports, not individually verified, not legal proof.`,
   };
 }
 
