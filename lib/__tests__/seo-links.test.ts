@@ -1,0 +1,102 @@
+import { describe, expect, it } from "vitest";
+import { indexNowVersion } from "@/lib/indexnow";
+import {
+  getCheckLinksForScam,
+  getLandingLinksForBlog,
+  getRelatedLinksForLanding,
+  guidePathForScamTypeKey,
+} from "@/lib/internal-links";
+import { LANDING_PAGES } from "@/lib/landing-pages";
+import { SCAM_TYPES } from "@/lib/scam-data";
+import { BLOG_POSTS } from "@/lib/blog-data";
+import { SCAM_TYPES as SCAM_TYPE_KEYS } from "@/lib/constants";
+
+const sitePaths = new Set([
+  "/search",
+  "/submit",
+  "/dispute",
+  "/check",
+  "/check/phone",
+  "/check/account",
+  "/check/email",
+  ...SCAM_TYPES.map((s) => `/scams/${s.slug}`),
+  ...BLOG_POSTS.map((p) => `/blog/${p.slug}`),
+  ...LANDING_PAGES.map((p) => `/${p.slug}`),
+]);
+
+describe("indexNowVersion", () => {
+  it("changes exactly when the sitemap lastModified changes", () => {
+    expect(indexNowVersion({})).toBe("1");
+    // Same value the cron stored for blog posts before (their updatedAt)
+    expect(indexNowVersion({ lastModified: new Date("2026-04-14") })).toBe("2026-04-14");
+    expect(indexNowVersion({ lastModified: "2026-04-14" })).toBe("2026-04-14");
+    const a = indexNowVersion({ lastModified: new Date("2026-11-20T02:00:00Z") });
+    const b = indexNowVersion({ lastModified: new Date("2026-11-21T09:15:00Z") });
+    expect(a).toBe("2026-11-20T02:00:00.000Z");
+    expect(a).not.toBe(b);
+    expect(indexNowVersion({ lastModified: "garbage" })).toBe("1");
+  });
+});
+
+describe("internal links", () => {
+  it("send every report scam type with a guide to a page that exists", () => {
+    for (const key of Object.keys(SCAM_TYPE_KEYS)) {
+      const path = guidePathForScamTypeKey(key);
+      if (path) expect(sitePaths.has(path), `${key} -> ${path}`).toBe(true);
+    }
+    expect(guidePathForScamTypeKey("loan_scam")).toBe("/scams/loan-scam");
+    expect(guidePathForScamTypeKey("job_scam")).toBe("/scams/telegram-job-scam");
+    expect(guidePathForScamTypeKey("other")).toBeNull();
+    expect(guidePathForScamTypeKey("__proto__")).toBeNull();
+  });
+
+  it("link every guide, post and landing page to pages that exist", () => {
+    const links = [
+      ...SCAM_TYPES.flatMap((s) => getCheckLinksForScam(s.slug)),
+      ...BLOG_POSTS.flatMap((p) => getLandingLinksForBlog(p.slug)),
+      ...LANDING_PAGES.flatMap((p) => getRelatedLinksForLanding(p.slug)),
+    ];
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) expect(sitePaths.has(link.href), link.href).toBe(true);
+  });
+
+  it("only link to site pages that exist from landing-page text", () => {
+    for (const page of LANDING_PAGES) {
+      const text = [page.ms, page.en]
+        .flatMap((l) => l.sections.map((s) => s.content))
+        .join("\n");
+      for (const [, href] of Array.from(text.matchAll(/\]\((\/[^)\s]*)\)/g))) {
+        expect(sitePaths.has(href), `${page.slug}: ${href}`).toBe(true);
+      }
+    }
+  });
+});
+
+describe("landing page content", () => {
+  it("is bilingual and cites only official (gov.my) sources", () => {
+    for (const page of LANDING_PAGES) {
+      expect(page.ms.sections.length).toBeGreaterThan(0);
+      expect(page.en.sections.length).toBeGreaterThan(0);
+      expect(page.ms.faqs.length).toBeGreaterThan(0);
+      expect(page.en.faqs.length).toBeGreaterThan(0);
+      const text = JSON.stringify(page);
+      const external = Array.from(text.matchAll(/https:\/\/([^/"\s)]+)/g)).map((m) => m[1]);
+      for (const host of external) expect(host, page.slug).toMatch(/\.gov\.my$/);
+      // "verified" may only appear as "not individually verified"
+      expect(text.replace(/not individually verified/gi, "")).not.toMatch(/verified/i);
+    }
+  });
+
+  it("states no percentage or ringgit figure", () => {
+    for (const page of LANDING_PAGES) {
+      expect(JSON.stringify(page)).not.toMatch(/\d+(\.\d+)?\s?%|RM\s?\d/);
+    }
+  });
+
+  it("gives every new guide and landing page a real date", () => {
+    for (const item of [...SCAM_TYPES, ...LANDING_PAGES]) {
+      expect(item.updatedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(Number.isNaN(Date.parse(item.updatedAt))).toBe(false);
+    }
+  });
+});
