@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { generateReporterHash } from "@/lib/utils/fingerprint";
 import {
@@ -38,6 +38,12 @@ import { SCAM_TYPES, PLATFORMS, COUNTRIES, ScamType, DataPointType, Country } fr
 import { MAX_DESCRIPTION_LENGTH } from "@/lib/submission";
 import { parseReportPrefill, type ReportPrefill } from "@/lib/report-prefill";
 import { normalizeDataPoint } from "@/lib/utils/normalize";
+import { scoreReportDetail, type ReportDetail } from "@/lib/report-detail";
+import { buildReportImpact, type ReportImpact as Impact } from "@/lib/report-impact";
+import { reportEntryFrom, trackEvent, type ReportEntry } from "@/lib/analytics";
+import { ReportDetailMeter } from "@/components/submit/report-detail-meter";
+import { ReportImpact } from "@/components/submit/report-impact";
+import { ReportDetailBadge } from "@/components/results/report-detail-badge";
 
 type InputMode = "smart" | "manual";
 
@@ -90,6 +96,18 @@ export default function SubmitPage() {
   // anything invalid is ignored and the form starts empty as usual.
   const [prefill, setPrefill] = useState<ReportPrefill | null>(null);
   const [submittedAbout, setSubmittedAbout] = useState<ReportPrefill | null>(null);
+  const [impact, setImpact] = useState<Impact | null>(null);
+  const [submittedDetail, setSubmittedDetail] = useState<ReportDetail | null>(null);
+
+  // Analytics only (lib/analytics.ts): where this visit came from, and
+  // whether report_started has been sent for this form yet.
+  const entry = useRef<ReportEntry>("direct");
+  const started = useRef(false);
+  const markStarted = () => {
+    if (started.current) return;
+    started.current = true;
+    trackEvent("report_started", { entry: entry.current, prefilled: prefill !== null });
+  };
 
   useEffect(() => {
     generateReporterHash().then(setReporterHash).catch(() => {});
@@ -97,6 +115,7 @@ export default function SubmitPage() {
 
   useEffect(() => {
     const p = parseReportPrefill(window.location.search);
+    entry.current = reportEntryFrom(window.location.search, p !== null);
     if (!p) return;
     setPrefill(p);
     setDataPoints([{ id: crypto.randomUUID(), type: p.dataType, value: p.canonical }]);
@@ -116,6 +135,21 @@ export default function SubmitPage() {
     value,
     label,
   }));
+
+  // Completeness of what is in the form now. Shown to the reporter and sent
+  // as a number with report_submitted; never used to rank or trust a report.
+  const detail = useMemo(
+    () =>
+      scoreReportDetail({
+        scamType,
+        platform,
+        description,
+        amountLost,
+        hasEvidence: evidenceFile !== null,
+        dataPoints,
+      }),
+    [scamType, platform, description, amountLost, evidenceFile, dataPoints]
+  );
 
   const platformOptions = PLATFORMS.map((p) => ({ value: p, label: p }));
   
@@ -170,6 +204,7 @@ export default function SubmitPage() {
 
   // Handle batch submission (multiple scammers)
   const handleBatchSubmit = async (scammers: ScammerEntry[]) => {
+    markStarted();
     setIsLoading(true);
     setError(null);
     let successCount = 0;
@@ -195,6 +230,22 @@ export default function SubmitPage() {
 
         if (response.ok) {
           successCount++;
+          const result = await response.json().catch(() => null);
+          trackEvent("report_submitted", {
+            detail_score: scoreReportDetail({
+              scamType: scammer.scamType || "other",
+              platform: scammer.platform,
+              description: scammer.summary,
+              amountLost: scammer.amountLost,
+              hasEvidence: false,
+              dataPoints: scammer.dataPoints,
+            }).score,
+            detail_max: detail.max,
+            has_evidence: false,
+            pending: result?.isPending === true,
+            entry: entry.current,
+            batch: true,
+          });
         } else {
           const data = await response.json();
           errors.push(`${scammer.primaryIdentifier}: ${data.error || "Failed"}`);
@@ -240,6 +291,8 @@ export default function SubmitPage() {
     setIsLoading(true);
 
     try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      let submitted: any = null;
       // Use FormData if there's a file, otherwise use JSON
       if (evidenceFile) {
         const formData = new FormData();
@@ -265,12 +318,7 @@ export default function SubmitPage() {
           throw new Error(data.error || "Failed to submit report");
         }
 
-        const result = await response.json();
-        setHasEvidence(result.hasEvidence || false);
-        setIsPending(result.isPending || false);
-        if (result.duplicateInfo) {
-          setDuplicateInfo(result.duplicateInfo);
-        }
+        submitted = await response.json();
       } else {
         const response = await fetch("/api/submit", {
           method: "POST",
@@ -294,14 +342,32 @@ export default function SubmitPage() {
           throw new Error(data.error || "Failed to submit report");
         }
 
-        const result = await response.json();
-        setIsPending(result.isPending || false);
-        if (result.duplicateInfo) {
-          setDuplicateInfo(result.duplicateInfo);
-        }
+        submitted = await response.json();
       }
 
-      setSubmittedAbout(prefillStillIncluded(validPoints) ? prefill : null);
+      const pending = submitted?.isPending === true;
+      setHasEvidence(submitted?.hasEvidence === true);
+      setIsPending(pending);
+      if (submitted?.duplicateInfo) {
+        setDuplicateInfo(submitted.duplicateInfo);
+      }
+      const about = prefillStillIncluded(validPoints) ? prefill : null;
+      setSubmittedAbout(about);
+      setImpact(
+        buildReportImpact(submitted?.duplicateInfo?.dataPoints, {
+          pending,
+          preferCanonical: about?.canonical ?? null,
+        })
+      );
+      setSubmittedDetail(detail);
+      trackEvent("report_submitted", {
+        detail_score: detail.score,
+        detail_max: detail.max,
+        has_evidence: submitted?.hasEvidence === true,
+        pending,
+        entry: entry.current,
+        batch: false,
+      });
       setIsSubmitted(true);
     } catch (err) {
       setError(
@@ -343,8 +409,16 @@ export default function SubmitPage() {
             </div>
           )}
           
-          {/* Duplicate Detection Info */}
-          {duplicateInfo && duplicateInfo.hasExistingReports && (
+          {submittedDetail && batchSubmitCount <= 1 && (
+            <p className="mb-4 text-sm text-muted-foreground">
+              <ReportDetailBadge detail={submittedDetail} />
+            </p>
+          )}
+
+          {impact && <ReportImpact impact={impact} />}
+
+          {/* Duplicate Detection Info (when there is no single detail to talk about) */}
+          {!impact && duplicateInfo && duplicateInfo.hasExistingReports && (
             <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-lg max-w-md mx-auto">
               <div className="flex items-center gap-2 mb-2">
                 <Badge className={`${
@@ -367,10 +441,12 @@ export default function SubmitPage() {
             </div>
           )}
           
-          <p className="text-muted-foreground mb-8">
-            Thank you for helping protect the community. Your report{batchSubmitCount > 1 ? "s have" : " has"} been
-            recorded and will help others identify potential scams.
-          </p>
+          {!impact && (
+            <p className="text-muted-foreground mb-8">
+              Thank you for helping protect the community. Your report{batchSubmitCount > 1 ? "s have" : " has"} been
+              recorded and will help others identify potential scams.
+            </p>
+          )}
           {submittedAbout && (
             <div className="mb-8 p-4 rounded-lg border bg-muted/30 max-w-md mx-auto text-sm">
               <p className="mb-3">
@@ -414,6 +490,10 @@ export default function SubmitPage() {
                 setDuplicateInfo(null);
                 setPrefill(null);
                 setSubmittedAbout(null);
+                setImpact(null);
+                setSubmittedDetail(null);
+                started.current = false;
+                entry.current = "direct";
               }}
             >
               Submit Another Report
@@ -474,7 +554,7 @@ export default function SubmitPage() {
               Tell us your story. AI will read it and fill in the details for you.
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent onChangeCapture={markStarted} onInputCapture={markStarted}>
             {/* Mode Toggle */}
             <div className="flex gap-2 mb-6 p-1 bg-muted rounded-lg">
               <button
@@ -620,6 +700,8 @@ export default function SubmitPage() {
                     onFileSelect={setEvidenceFile}
                     isUploading={isLoading}
                   />
+
+                  <ReportDetailMeter detail={detail} />
 
                   {/* Confirmation */}
                   <div className="flex items-start gap-3 p-4 bg-muted/50 rounded-lg">
