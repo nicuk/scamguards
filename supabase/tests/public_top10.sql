@@ -86,19 +86,23 @@ INSERT INTO public.data_points (report_id, type, value, normalized_value)
 SELECT id, 'phone', '0120000034', '60120000034' FROM public.reports;
 -- Pre-011 reports WITHOUT a fingerprint (013 keys each by its own id):
 -- LNF3, three of them naming one number; LNF2, two of them (two post-011
--- sources are added in section 2)
+-- sources are added in section 2); LNF1, just one
 INSERT INTO public.reports (id, scam_type, status, reporter_hash)
 VALUES ('00000000-0000-0000-0000-00000000a011', 'macau_scam', 'active', NULL),
        ('00000000-0000-0000-0000-00000000a012', 'macau_scam', 'active', NULL),
        ('00000000-0000-0000-0000-00000000a013', 'macau_scam', 'active', NULL),
        ('00000000-0000-0000-0000-00000000a021', 'macau_scam', 'active', NULL),
-       ('00000000-0000-0000-0000-00000000a022', 'macau_scam', 'active', NULL);
+       ('00000000-0000-0000-0000-00000000a022', 'macau_scam', 'active', NULL),
+       ('00000000-0000-0000-0000-00000000a031', 'macau_scam', 'active', NULL);
 INSERT INTO public.data_points (report_id, type, value, normalized_value)
 SELECT id, 'phone', '0120000035', '60120000035' FROM public.reports
  WHERE id::TEXT LIKE '%a01_';
 INSERT INTO public.data_points (report_id, type, value, normalized_value)
 SELECT id, 'phone', '0120000036', '60120000036' FROM public.reports
  WHERE id::TEXT LIKE '%a02_';
+INSERT INTO public.data_points (report_id, type, value, normalized_value)
+SELECT id, 'phone', '0120000037', '60120000037' FROM public.reports
+ WHERE id::TEXT LIKE '%a03_';
 
 \ir ../migrations/011_report_trust.sql
 
@@ -144,8 +148,7 @@ SELECT pg_temp.add('phone', '60130000010', 'one') FROM generate_series(1, 6) i;
 -- UNS: 6 unsourced reports (6 fingerprints) + 2 sourced -> 2 sources -> not
 SELECT pg_temp.add('phone', '60130000011', NULL, p_reporter_hash => 'rh_u' || i) FROM generate_series(1, 6) i;
 SELECT pg_temp.add('phone', '60130000011', 'uns_' || i) FROM generate_series(1, 2) i;
--- PEND: 2 active sources + 3 pending / under_review / removed ones -> not
-SELECT pg_temp.add('phone', '60130000012', 'pend_' || i) FROM generate_series(1, 2) i;
+-- PEND: 3 sources, all pending / under_review / removed -> not
 SELECT pg_temp.add('phone', '60130000012', 'pend_' || s, s)
   FROM unnest(ARRAY['pending', 'under_review', 'removed']) s;
 -- DSP: 4 sources; one report carries a disputed flag with no upheld dispute
@@ -177,8 +180,11 @@ SELECT pg_temp.add(t, v, 'bad_' || t || v || i)
        (VALUES ('whatsapp', '60130000099'), ('name', 'ali bin abu'), ('phone', '6013'),
                ('bank_account', '12345'), ('email', 'Upper@x.test'), ('email', 'a%41b@x.test'),
                ('email', '</script><script>alert(1)</script>@x.co')) AS x(t, v);
--- ONCE: one report only (a moderator may still remove it pre-emptively)
+-- ONCE: exactly one sourced active report -> on the list (the bar is 1)
 SELECT pg_temp.add('bank_account', '5550009999', 'once_1');
+-- UNSONLY: 3 unsourced reports (3 fingerprints) and nothing else -> never
+-- on the list (a moderator may still remove it pre-emptively)
+SELECT pg_temp.add('phone', '60130000013', NULL, p_reporter_hash => 'rh_o' || i) FROM generate_series(1, 3) i;
 -- LNF2: two post-011 sources on top of its two fingerprint-less legacy reports
 SELECT pg_temp.add('phone', '60120000036', 'lnf2_' || i) FROM generate_series(1, 2) i;
 
@@ -220,9 +226,23 @@ SELECT p.oid::regprocedure::TEXT AS fn, md5(pg_get_functiondef(p.oid)) AS def, p
 
 -- ---------------------------------------------------------------------------
 -- 4. 014 on top of 013 with listed rows present: nothing the deployed code
---    reads changes
+--    reads changes. The owner may already have applied the first version of
+--    014 (bar 3, evidence ranked second; kept verbatim in
+--    fixtures/014_public_top10_v1_bar3.sql), so apply that first, then this
+--    one.
 -- ---------------------------------------------------------------------------
+\ir fixtures/014_public_top10_v1_bar3.sql
+SELECT pg_temp.check('the first version of 014 applied: bar 3',
+  (SELECT min_sources = 3 FROM public.public_leaderboard_bar()));
 \ir ../migrations/014_public_top10.sql
+SELECT pg_temp.check('014 over the first version: bar 1, ranking without evidence, no bar-3 body left anywhere',
+  (SELECT min_sources = 1 AND NOT requires_listing FROM public.public_leaderboard_bar())
+  AND position('evidence_reports DESC' IN pg_get_functiondef('public.get_public_leaderboard(integer, text, integer)'::regprocedure)) = 0
+  AND position('evidence_reports DESC' IN pg_get_functiondef('public.get_public_leaderboard_admin(integer)'::regprocedure)) = 0
+  AND (SELECT COUNT(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+        WHERE n.nspname = 'public' AND p.prosrc LIKE '%SELECT 3 AS min_sources%') = 1
+  AND (SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+        WHERE n.nspname = 'public' AND p.prosrc LIKE '%SELECT 3 AS min_sources%') = 'leaderboard_bar');
 
 CREATE FUNCTION pg_temp.same(a TEXT, b TEXT) RETURNS BOOLEAN LANGUAGE plpgsql AS $$
 DECLARE
@@ -265,39 +285,52 @@ LANGUAGE sql AS $$
   SELECT EXISTS (SELECT 1 FROM public.get_public_leaderboard(p_days, NULL, 100) WHERE normalized_value = p_value);
 $$;
 
-SELECT pg_temp.check('the new bar: 3 separate sources, no listing step; the old bar still requires listing',
-  (SELECT min_sources = 3 AND requires_listing = FALSE FROM public.public_leaderboard_bar())
+SELECT pg_temp.check('the new bar: 1 source, no listing step; the old bar still requires listing',
+  (SELECT min_sources = 1 AND requires_listing = FALSE FROM public.public_leaderboard_bar())
   AND (SELECT requires_listing FROM public.leaderboard_bar()));
-SELECT pg_temp.check('exactly 3 separate sources: on the list without any moderator step; 2: not',
-  pg_temp.public_on('60130000003') AND NOT pg_temp.public_on('60130000002')
+SELECT pg_temp.check('exactly one sourced active report: on the list without any moderator step',
+  pg_temp.public_on('5550009999') AND pg_temp.public_on('5550009999', 7)
+  AND (SELECT distinct_sources = 1 AND total_reports = 1 AND heat_level = 'LOW'
+         FROM public.get_public_leaderboard(NULL, NULL, 100) WHERE normalized_value = '5550009999')
+  AND pg_temp.public_on('60130000002') AND pg_temp.public_on('60130000003')
   AND pg_temp.public_on('60130000041') AND pg_temp.public_on('5550001111')
   AND pg_temp.public_on('seller@x.test'));
-SELECT pg_temp.check('one source filing 6 reports never qualifies',
-  NOT pg_temp.public_on('60130000010')
-  AND (SELECT distinct_sources = 1 AND total_reports = 6
-         FROM public.public_leaderboard_counts(NULL) WHERE normalized_value = '60130000010'));
-SELECT pg_temp.check('unsourced reports count for nothing (6 unsourced + 2 sourced = 2 sources)',
-  NOT pg_temp.public_on('60130000011')
+SELECT pg_temp.check('one source filing 6 reports is ONE reporter, ranked below every 2-source entry',
+  (SELECT distinct_sources = 1 AND total_reports = 6
+     FROM public.get_public_leaderboard(NULL, NULL, 100) WHERE normalized_value = '60130000010')
+  AND (SELECT MIN(ord) FROM public.get_public_leaderboard(NULL, NULL, 100) WITH ORDINALITY
+         AS g(type, normalized_value, value, distinct_sources, total_reports, evidence_reports, first_reported,
+              last_reported, top_scam_type, scam_types, heat_level, ord) WHERE distinct_sources = 1)
+      > (SELECT MAX(ord) FROM public.get_public_leaderboard(NULL, NULL, 100) WITH ORDINALITY
+         AS g(type, normalized_value, value, distinct_sources, total_reports, evidence_reports, first_reported,
+              last_reported, top_scam_type, scam_types, heat_level, ord) WHERE distinct_sources = 2));
+SELECT pg_temp.check('unsourced reports count for nothing: unsourced-only never appears, anywhere; 6 unsourced + 2 sourced = 2 sources',
+  NOT pg_temp.public_on('60130000013') AND NOT pg_temp.public_on('60130000013', 7)
+  AND NOT EXISTS (SELECT 1 FROM public.public_leaderboard_counts(NULL) WHERE normalized_value = '60130000013')
+  AND NOT EXISTS (SELECT 1 FROM public.get_public_leaderboard_admin(500) WHERE normalized_value = '60130000013')
   AND (SELECT distinct_sources = 2 AND total_reports = 2
-         FROM public.public_leaderboard_counts(NULL) WHERE normalized_value = '60130000011'));
-SELECT pg_temp.check('only active reports count (2 active + 3 not active = not listed)',
+         FROM public.get_public_leaderboard(NULL, NULL, 100) WHERE normalized_value = '60130000011'));
+SELECT pg_temp.check('only active reports count (3 sources, all pending / under review / removed = not listed)',
   NOT pg_temp.public_on('60130000012'));
 SELECT pg_temp.check('legacy reports with 3 distinct fingerprints count as 3 sources (listed, no post-011 source)',
   pg_temp.public_on('60120000034')
   AND (SELECT distinct_sources = 3 FROM public.public_leaderboard_counts(NULL) WHERE normalized_value = '60120000034'));
-SELECT pg_temp.check('the legacy fixtures are what they claim: all five are in the legacy snapshot, none has a fingerprint, 013 keyed each by its own id',
+SELECT pg_temp.check('the legacy fixtures are what they claim: all six are in the legacy snapshot, none has a fingerprint, 013 keyed each by its own id',
   (SELECT COUNT(*) FROM public.report_trust_legacy l JOIN public.reports r ON r.id = l.report_id
-    WHERE r.id::TEXT LIKE '%a0__' AND r.id::TEXT NOT LIKE '%a00_' AND r.reporter_hash IS NULL) = 5
+    WHERE r.id::TEXT LIKE '%a0__' AND r.id::TEXT NOT LIKE '%a00_' AND r.reporter_hash IS NULL) = 6
   AND (SELECT COUNT(DISTINCT source_key) FROM public.report_source_keys k
          JOIN public.data_points dp ON dp.report_id = k.report_id
         WHERE dp.normalized_value = '60120000035') = 3);
-SELECT pg_temp.check('3 fingerprint-less legacy reports = ONE source: not public, not on the dashboard, in any window',
-  NOT pg_temp.public_on('60120000035') AND NOT pg_temp.public_on('60120000035', 30)
-  AND NOT pg_temp.public_on('60120000035', 7)
-  AND (SELECT distinct_sources = 1 AND total_reports = 3
-         FROM public.public_leaderboard_counts(NULL) WHERE normalized_value = '60120000035')
-  AND (SELECT distinct_sources = 1 FROM public.public_leaderboard_counts(7) WHERE normalized_value = '60120000035')
-  AND NOT EXISTS (SELECT 1 FROM public.get_public_leaderboard_admin(500) WHERE normalized_value = '60120000035'));
+SELECT pg_temp.check('3 fingerprint-less legacy reports = ONE source, in every window, on the list and the dashboard alike',
+  (SELECT distinct_sources = 1 AND total_reports = 3
+     FROM public.get_public_leaderboard(NULL, NULL, 100) WHERE normalized_value = '60120000035')
+  AND (SELECT distinct_sources = 1 FROM public.get_public_leaderboard(7, NULL, 100) WHERE normalized_value = '60120000035')
+  AND (SELECT distinct_sources = 1 FROM public.get_public_leaderboard(30, NULL, 100) WHERE normalized_value = '60120000035')
+  AND (SELECT state = 'public' AND distinct_sources = 1
+         FROM public.get_public_leaderboard_admin(500) WHERE normalized_value = '60120000035'));
+SELECT pg_temp.check('one fingerprint-less legacy report is one source: on the list',
+  (SELECT distinct_sources = 1 AND total_reports = 1
+     FROM public.get_public_leaderboard(NULL, NULL, 100) WHERE normalized_value = '60120000037'));
 SELECT pg_temp.check('2 fingerprint-less legacy reports + 2 post-011 sources = 3 sources: public, and the dashboard agrees',
   pg_temp.public_on('60120000036') AND pg_temp.public_on('60120000036', 7)
   AND (SELECT distinct_sources = 3 AND total_reports = 4
@@ -324,6 +357,7 @@ SELECT pg_temp.check('day-one preview: one row per public identifier; legacy-onl
   (SELECT COUNT(*) FROM day_one) = (SELECT COUNT(*) FROM public.get_public_leaderboard(NULL, NULL, 100))
   AND (SELECT post_011_sources FROM day_one WHERE normalized_value = '60120000034') = 0
   AND (SELECT post_011_sources FROM day_one WHERE normalized_value = '60120000036') = 2
+  AND (SELECT post_011_sources FROM day_one WHERE normalized_value = '60120000037') = 0
   AND (SELECT normalized_value FROM day_one LIMIT 1) = '60120000034');
 SELECT pg_temp.check('other types and values the check page rejects never appear',
   NOT EXISTS (SELECT 1 FROM public.get_public_leaderboard(NULL, NULL, 100)
@@ -348,14 +382,15 @@ SELECT pg_temp.check('the new list returns no listing date, no hashes, no report
          (SELECT proargnames FROM pg_proc WHERE oid = 'public.get_public_leaderboard(integer, text, integer)'::regprocedure))
          WITH ORDINALITY AS x(a, o) WHERE o > 3)
       = 'type,normalized_value,value,distinct_sources,total_reports,evidence_reports,first_reported,last_reported,top_scam_type,scam_types,heat_level');
-SELECT pg_temp.check('order: separate sources, then evidence, then most recent; limit clamped to 100',
+SELECT pg_temp.check('order: separate sources, then most recent report, then type and value; limit clamped to 100',
   (SELECT bool_and(ok) FROM (
      SELECT COALESCE(
               lag(g.distinct_sources) OVER (ORDER BY g.ord) > g.distinct_sources
               OR (lag(g.distinct_sources) OVER (ORDER BY g.ord) = g.distinct_sources
-                  AND (lag(g.evidence_reports) OVER (ORDER BY g.ord) > g.evidence_reports
-                       OR (lag(g.evidence_reports) OVER (ORDER BY g.ord) = g.evidence_reports
-                           AND lag(g.last_reported) OVER (ORDER BY g.ord) >= g.last_reported))),
+                  AND (lag(g.last_reported) OVER (ORDER BY g.ord) > g.last_reported
+                       OR (lag(g.last_reported) OVER (ORDER BY g.ord) = g.last_reported
+                           AND (lag(g.type) OVER (ORDER BY g.ord), lag(g.normalized_value) OVER (ORDER BY g.ord))
+                               < (g.type, g.normalized_value)))),
               TRUE) AS ok
        FROM public.get_public_leaderboard(NULL, NULL, 100)
             WITH ORDINALITY AS g(type, normalized_value, value, distinct_sources, total_reports,
@@ -364,7 +399,16 @@ SELECT pg_temp.check('order: separate sources, then evidence, then most recent; 
   AND (SELECT COUNT(*) FROM public.get_public_leaderboard(NULL, NULL, 2)) = 2
   AND (SELECT COUNT(*) FROM public.get_public_leaderboard(NULL, NULL, 100000))
       = (SELECT COUNT(*) FROM public.get_public_leaderboard(NULL, NULL, 100))
-  AND (SELECT COUNT(*) FROM public.get_public_leaderboard(NULL, 'bank_account', 100)) = 1);
+  AND (SELECT COUNT(*) FROM public.get_public_leaderboard(NULL, 'bank_account', 100)) = 2
+  -- most entries have 1 source, so recency decides most of the order
+  AND (SELECT bool_and(a.last_reported >= b.last_reported)
+         FROM public.get_public_leaderboard(NULL, NULL, 100) WITH ORDINALITY
+              AS a(type, normalized_value, value, distinct_sources, total_reports, evidence_reports, first_reported,
+                   last_reported, top_scam_type, scam_types, heat_level, ord)
+         JOIN public.get_public_leaderboard(NULL, NULL, 100) WITH ORDINALITY
+              AS b(type, normalized_value, value, distinct_sources, total_reports, evidence_reports, first_reported,
+                   last_reported, top_scam_type, scam_types, heat_level, ord)
+           ON b.ord > a.ord AND a.distinct_sources = 1 AND b.distinct_sources = 1));
 SELECT pg_temp.check('the dashboard view: public rows, and disputed ones with the reason per report',
   (SELECT COUNT(*) FROM public.get_public_leaderboard_admin(100) WHERE state = 'public')
     = (SELECT COUNT(*) FROM public.get_public_leaderboard(NULL, NULL, 100))
@@ -420,12 +464,20 @@ SELECT pg_temp.check('remove refuses: already removed (SG409), blank moderator, 
   AND pg_temp.remove_it('email', 'a%41b@x.test') = 'SG422'
   AND pg_temp.remove_it('phone', '60139999999') = 'SG422'
   AND pg_temp.public_on('60130000003'));
-INSERT INTO step VALUES ('remove_9999', pg_temp.remove_it('bank_account', '5550009999'));
-SELECT pg_temp.check('a reported identifier below the bar can be removed in advance (was_public false)',
-  (SELECT v FROM step WHERE k = 'remove_9999') = 'removed'
-  AND (SELECT (metadata ->> 'was_public')::BOOLEAN = FALSE
+INSERT INTO step VALUES ('remove_013', pg_temp.remove_it('phone', '60130000013'));
+SELECT pg_temp.check('a reported identifier that is not on the list (unsourced only) can be removed in advance (was_public false)',
+  (SELECT v FROM step WHERE k = 'remove_013') = 'removed'
+  AND (SELECT (metadata ->> 'was_public')::BOOLEAN = FALSE AND (metadata ->> 'distinct_sources')::INT = 0
          FROM public.audit_logs WHERE action = 'admin_remove_identifier'
-          AND metadata ->> 'normalized_value' = '5550009999'));
+          AND metadata ->> 'normalized_value' = '60130000013'));
+INSERT INTO step VALUES ('remove_9999', pg_temp.remove_it('bank_account', '5550009999'));
+INSERT INTO step VALUES ('restore_9999', public.admin_restore_identifier('bank_account', '5550009999', 'mod@x.test') ->> 'restored_by');
+SELECT pg_temp.check('a 1-source entry can be removed (was_public true) and restored',
+  (SELECT v FROM step WHERE k = 'remove_9999') = 'removed'
+  AND (SELECT v FROM step WHERE k = 'restore_9999') = 'mod@x.test'
+  AND (SELECT (metadata ->> 'was_public')::BOOLEAN FROM public.audit_logs WHERE action = 'admin_remove_identifier'
+          AND metadata ->> 'normalized_value' = '5550009999')
+  AND pg_temp.public_on('5550009999'));
 INSERT INTO step VALUES ('restore_1', public.admin_restore_identifier('phone', '60130000030', 'mod2@x.test') ->> 'restored_by');
 INSERT INTO step VALUES ('restore_2', COALESCE(public.admin_restore_identifier('phone', '60130000030', 'mod2@x.test')::TEXT, 'null'));
 SELECT pg_temp.check('restore: back on the list, with an audit row; restoring again returns NULL',
@@ -436,7 +488,7 @@ SELECT pg_temp.check('restore: back on the list, with an audit row; restoring ag
         WHERE action = 'admin_restore_identifier' AND metadata ->> 'normalized_value' = '60130000030'));
 DO $$
 BEGIN
-  PERFORM public.admin_restore_identifier('bank_account', '5550009999', ' ');
+  PERFORM public.admin_restore_identifier('phone', '60130000013', ' ');
   RAISE EXCEPTION 'FAIL: restore accepted a blank moderator';
 EXCEPTION WHEN SQLSTATE 'SG422' THEN
   RAISE NOTICE 'PASS: restore refuses a blank moderator (SG422)';
@@ -543,7 +595,7 @@ BEGIN
       RAISE NOTICE 'PASS: % cannot execute admin_remove_identifier', r;
     END;
     BEGIN
-      PERFORM public.admin_restore_identifier('bank_account', '5550009999', 'x');
+      PERFORM public.admin_restore_identifier('phone', '60130000013', 'x');
       RAISE EXCEPTION 'FAIL: % can execute admin_restore_identifier', r;
     EXCEPTION WHEN insufficient_privilege THEN
       RAISE NOTICE 'PASS: % cannot execute admin_restore_identifier', r;
@@ -565,7 +617,7 @@ BEGIN
 END $$;
 
 SELECT pg_temp.check('the removal made before the role checks is still in place',
-  EXISTS (SELECT 1 FROM public.removed_identifiers WHERE normalized_value = '5550009999'));
+  EXISTS (SELECT 1 FROM public.removed_identifiers WHERE normalized_value = '60130000013'));
 
 -- ---------------------------------------------------------------------------
 -- 8. Re-running 014 is a no-op

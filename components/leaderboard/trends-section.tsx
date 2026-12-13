@@ -1,6 +1,7 @@
 import {
   TRENDS_PRIVACY_FLOOR,
   describeChange,
+  hasNamedTrend,
   formatRinggit,
   type ScamTrends,
   type TrendBucket,
@@ -11,13 +12,9 @@ import type { Loaded } from "@/lib/leaderboard-data";
 function Change({ change }: { change: TrendChange }) {
   const text = describeChange(change);
   if (!text) return null;
-  const tone =
-    change.kind === "up" || change.kind === "new"
-      ? "text-orange-700"
-      : change.kind === "down"
-      ? "text-green-700"
-      : "text-muted-foreground";
-  return <span className={`text-xs font-medium ${tone}`}>{text}</span>;
+  // Neutral on purpose: fewer reports to this site is not good news by
+  // itself, and more is not bad news.
+  return <span className="text-xs font-medium text-muted-foreground">{text}</span>;
 }
 
 function TrendStat({
@@ -90,10 +87,12 @@ function BucketTable({
 }
 
 /**
- * Aggregate counts only, nothing that identifies a report. Shown whether or
- * not anything meets the bar for the list above.
+ * Aggregate counts only, nothing that identifies a report. Left out
+ * entirely when it would name no scam type and no platform (hasNamedTrend):
+ * a table of one "Other" row and "Not shown" figures reads as broken.
  */
 export function TrendsSection({ trends, windowDays }: { trends: Loaded<ScamTrends>; windowDays: number }) {
+  if (trends.ok && !hasNamedTrend(trends.value)) return null;
   return (
     <section aria-labelledby="trends-heading" className="mb-10">
       <h2 id="trends-heading" className="mb-2 text-xl font-semibold">

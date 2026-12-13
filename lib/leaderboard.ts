@@ -38,7 +38,13 @@ import {
 
 export const LEADERBOARD_BAR = {
   /** Separate reporters (distinct sources) among the counted reports. */
-  minSeparateReporters: 3,
+  /**
+   * 1 (the owner's decision): one user report from a known source is enough,
+   * so an entry can rest on a single report. The public copy says so in
+   * words, not from this number; lib/__tests__/leaderboard.test.ts pins the
+   * two together, so changing the bar fails until the copy is reviewed.
+   */
+  minSeparateReporters: 1,
   /**
    * No moderator step before an entry appears (the owner's decision; a
    * moderator can remove one afterwards). If this is ever set to true the
@@ -311,7 +317,7 @@ export { scamTypeShortLabel };
 // "| ScamGuards" suffix: the title is already longer than results show.
 export const LEADERBOARD_TITLE = "Senarai Scammer Malaysia: Nombor, Akaun Bank & Emel Paling Banyak Dilaporkan";
 export const LEADERBOARD_DESCRIPTION =
-  "Senarai nombor, akaun bank & emel yang dinamakan 3+ pelapor berasingan. Numbers, accounts & emails named by 3+ reporters. User reports, not verified.";
+  "Senarai nombor, akaun bank & emel yang dilaporkan pengguna. Numbers, accounts & emails reported on ScamGuards; one user report can list one. Not verified.";
 
 /** Title and description for one view. The unfiltered page uses the constants. */
 export function leaderboardMeta(filters: LeaderboardFilters): { title: string; description: string } {
@@ -322,7 +328,7 @@ export function leaderboardMeta(filters: LeaderboardFilters): { title: string; d
   const when = WINDOW_LABELS[filters.window].en;
   return {
     title: `Most Reported ${what}, ${when} | ScamGuards`,
-    description: `${what} named by at least 3 separate reporters on ScamGuards (${when.toLowerCase()}). User reports, not individually verified, not legal proof.`,
+    description: `${what} reported on ScamGuards (${when.toLowerCase()}), by separate reporters. One user report can list one. Not verified, not legal proof.`,
   };
 }
 
@@ -399,6 +405,17 @@ export interface TrendBucket {
   current: number;
   previous: number;
   change: TrendChange;
+}
+
+/**
+ * True when the trends name at least one scam type or platform. Otherwise
+ * every bucket folded into "Other" (or there were too few reports to name
+ * any), and the section shows nothing worth reading, so the page leaves it
+ * out. The folding rule itself is unchanged: this only decides whether to
+ * render what it already allows.
+ */
+export function hasNamedTrend(t: ScamTrends): boolean {
+  return t.scamTypes.some((b) => b.key !== "other") || t.platforms.some((b) => b.key !== "Other");
 }
 
 export interface ScamTrends {

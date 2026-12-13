@@ -16,6 +16,7 @@ import {
   describeChange,
   formatReportDate,
   formatRinggit,
+  hasNamedTrend,
   leaderboardMeta,
   leaderboardPath,
   leaderboardSegments,
@@ -27,6 +28,7 @@ import {
   trendChange,
   type MostReportedRow,
 } from "@/lib/leaderboard";
+import { HEAT_THRESHOLDS } from "@/lib/trust";
 
 const read = (p: string) => readFileSync(fileURLToPath(new URL(`../../${p}`, import.meta.url)), "utf8");
 /** 013: the list the deployed site read before 014, and the trends. */
@@ -66,7 +68,7 @@ const NEW_FUNCTIONS = [
 // ---------------------------------------------------------------------------
 describe("the bar", () => {
   it("pins the TypeScript side", () => {
-    expect(LEADERBOARD_BAR).toEqual({ minSeparateReporters: 3, requiresModeratorListing: false });
+    expect(LEADERBOARD_BAR).toEqual({ minSeparateReporters: 1, requiresModeratorListing: false });
     expect(TRENDS_PRIVACY_FLOOR).toBe(3);
     expect(TRENDS_TOP_PLATFORMS).toBe(6);
   });
@@ -191,7 +193,8 @@ describe("the bar", () => {
 
   it.each([
     [{ distinctSources: 0 }, false],
-    [{ distinctSources: 2 }, false],
+    [{ distinctSources: 1 }, true],
+    [{ distinctSources: 2 }, true],
     [{ distinctSources: 3 }, true],
     [{ distinctSources: 10 }, true],
   ])("meetsBar(%o) -> %s", (counts, expected) => {
@@ -321,7 +324,7 @@ describe("parseLeaderboardRows", () => {
       row({ type: "name", normalized_value: "ali" }),
       row({ normalized_value: "6012" }),
       row({ normalized_value: "<script>" }),
-      row({ distinct_sources: 2 }),
+      row({ distinct_sources: 0 }),
       row({ distinct_sources: 0, evidence_reports: 3 }),
       row({ distinct_sources: null }),
       row({ type: "email", normalized_value: "</script><script>alert(1)</script>@x.co" }),
@@ -382,7 +385,34 @@ describe("titles and JSON-LD", () => {
     expect(read("app/most-reported/[[...filters]]/page.tsx")).toMatch(/automatically/);
     expect(read("app/most-reported/[[...filters]]/page.tsx")).toMatch(/not individually verified/);
     expect(read("components/home/most-reported-top10-view.tsx")).toMatch(/appear automatically/);
-    expect(LEADERBOARD_DESCRIPTION).toMatch(/not verified/);
+    expect(LEADERBOARD_DESCRIPTION).toMatch(/not verified/i);
+  });
+
+  it("says plainly that one user report is enough, because the bar is 1, and claims no 'N+ reporters'", () => {
+    // The copy is written for a bar of 1: if the bar changes, this fails
+    // until every sentence below has been reviewed.
+    expect(LEADERBOARD_BAR.minSeparateReporters).toBe(1);
+    const page = read("app/most-reported/[[...filters]]/page.tsx");
+    const top10 = read("components/home/most-reported-top10-view.tsx");
+    const dashboard = read("app/admin/dashboard/page.tsx");
+    expect(page).toMatch(/single user report/);
+    expect(page).toMatch(/satu laporan pengguna sahaja/);
+    expect(top10).toMatch(/single user report/);
+    expect(top10).toMatch(/satu laporan pengguna sahaja/);
+    expect(top10).toContain('"1 reporter"');
+    expect(top10).toContain('"1 pelapor"');
+    expect(LEADERBOARD_DESCRIPTION).toMatch(/one user report/);
+    const metas = allLeaderboardFilters().map((f) => leaderboardMeta(f).description);
+    for (const d of metas) expect(d.length, d).toBeLessThanOrEqual(160);
+    const claims = /\b\d+\+ (separate )?(reporters|pelapor)|at least [2-9]\d* (separate )?reporters|sekurang-kurangnya [2-9]|\b(2|3|two|three) or more (separate )?reporters|we do not lower the bar|grows slowly|meet the bar/i;
+    for (const [name, text] of [["page", page], ["top10", top10], ["dashboard", dashboard], ["description", LEADERBOARD_DESCRIPTION], ...metas.map((d) => ["meta", d])]) {
+      expect(text, name).not.toMatch(claims);
+    }
+  });
+
+  it("keeps the leaderboard bar apart from the heat thresholds (MEDIUM still starts at 3)", () => {
+    expect(HEAT_THRESHOLDS.MEDIUM).toBe(3);
+    expect(parseLeaderboardRows([row({ distinct_sources: 2 })])[0].heatLevel).toBe("LOW");
   });
 
   it("builds an ItemList from exactly the rendered rows, with a breadcrumb", () => {
@@ -519,6 +549,38 @@ describe("parseScamTrends", () => {
       ["other", 3, 1],
     ]);
     err.mockRestore();
+  });
+
+  it("hides the section unless it names a scam type or platform (hasNamedTrend)", () => {
+    // the full fixture names job_scam, macau_scam and Telegram
+    expect(hasNamedTrend(parseScamTrends(trendRows())!)).toBe(true);
+    // the owner's preview: 2 reports, everything folded into Other
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const tiny = parseScamTrends([
+      { metric: "window_days", bucket: null, current_value: 30, previous_value: 30 },
+      { metric: "reports", bucket: null, current_value: 2, previous_value: 8 },
+      { metric: "amount_reports", bucket: null, current_value: 1, previous_value: 0 },
+      { metric: "scam_type", bucket: "other", current_value: 2, previous_value: 8 },
+      { metric: "platform", bucket: "Other", current_value: 2, previous_value: 8 },
+    ])!;
+    expect(hasNamedTrend(tiny)).toBe(false);
+    // enough reports in total, but every bucket folded by the floor
+    const folded = parseScamTrends([
+      { metric: "window_days", bucket: null, current_value: 30, previous_value: 30 },
+      { metric: "reports", bucket: null, current_value: 6, previous_value: 2 },
+      { metric: "amount_reports", bucket: null, current_value: 0, previous_value: 0 },
+      { metric: "scam_type", bucket: "job_scam", current_value: 2, previous_value: 1 },
+      { metric: "scam_type", bucket: "love_scam", current_value: 4, previous_value: 1 },
+    ])!;
+    expect(folded.scamTypes.map((b) => b.key)).toEqual(["other"]);
+    expect(hasNamedTrend(folded)).toBe(false);
+    // one named platform is enough to show it
+    expect(hasNamedTrend({ ...folded, platforms: [{ key: "Telegram", label: "Telegram", current: 3, previous: 0, change: { kind: "new" } }] })).toBe(true);
+    err.mockRestore();
+    // and the component returns nothing in that case, and colours no change
+    const src = read("components/leaderboard/trends-section.tsx");
+    expect(src).toContain("if (trends.ok && !hasNamedTrend(trends.value)) return null;");
+    expect(src).not.toMatch(/text-(green|red|orange)-/);
   });
 
   it("handles an empty site: zeros, no buckets", () => {

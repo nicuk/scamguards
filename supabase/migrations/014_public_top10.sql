@@ -20,15 +20,26 @@
 -- Apply order: 014 first (nothing on the live site changes), then a preview
 -- of the new code against the live database, then merge / deploy.
 --
--- The owner's decision: any phone number, bank account or email that 3 or
--- more separate reporters have named appears on the public list by itself;
--- a moderator can take one off afterwards. No moderator confirms entries
--- before they appear.
+-- The owner's decision: any phone number, bank account or email that at
+-- least ONE known source has reported appears on the public list by
+-- itself, so an entry can rest on a single user report; a moderator can
+-- take one off afterwards. No moderator confirms entries before they
+-- appear. The list is ranked by separate sources, then by the most recent
+-- report, so with most entries at 1 source it reads newest first.
+-- (An earlier version of this file used a bar of 3 and ranked reports with
+-- evidence second. Applying this version on top of it, or fresh, gives the
+-- same result: every function is CREATE OR REPLACE with unchanged
+-- signatures and return types, the table is CREATE IF NOT EXISTS, and
+-- supabase/tests/public_top10.sql applies the old file and then this one.)
+-- The bar is separate from the heat thresholds (MEDIUM from 3 separate
+-- sources, trust_heat_level / lib/trust.ts), so a 1- or 2-source entry
+-- shows as LOW, the same as on its check page; and from the trends privacy
+-- floor (3 reports), which this file does not touch.
 --
 -- An identifier is on the new public list when ALL of these hold:
 --   - its type is phone, email or bank_account and its value is one the
 --     /check/[type]/[id] page accepts (leaderboard_value_ok below);
---   - at least 3 separate sources among its counted reports. Counted
+--   - at least 1 known source among its counted reports. Counted
 --     reports: active, with a known source (has_source in
 --     report_source_keys, 013), inside the window when one is given.
 --     Reports from one source count once; reports without a known source
@@ -56,7 +67,7 @@
 -- search_path; nothing here is SECURITY DEFINER):
 --
 -- 1. public_leaderboard_bar()  THE NEW BAR, the one place it lives in SQL
---    (3 separate sources, requires_listing = false). Mirrored by
+--    (1 source, requires_listing = false). Mirrored by
 --    LEADERBOARD_BAR in lib/leaderboard.ts; both sides are pinned.
 --    get_public_leaderboard shows nothing if requires_listing is ever set
 --    to true: no listing step exists on this path, so true fails closed.
@@ -84,9 +95,10 @@
 --    back (reviewer note N3).
 --
 -- 5. get_public_leaderboard(days, type, limit): the new public list. Same
---    clamping (7 / 30 / all time; 1..100, default 50) and order as 013's
---    get_most_reported (separate sources, then reports with evidence, then
---    most recent), plus scam_types; no listing date.
+--    clamping as 013's get_most_reported (7 / 30 / all time, by report
+--    date; 1..100, default 50). Order: separate sources, then the most
+--    recent counted report, then type and value (stable). Plus scam_types;
+--    no listing date.
 --
 -- 6. get_public_leaderboard_admin(limit): for the dashboard. Every
 --    identifier with enough separate reporters that is not removed, as
@@ -151,7 +163,7 @@ LANGUAGE sql
 IMMUTABLE
 SET search_path = ''
 AS $$
-  SELECT 3 AS min_sources, FALSE AS requires_listing;
+  SELECT 1 AS min_sources, FALSE AS requires_listing;
 $$;
 -- ---------------------------------------------------------------------------
 
@@ -369,7 +381,6 @@ AS $$
     AND c.removed_at IS NULL
     AND (p_type IS NULL OR c.type = p_type)
   ORDER BY c.distinct_sources DESC,
-           c.evidence_reports DESC,
            c.last_reported DESC NULLS LAST,
            c.type,
            c.normalized_value
@@ -420,7 +431,7 @@ AS $$
     SELECT r.*,
            row_number() OVER (
              PARTITION BY r.state
-             ORDER BY r.distinct_sources DESC, r.evidence_reports DESC,
+             ORDER BY r.distinct_sources DESC,
                       r.last_reported DESC NULLS LAST, r.type, r.normalized_value) AS rn
     FROM rows_in r
   )

@@ -7,7 +7,6 @@ import { FOCUS_RING, LeaderboardList } from "@/components/leaderboard/leaderboar
 import { TrendsSection } from "@/components/leaderboard/trends-section";
 import { SITE_NAME, SITE_URL } from "@/lib/seo-config";
 import {
-  LEADERBOARD_BAR,
   LEADERBOARD_TYPES,
   LEADERBOARD_WINDOWS,
   TYPE_FILTER_LABELS,
@@ -143,21 +142,22 @@ export default async function MostReportedPage({ params }: { params: Promise<Par
         </p>
         <h1 className="mt-4 text-3xl font-bold tracking-tight md:text-4xl">{heading}</h1>
         <p className="mt-3 text-lg text-muted-foreground">
-          Phone numbers, bank accounts and emails reported most often on ScamGuards. An entry
-          appears <strong className="font-semibold text-foreground">automatically</strong> once at
-          least {LEADERBOARD_BAR.minSeparateReporters} separate reporters have named it. The reports
-          are submitted by users and are not individually verified by us. Being listed means the
-          community reported it as a scam, not that its owner has been proven to be a scammer.
-          Anyone named can dispute an entry; an upheld dispute, or a moderator removing it, takes it
-          off this list.
+          Phone numbers, bank accounts and emails reported on ScamGuards, ranked by how many
+          separate reporters named them, then by the most recent report. An entry appears{" "}
+          <strong className="font-semibold text-foreground">automatically</strong> as soon as one
+          user reports it, so it can rest on a single user report; each row shows how many separate
+          reporters named it. The reports are submitted by users and are not individually verified
+          by us. Being listed means someone reported it as a scam, not that its owner has been
+          proven to be a scammer. Anyone named can dispute an entry; an upheld dispute, or a
+          moderator removing it, takes it off this list.
         </p>
         <p lang="ms" className="mt-3 text-sm text-muted-foreground">
           <strong>Ringkasan:</strong> senarai scammer Malaysia, iaitu nombor telefon, akaun bank dan
-          emel yang paling banyak dilaporkan di ScamGuards. Setiap entri dipaparkan secara automatik
-          apabila sekurang-kurangnya {LEADERBOARD_BAR.minSeparateReporters} pelapor berasingan
-          menamakannya. Laporan dihantar oleh pengguna dan tidak disemak satu persatu oleh kami. Ini
-          laporan komuniti, bukan bukti undang-undang; sesiapa yang dinamakan boleh membuat
-          pertikaian.
+          emel yang dilaporkan di ScamGuards, disusun mengikut bilangan pelapor berasingan dan
+          laporan terbaru. Entri dipaparkan secara automatik sebaik sahaja seorang pengguna
+          melaporkannya, jadi satu entri boleh berdasarkan satu laporan pengguna sahaja. Laporan
+          dihantar oleh pengguna dan tidak disemak satu persatu oleh kami. Ini laporan komuniti,
+          bukan bukti undang-undang; sesiapa yang dinamakan boleh membuat pertikaian.
         </p>
       </header>
 
@@ -205,13 +205,11 @@ export default async function MostReportedPage({ params }: { params: Promise<Par
         ) : entries.length === 0 ? (
           <div className="rounded-lg border bg-muted/30 p-5 text-sm">
             <p className="font-medium">
-              No {typeText ?? "numbers, accounts or emails"} meet the bar
+              No {typeText ?? "numbers, accounts or emails"} have been reported
               {filters.window === "all-time" ? "" : ` in the ${windowText}`} yet.
             </p>
             <p className="mt-1 text-muted-foreground">
-              An entry appears by itself once at least {LEADERBOARD_BAR.minSeparateReporters}{" "}
-              separate reporters have named it. Several reports from one person count once, so this
-              list grows slowly; we do not lower the bar to fill it. If you were targeted, your
+              An entry appears by itself as soon as one user reports it. If you were targeted, your
               report helps others spot it.
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
@@ -251,9 +249,9 @@ export default async function MostReportedPage({ params }: { params: Promise<Par
         </h2>
         <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted-foreground">
           <li>
-            Entries are ranked by the number of separate reporters, then by reports with evidence,
-            then by the most recent report. Several reports from the same source count as one
-            reporter.
+            Entries are ranked by the number of separate reporters, then by the most recent
+            report. Several reports from the same source count as one reporter, and one report is
+            enough for an entry to appear.
           </li>
           <li>
             Entries appear automatically: no one checks an entry before it is shown, and the

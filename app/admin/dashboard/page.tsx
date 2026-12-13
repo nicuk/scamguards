@@ -99,7 +99,7 @@ interface Board {
 
 /** What the public list is, shown on the cards and in the confirmations. */
 const LIST_EXPLAINED =
-  "The public Most reported page and the home page's Top 10 fill themselves: any phone number, bank account or email named by at least 3 separate reporters appears there, with no moderator check first. Reports are not checked one by one.";
+  "The public Most reported page and the home page's Top 10 fill themselves: any phone number, bank account or email with even one active report from a known source appears there, with no moderator check first. Reports are not checked one by one.";
 const REMOVE_EXPLAINED =
   "Remove takes it off the public list at once and keeps it off however many reports arrive, until you restore it. It does not hide or delete the reports themselves. Remove it when the reports do not hold up: it looks like a victim's or a bank's number, one person reporting under several names, or the reports do not describe a scam.";
 
@@ -295,7 +295,7 @@ export default function AdminDashboard() {
       );
       if (answer === null) return;
       note = answer.trim() || null;
-    } else if (!confirm(`Restore ${normalizedValue}? It shows on the public list again whenever it has at least 3 separate reporters and no upheld dispute.`)) {
+    } else if (!confirm(`Restore ${normalizedValue}? It shows on the public list again whenever it has an active report from a known source and no upheld dispute.`)) {
       return;
     }
     const key = `${type}:${normalizedValue}`;
@@ -830,7 +830,7 @@ export default function AdminDashboard() {
           {board === null ? (
             <p className="text-center text-muted-foreground py-8">Could not load the leaderboard</p>
           ) : board.onList.length === 0 ? (
-            <p className="text-center text-muted-foreground py-8">Nothing has 3 separate reporters yet</p>
+            <p className="text-center text-muted-foreground py-8">Nothing is on the public list yet</p>
           ) : (
             <div className="space-y-3 max-h-[600px] overflow-y-auto">
               {board.onList.map((c) => (
@@ -856,7 +856,7 @@ export default function AdminDashboard() {
         <CardHeader>
           <CardTitle>Held back by a disputed report{board ? ` (${board.heldByDispute.length})` : ""}</CardTitle>
           <CardDescription>
-            These have at least 3 separate reporters but stay off the public list because one of
+            These would be on the public list but stay off it because one of
             their reports is marked disputed. Before migration 011, every anonymous dispute set that
             mark without a moderator, so a mark with no upheld dispute on record is probably stale:
             read the report and clear the mark if the dispute never held up. Clearing it puts the

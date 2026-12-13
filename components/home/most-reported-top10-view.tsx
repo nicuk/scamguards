@@ -5,28 +5,26 @@ import { ArrowRight, ListOrdered } from "lucide-react";
 import { HeatBadge } from "@/components/leaderboard/heat-badge";
 import { useLanguage } from "@/lib/language-context";
 import { scamTypeList } from "@/components/leaderboard/leaderboard-list";
-import { LEADERBOARD_BAR, type LeaderboardEntry } from "@/lib/leaderboard";
+import type { LeaderboardEntry } from "@/lib/leaderboard";
 
 const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-
-const MIN = LEADERBOARD_BAR.minSeparateReporters;
 
 // Kept here rather than in lib/i18n.ts, so this section's wording lives in
 // one file.
 export const TOP10_COPY = {
   en: {
     title: "Top 10 most reported",
-    intro: `Phone numbers, bank accounts and emails named by at least ${MIN} separate reporters on ScamGuards. They appear automatically and each report is user-submitted, not checked by us. Not legal proof; anyone named can dispute an entry.`,
-    reporters: (n: number) => `${n} separate reporters`,
+    intro: "Phone numbers, bank accounts and emails reported on ScamGuards, by separate reporters, then the most recent. They appear automatically, and one can rest on a single user report that we have not checked. Not legal proof; anyone named can dispute an entry.",
+    reporters: (n: number) => (n === 1 ? "1 reporter" : `${n} separate reporters`),
     categories: "Reported as",
     seeAll: "See the full list",
     listLabel: "Top 10 most reported numbers, accounts and emails",
   },
   ms: {
     title: "10 paling banyak dilaporkan",
-    intro: `Nombor telefon, akaun bank dan emel yang dinamakan oleh sekurang-kurangnya ${MIN} pelapor berasingan di ScamGuards. Ia dipaparkan secara automatik dan setiap laporan dihantar oleh pengguna, tidak disemak oleh kami. Bukan bukti undang-undang; sesiapa yang dinamakan boleh membuat pertikaian.`,
-    reporters: (n: number) => `${n} pelapor berasingan`,
+    intro: "Nombor telefon, akaun bank dan emel yang dilaporkan di ScamGuards, mengikut bilangan pelapor berasingan, kemudian yang terbaru. Ia dipaparkan secara automatik, dan satu entri boleh berdasarkan satu laporan pengguna sahaja yang tidak kami semak. Bukan bukti undang-undang; sesiapa yang dinamakan boleh membuat pertikaian.",
+    reporters: (n: number) => (n === 1 ? "1 pelapor" : `${n} pelapor berasingan`),
     categories: "Dilaporkan sebagai",
     seeAll: "Lihat senarai penuh",
     listLabel: "10 nombor, akaun dan emel paling banyak dilaporkan",
