@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sanitizeDataPoints } from "@/lib/submission";
-import { hasUnsafeIdentifierChars, isValidEmail } from "@/lib/utils/validation";
+import { collapseWhitespace, hasUnsafeIdentifierChars, isValidEmail } from "@/lib/utils/validation";
 import { canonicalizeIdentifier, isValidCanonicalIdentifier } from "@/lib/utils/check-url";
 
 const XSS_EMAIL = "</script><script>alert(1)</script>@x.co";
@@ -83,7 +83,7 @@ describe("sanitizeDataPoints (what /api/submit stores)", () => {
   it("rejects the XSS email", () => {
     expect(sanitizeDataPoints([{ type: "email", value: XSS_EMAIL }])).toEqual({
       ok: false,
-      error: "Details cannot contain < or > or control characters",
+      error: "Details cannot contain < or >, control characters or invisible formatting characters",
     });
   });
 
@@ -114,6 +114,54 @@ describe("sanitizeDataPoints (what /api/submit stores)", () => {
     if (res.ok) {
       expect(res.value.map((d) => d.normalizedValue)).toContain("seller+shopee@yahoo.com.my");
       expect(res.value).toHaveLength(5);
+    }
+  });
+});
+
+describe("round 3: %, invisible characters, pasted whitespace", () => {
+  it("rejects % in an email, which the twice-decoded check URL cannot carry", () => {
+    expect(isValidEmail("a%41b@x.co")).toBe(false);
+    expect(sanitizeDataPoints([{ type: "email", value: "a%41b@x.co" }])).toEqual({
+      ok: false,
+      error: "Please enter a valid email address",
+    });
+    // and every email that is accepted survives the check URL unchanged
+    for (const e of ["seller+shopee@yahoo.com.my", "a.b-c_d@x.co", "x!#$&*/=?^~@x.co"]) {
+      expect(isValidEmail(e)).toBe(true);
+      expect(canonicalizeIdentifier("email", encodeURIComponent(e))).toBe(e);
+    }
+  });
+
+  it.each([
+    ["U+202E right-to-left override", "\u202e"],
+    ["U+202A", "\u202a"],
+    ["U+2066 left-to-right isolate", "\u2066"],
+    ["U+2069 pop directional isolate", "\u2069"],
+    ["U+200B zero-width space", "\u200b"],
+    ["U+200D zero-width joiner", "\u200d"],
+    ["U+FEFF byte-order mark", "\ufeff"],
+  ])("rejects %s inside an identifier", (_name, ch) => {
+    expect(hasUnsafeIdentifierChars(`0123${ch}456789`)).toBe(true);
+    expect(sanitizeDataPoints([{ type: "phone", value: `012${ch}3456789` }]).ok).toBe(false);
+    expect(sanitizeDataPoints([{ type: "name", value: `Ali${ch}Abu` }]).ok).toBe(false);
+  });
+
+  it("keeps a report whose detail has a pasted tab or line break, collapsed to one space", () => {
+    const res = sanitizeDataPoints([
+      { type: "name", value: "  Ali\tbin\r\n\r\nAbu  " },
+      { type: "phone", value: "012-345\n6789" },
+    ]);
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.value[0].value).toBe("Ali bin Abu");
+      expect(res.value[1].normalizedValue).toBe("60123456789");
+    }
+    expect(collapseWhitespace(" a \t\n b ")).toBe("a b");
+  });
+
+  it("still rejects other control characters", () => {
+    for (const c of ["\u0000", "\u0007", "\u001b", "\u007f", "\u0085"]) {
+      expect(sanitizeDataPoints([{ type: "name", value: `Ali${c}Abu` }]).ok).toBe(false);
     }
   });
 });

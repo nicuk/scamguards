@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getAdminEmail, notAuthorized } from "@/lib/admin-session";
-import { isReportId, parseReportAction } from "@/lib/moderation";
-import { evidenceObjectPath } from "@/lib/submission";
+import {
+  DELETE_DISPUTED_MESSAGE,
+  DELETE_DISPUTED_SQLSTATE,
+  isReportId,
+  parseReportAction,
+} from "@/lib/moderation";
+import { evidenceBucketPrefix, evidenceObjectPath } from "@/lib/submission";
 import { refreshLeaderboard } from "@/lib/leaderboard-data";
 
 export const dynamic = "force-dynamic";
@@ -164,6 +169,9 @@ export async function DELETE(request: NextRequest) {
     const { data: deleted, error } = await adminClient.rpc("admin_delete_report", {
       p_report_id: id,
     });
+    if (error?.code === DELETE_DISPUTED_SQLSTATE) {
+      return NextResponse.json({ error: DELETE_DISPUTED_MESSAGE }, { status: 409 });
+    }
     if (error) {
       console.error("admin_delete_report error:", error);
       return NextResponse.json({ error: "Could not delete the report" }, { status: 500 });
@@ -177,11 +185,7 @@ export async function DELETE(request: NextRequest) {
     if (report.evidence_url) {
       // This project's public URL for the bucket, built the way /api/submit
       // built the stored URL, so only our own objects can match.
-      const bucketPrefix = adminClient.storage
-        .from("evidence")
-        .getPublicUrl("x")
-        .data.publicUrl.replace(/x$/, "");
-      const path = evidenceObjectPath(report.evidence_url, bucketPrefix);
+      const path = evidenceObjectPath(report.evidence_url, evidenceBucketPrefix(adminClient));
       if (!path) {
         console.error("Deleted report's evidence URL is not a plain object in this project's evidence bucket; nothing removed:", {
           id,

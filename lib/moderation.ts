@@ -6,6 +6,14 @@
 
 import type { Checked } from "@/lib/submission";
 
+/**
+ * SQLSTATE admin_delete_report (migration 011) raises for a report marked
+ * disputed, and what the moderator is told (DELETE /api/admin/reports, 409).
+ */
+export const DELETE_DISPUTED_SQLSTATE = "SG409";
+export const DELETE_DISPUTED_MESSAGE =
+  "This report has an upheld dispute, so deleting it would also drop that record. Hide it instead, or clear the dispute first.";
+
 export const REPORT_STATUSES = ["active", "pending", "under_review", "removed"] as const;
 export type ReportStatus = (typeof REPORT_STATUSES)[number];
 

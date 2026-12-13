@@ -1193,6 +1193,34 @@ BEGIN
 END $$;
 RESET ROLE;
 
+-- N7: a report marked disputed cannot be deleted (SG409); hiding it or
+-- clearing the dispute first still works
+DO $$
+DECLARE
+  v UUID;
+  r JSONB;
+BEGIN
+  INSERT INTO public.reports (scam_type, status, is_disputed)
+  VALUES ('macau_scam', 'active', TRUE) RETURNING id INTO v;
+  INSERT INTO public.data_points (report_id, type, value, normalized_value)
+  VALUES (v, 'phone', '0110000777', '60110000777');
+  SET LOCAL ROLE service_role;
+  BEGIN
+    PERFORM public.admin_delete_report(v);
+    RAISE EXCEPTION 'FAIL: a disputed report was deleted';
+  EXCEPTION WHEN SQLSTATE 'SG409' THEN
+    RAISE NOTICE 'PASS: admin_delete_report refuses a disputed report with SG409 (%)', SQLERRM;
+  END;
+  PERFORM pg_temp.check('the refused delete left the report and its data points in place',
+    EXISTS (SELECT 1 FROM public.reports WHERE id = v AND is_disputed)
+    AND EXISTS (SELECT 1 FROM public.data_points WHERE report_id = v));
+  UPDATE public.reports SET is_disputed = FALSE WHERE id = v;
+  r := public.admin_delete_report(v);
+  PERFORM pg_temp.check('once the dispute is cleared the report can be deleted',
+    r ->> 'id' = v::TEXT AND NOT EXISTS (SELECT 1 FROM public.reports WHERE id = v));
+  RESET ROLE;
+END $$;
+
 -- A plain delete keeps disputes too (FK ON DELETE SET NULL), and removes
 -- the report's report_sources and legacy rows
 DO $$

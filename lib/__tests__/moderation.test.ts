@@ -1,5 +1,9 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
+  DELETE_DISPUTED_MESSAGE,
+  DELETE_DISPUTED_SQLSTATE,
   HIDE_STATUS,
   buttonsFor,
   isReportId,
@@ -97,5 +101,21 @@ describe("isReportId", () => {
     expect(isReportId(id.toUpperCase())).toBe(true);
     expect(isReportId(`${id},x`)).toBe(false);
     expect(isReportId(42)).toBe(false);
+  });
+});
+
+describe("deleting a disputed report", () => {
+  const read = (p: string) =>
+    readFileSync(fileURLToPath(new URL(`../../${p}`, import.meta.url)), "utf8");
+
+  it("uses one SQLSTATE in migration 011 and in the route, which answers 409 with the message", () => {
+    const sql = read("supabase/migrations/011_report_trust.sql");
+    const fn = sql.slice(sql.indexOf("CREATE OR REPLACE FUNCTION public.admin_delete_report("));
+    expect(fn.slice(0, fn.indexOf("$$;"))).toContain(`USING ERRCODE = '${DELETE_DISPUTED_SQLSTATE}'`);
+    const route = read("app/api/admin/reports/route.ts");
+    expect(route).toMatch(
+      /if \(error\?\.code === DELETE_DISPUTED_SQLSTATE\) \{\s*return NextResponse\.json\(\{ error: DELETE_DISPUTED_MESSAGE \}, \{ status: 409 \}\);/
+    );
+    expect(DELETE_DISPUTED_MESSAGE).toMatch(/Hide it instead, or clear the dispute first/);
   });
 });

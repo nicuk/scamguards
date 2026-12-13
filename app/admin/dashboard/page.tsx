@@ -30,6 +30,7 @@ import { createClient } from "@/lib/supabase/client";
 import { HIDE_STATUS, buttonsFor, type DashboardButton } from "@/lib/moderation";
 import { dataTypeToCheckType } from "@/lib/leaderboard";
 import { buildCheckPath } from "@/lib/utils/check-url";
+import { evidenceBucketPrefix, evidenceObjectPath } from "@/lib/submission";
 
 interface Report {
   id: string;
@@ -119,6 +120,17 @@ interface AdminUser {
 
 export default function AdminDashboard() {
   const router = useRouter();
+  // This project's evidence bucket URL, read in the browser only (the page
+  // is prerendered without Supabase settings). Until it is known, no
+  // evidence is linked.
+  const [evidencePrefix, setEvidencePrefix] = useState("");
+  useEffect(() => {
+    try {
+      setEvidencePrefix(evidenceBucketPrefix(createClient()));
+    } catch (error) {
+      console.error("Could not work out the evidence bucket URL; evidence links stay hidden:", error);
+    }
+  }, []);
   const [user, setUser] = useState<AdminUser | null>(null);
   const [authorized, setAuthorized] = useState<boolean | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
@@ -557,21 +569,25 @@ export default function AdminDashboard() {
                       Evidence
                     </h4>
                     <div className="space-y-2">
-                      {/* https only: a javascript: URL here would run in the admin's session */}
-                      {[selectedReport.evidence_url]
-                        .filter((u): u is string => typeof u === "string" && /^https:\/\//i.test(u))
-                        .map((url, i) => (
+                      {/* Linked only when it is a file in this project's own evidence
+                          bucket (the check the delete route uses): any other URL,
+                          javascript: included, could run or phish in the admin's session */}
+                      {evidenceObjectPath(selectedReport.evidence_url, evidencePrefix) ? (
                         <a
-                          key={i}
-                          href={url}
+                          href={selectedReport.evidence_url}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="flex items-center gap-2 text-sm text-primary hover:underline"
                         >
                           <ExternalLink className="h-4 w-4" />
-                          View Evidence {i + 1}
+                          View Evidence
                         </a>
-                      ))}
+                      ) : (
+                        <p className="text-sm text-muted-foreground">
+                          Evidence not linked: its URL is not a file in this site&rsquo;s evidence
+                          storage.
+                        </p>
+                      )}
                     </div>
                   </div>
                 )}
