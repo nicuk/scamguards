@@ -28,6 +28,8 @@ import { Badge } from "@/components/ui/badge";
 import { SCAM_TYPES } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/client";
 import { HIDE_STATUS, buttonsFor, type DashboardButton } from "@/lib/moderation";
+import { dataTypeToCheckType } from "@/lib/leaderboard";
+import { buildCheckPath } from "@/lib/utils/check-url";
 
 interface Report {
   id: string;
@@ -64,6 +66,17 @@ interface Dispute {
     description: string | null;
     data_points: { type: string; value: string }[];
   } | null;
+}
+
+/** get_leaderboard_candidates (migration 013), via /api/admin/leaderboard-candidates */
+interface LeaderboardCandidate {
+  type: string;
+  normalized_value: string;
+  distinct_sources: number;
+  total_reports: number;
+  evidence_reports: number;
+  last_reported: string | null;
+  report_ids: string[];
 }
 
 const STATUS_LABELS: Record<string, string> = {
@@ -112,6 +125,7 @@ export default function AdminDashboard() {
   const [reports, setReports] = useState<Report[]>([]);
   const [disputes, setDisputes] = useState<Dispute[]>([]);
   const [selectedReport, setSelectedReport] = useState<Report | null>(null);
+  const [candidates, setCandidates] = useState<LeaderboardCandidate[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
@@ -173,6 +187,15 @@ export default function AdminDashboard() {
         setDisputes(disputeData.disputes || []);
       } else {
         console.error("Failed to fetch disputes");
+      }
+
+      const candidatesResponse = await fetch("/api/admin/leaderboard-candidates");
+      if (candidatesResponse.ok) {
+        const candidateData = await candidatesResponse.json();
+        setCandidates(candidateData.candidates || []);
+      } else {
+        console.error("Failed to fetch leaderboard candidates");
+        setCandidates(null);
       }
     } catch (error) {
       console.error("Fetch data error:", error);
@@ -432,7 +455,7 @@ export default function AdminDashboard() {
         </Card>
 
         {/* Report Details */}
-        <Card>
+        <Card id="report-details">
           <CardHeader>
             <CardTitle>Report Details</CardTitle>
             <CardDescription>
@@ -657,6 +680,81 @@ export default function AdminDashboard() {
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Most-reported candidates */}
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>
+            Leaderboard candidates{candidates ? ` (${candidates.length})` : ""}
+          </CardTitle>
+          <CardDescription>
+            Reported by at least 3 separate reporters, but no report checked by a moderator yet,
+            so they are not on the public most-reported list. Open a report, read it, and press
+            Verify only if it holds up; the identifier is then listed.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {candidates === null ? (
+            <p className="text-center text-muted-foreground py-8">Could not load the candidates</p>
+          ) : candidates.length === 0 ? (
+            <p className="text-center text-muted-foreground py-8">No candidates</p>
+          ) : (
+            <div className="space-y-3 max-h-[600px] overflow-y-auto">
+              {candidates.map((c) => {
+                const checkType = dataTypeToCheckType(c.type);
+                return (
+                  <div key={`${c.type}:${c.normalized_value}`} className="p-4 rounded-lg border space-y-2">
+                    <div className="flex flex-wrap items-center gap-2 text-sm">
+                      <Badge variant="outline">{c.type}</Badge>
+                      <span className="font-mono font-medium break-all">{c.normalized_value}</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {c.distinct_sources} separate reporters · {c.total_reports} reports ·{" "}
+                      {c.evidence_reports} with evidence
+                      {c.last_reported && ` · last ${new Date(c.last_reported).toLocaleDateString()}`}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {c.report_ids.map((id, i) => {
+                        const report = reports.find((r) => r.id === id);
+                        return (
+                          <Button
+                            key={id}
+                            size="sm"
+                            variant="outline"
+                            disabled={!report}
+                            title={report ? undefined : "Not among the latest 500 reports loaded above"}
+                            onClick={() => {
+                              if (!report) return;
+                              setSelectedReport(report);
+                              document
+                                .getElementById("report-details")
+                                ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                            }}
+                          >
+                            Open report {i + 1}
+                            {report?.evidence_url ? " (evidence)" : ""}
+                          </Button>
+                        );
+                      })}
+                      {checkType && (
+                        <Button size="sm" variant="ghost" asChild>
+                          <a
+                            href={buildCheckPath(checkType, c.normalized_value)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            Public check page
+                          </a>
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </CardContent>
