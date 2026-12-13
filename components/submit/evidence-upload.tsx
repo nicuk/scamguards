@@ -143,7 +143,9 @@ export function EvidenceUpload({
 
       <p className="text-xs text-muted-foreground">
         Upload screenshots of conversations, transactions, or other evidence.
-        Reports with evidence are marked as verified and weighted higher.
+        Reports with evidence are shown as &quot;evidence attached&quot; and help
+        moderators check them. A report is only marked verified once a moderator
+        has reviewed it.
       </p>
     </div>
   );

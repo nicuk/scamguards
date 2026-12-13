@@ -6,11 +6,13 @@ import {
   AlertTriangle,
   ArrowLeft,
   FileText,
+  Paperclip,
   Search,
   ShieldAlert,
   ShieldCheck,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { fetchIdentifierTrust, heatLevelFor } from "@/lib/trust";
 import { SITE_URL, SITE_NAME } from "@/lib/seo-config";
 import {
   buildCheckPath,
@@ -36,6 +38,7 @@ interface ReportRow {
   description: string | null;
   platform: string | null;
   created_at: string;
+  evidence_url: string | null;
   is_verified: boolean;
   is_disputed: boolean;
   status: string;
@@ -45,11 +48,14 @@ async function loadAggregate(type: CheckType, canonical: string) {
   const supabase = await createClient();
   const dbType = checkTypeToDataType(type);
 
-  const { data, error } = await supabase
-    .from("data_points")
-    .select("id, type, value, normalized_value, reports(*)")
-    .eq("type", dbType)
-    .eq("normalized_value", canonical);
+  const [{ data, error }, trust] = await Promise.all([
+    supabase
+      .from("data_points")
+      .select("id, type, value, normalized_value, reports(*)")
+      .eq("type", dbType)
+      .eq("normalized_value", canonical),
+    fetchIdentifierTrust(supabase, dbType, canonical),
+  ]);
 
   if (error) {
     console.error("Check page query error:", error);
@@ -75,18 +81,18 @@ async function loadAggregate(type: CheckType, canonical: string) {
     (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
   );
 
-  const totalReports = reports.length;
-  const verifiedCount = reports.filter((r) => r.is_verified).length;
-  const disputedCount = reports.filter((r) => r.is_disputed).length;
-
-  const heatLevel =
-    totalReports >= 10
-      ? "CRITICAL"
-      : totalReports >= 5
-      ? "HIGH"
-      : totalReports >= 3
-      ? "MEDIUM"
-      : "LOW";
+  // Counts come from get_identifier_trust, the single source of truth for
+  // separate reporters and heat. If that lookup fails (logged), fall back to
+  // the rows we loaded and claim no more than one reporter.
+  const totalReports = trust?.totalReports ?? reports.length;
+  const distinctSources = trust?.distinctSources ?? Math.min(1, reports.length);
+  const evidenceCount =
+    trust?.evidenceReports ?? reports.filter((r) => r.evidence_url).length;
+  const moderatorVerifiedCount =
+    trust?.moderatorVerifiedReports ?? reports.filter((r) => r.is_verified).length;
+  const disputedCount =
+    trust?.disputedReports ?? reports.filter((r) => r.is_disputed).length;
+  const heatLevel = heatLevelFor(distinctSources);
 
   const scamTypes = Array.from(
     new Set(reports.map((r) => r.scam_type).filter(Boolean) as string[])
@@ -97,7 +103,10 @@ async function loadAggregate(type: CheckType, canonical: string) {
 
   return {
     totalReports,
-    verifiedCount,
+    distinctSources,
+    sourcesKnown: trust !== null,
+    evidenceCount,
+    moderatorVerifiedCount,
     disputedCount,
     heatLevel,
     scamTypes,
@@ -252,13 +261,17 @@ export default async function CheckPage({
         <p className="mt-3 text-lg text-muted-foreground">
           {aggregate.totalReports === 1
             ? `This ${label.toLowerCase()} has been reported once in the ScamGuards Malaysia community database.`
-            : `This ${label.toLowerCase()} has been reported ${aggregate.totalReports} times in the ScamGuards Malaysia community database.`}
+            : aggregate.distinctSources >= 2
+            ? `This ${label.toLowerCase()} has been reported ${aggregate.totalReports} times by ${aggregate.distinctSources} different people in the ScamGuards Malaysia community database.`
+            : `This ${label.toLowerCase()} has been reported ${aggregate.totalReports} times in the ScamGuards Malaysia community database${aggregate.sourcesKnown ? ", not yet by more than one reporter" : ""}.`}
         </p>
       </header>
 
-      <section className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
-        <Stat label="Total Reports" value={aggregate.totalReports} />
-        <Stat label="Verified" value={aggregate.verifiedCount} />
+      <section className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-8">
+        <Stat label="Reports" value={aggregate.totalReports} />
+        <Stat label="Separate reporters" value={aggregate.distinctSources} />
+        <Stat label="With evidence" value={aggregate.evidenceCount} />
+        <Stat label="Verified by moderator" value={aggregate.moderatorVerifiedCount} />
         <Stat label="Disputed" value={aggregate.disputedCount} />
         <Stat
           label="First Reported"
@@ -307,10 +320,20 @@ export default async function CheckPage({
                   {r.description}
                 </p>
               )}
-              {r.is_verified && (
-                <div className="mt-2 inline-flex items-center gap-1 text-xs text-green-700">
-                  <ShieldCheck className="h-3 w-3" />
-                  Verified
+              {(r.evidence_url || r.is_verified) && (
+                <div className="mt-2 flex flex-wrap gap-3">
+                  {r.evidence_url && (
+                    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                      <Paperclip className="h-3 w-3" />
+                      Evidence attached
+                    </span>
+                  )}
+                  {r.is_verified && (
+                    <span className="inline-flex items-center gap-1 text-xs text-green-700">
+                      <ShieldCheck className="h-3 w-3" />
+                      Verified by moderator
+                    </span>
+                  )}
                 </div>
               )}
             </article>

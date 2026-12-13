@@ -17,6 +17,24 @@ export interface SearchInput {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type MatchedReport = Record<string, any>;
 
+/** Counts computed by get_identifier_trust (see lib/trust.ts). */
+export interface SearchTrustContext {
+  /** Separate reporters behind the most-reported matched identifier. */
+  distinctSources: number;
+}
+
+/**
+ * Per-report facts kept apart on purpose: an attached file is not a check,
+ * and only a moderator sets is_verified.
+ */
+function reportFacts(matchedReports: MatchedReport[]) {
+  return {
+    evidenceCount: matchedReports.filter((r) => r.evidence_url).length,
+    moderatorVerifiedCount: matchedReports.filter((r) => r.is_verified).length,
+    disputedCount: matchedReports.filter((r) => r.is_disputed).length,
+  };
+}
+
 /**
  * Call Qwen API via DashScope for analysis
  */
@@ -75,7 +93,8 @@ IMPORTANT GUIDELINES:
  */
 export async function analyzeSearchResults(
   inputs: SearchInput[],
-  matchedReports: MatchedReport[]
+  matchedReports: MatchedReport[],
+  trust: SearchTrustContext = { distinctSources: 0 }
 ): Promise<AnalysisResult> {
   // If no matches, return early
   if (matchedReports.length === 0) {
@@ -103,14 +122,15 @@ export async function analyzeSearchResults(
     .map((r, idx) => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const points = r.matched_points.map((p: any) => p.type).join(", ");
-      const verified = r.is_verified ? "(verified)" : "(unverified)";
+      const verified = r.is_verified ? "(checked by a moderator)" : "(not checked by a moderator)";
+      const evidence = r.evidence_url ? "(evidence file attached, not reviewed)" : "";
       const disputed = r.is_disputed ? "(disputed)" : "";
-      return `${idx + 1}. Scam type: ${r.scam_type} ${verified} ${disputed}\n   Matched: ${points}\n   Date: ${new Date(r.created_at).toLocaleDateString()}`;
+      return `${idx + 1}. Scam type: ${r.scam_type} ${verified} ${evidence} ${disputed}\n   Matched: ${points}\n   Date: ${new Date(r.created_at).toLocaleDateString()}`;
     })
     .join("\n");
 
-  const verifiedCount = matchedReports.filter((r) => r.is_verified).length;
-  const disputedCount = matchedReports.filter((r) => r.is_disputed).length;
+  const { evidenceCount, moderatorVerifiedCount, disputedCount } =
+    reportFacts(matchedReports);
 
   const prompt = `Analyze these search results and provide a fraud risk assessment.
 
@@ -121,7 +141,10 @@ DATABASE MATCHES FOUND: ${matchedReports.length} report(s)
 ${matchSummary}
 
 ADDITIONAL CONTEXT:
-- Verified reports: ${verifiedCount}
+- Separate reporters (for the most-reported detail): ${trust.distinctSources}
+  (several reports from one reporter count once; weigh this more than the number of reports)
+- Reports with an evidence file attached (not reviewed by anyone): ${evidenceCount}
+- Reports checked and verified by a moderator: ${moderatorVerifiedCount}
 - Disputed reports: ${disputedCount}
 
 Respond in JSON format only:
@@ -159,7 +182,7 @@ Respond in JSON format only:
     console.error("Analysis error:", error);
     
     // Fallback to rule-based analysis
-    return fallbackAnalysis(inputs, matchedReports);
+    return fallbackAnalysis(inputs, matchedReports, trust);
   }
 }
 
@@ -168,7 +191,8 @@ Respond in JSON format only:
  */
 function fallbackAnalysis(
   inputs: SearchInput[],
-  matchedReports: MatchedReport[]
+  matchedReports: MatchedReport[],
+  trust: SearchTrustContext
 ): AnalysisResult {
   const matchedTypes = new Set<string>();
   matchedReports.forEach((r) => {
@@ -176,33 +200,46 @@ function fallbackAnalysis(
     r.matched_points.forEach((p: any) => matchedTypes.add(p.type));
   });
 
-  const verifiedCount = matchedReports.filter((r) => r.is_verified).length;
-  const disputedCount = matchedReports.filter((r) => r.is_disputed).length;
+  const { evidenceCount, moderatorVerifiedCount, disputedCount } =
+    reportFacts(matchedReports);
   
   // Calculate confidence based on rules
   let confidence = 50;
   const factors: AnalysisResult["factors"] = [];
 
-  // More reports = higher confidence
-  if (matchedReports.length >= 3) {
+  // More separate reporters = higher confidence. Repeat reports from one
+  // reporter do not count again.
+  if (trust.distinctSources >= 3) {
     confidence += 20;
     factors.push({
-      factor: `Found in ${matchedReports.length} separate reports`,
+      factor: `Found in ${matchedReports.length} reports from ${trust.distinctSources} separate reporters`,
       impact: "negative",
     });
   } else if (matchedReports.length >= 1) {
     confidence += 10;
     factors.push({
-      factor: `Found in ${matchedReports.length} report(s)`,
+      factor:
+        trust.distinctSources >= 2
+          ? `Found in ${matchedReports.length} reports from ${trust.distinctSources} separate reporters`
+          : `Found in ${matchedReports.length} report(s)`,
       impact: "negative",
     });
   }
 
-  // Verified reports matter more
-  if (verifiedCount > 0) {
+  // A moderator's check matters most
+  if (moderatorVerifiedCount > 0) {
     confidence += 15;
     factors.push({
-      factor: `${verifiedCount} verified report(s) with evidence`,
+      factor: `${moderatorVerifiedCount} report(s) checked by a moderator`,
+      impact: "negative",
+    });
+  }
+
+  // Attached evidence helps a little, but nobody has reviewed it
+  if (evidenceCount > 0) {
+    confidence += 5;
+    factors.push({
+      factor: `${evidenceCount} report(s) include an evidence file (not yet reviewed)`,
       impact: "negative",
     });
   }

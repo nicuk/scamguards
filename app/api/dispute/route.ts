@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { normalizeDataPoint } from "@/lib/utils/normalize";
 
 interface DisputeInput {
@@ -36,6 +36,9 @@ export async function POST(request: NextRequest) {
     }
 
     const supabase = await createClient();
+    // Writes to reports go through the service role: the public (anon) key
+    // cannot insert or update reports (migration 012).
+    const admin = createAdminClient();
 
     // Try to find matching reports based on the disputed info
     // We'll search in data_points for matches
@@ -63,8 +66,9 @@ export async function POST(request: NextRequest) {
           status: "pending",
         });
 
-        // Mark report as disputed
-        await supabase
+        // Mark report as disputed (the on_dispute_created trigger does this
+        // too; kept as a belt-and-braces write)
+        await admin
           .from("reports")
           .update({ is_disputed: true })
           .eq("id", reportId);
@@ -72,7 +76,7 @@ export async function POST(request: NextRequest) {
     } else {
       // No matching reports found, create a general dispute record
       // First, create a placeholder report to link the dispute to
-      const { data: placeholderReport } = await supabase
+      const { data: placeholderReport } = await admin
         .from("reports")
         .insert({
           scam_type: "other",

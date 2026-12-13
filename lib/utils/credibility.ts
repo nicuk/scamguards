@@ -1,17 +1,45 @@
 /**
  * Lightweight credibility scoring for report submissions.
- * No AI calls — pure heuristics.
+ * No AI calls — pure heuristics, and no state: the caller supplies the recent
+ * template counts (read from report_sources), so the result is the same on
+ * every serverless instance.
  * Returns a score from 0-100 and flags.
  */
 
-interface CredibilityResult {
+import { createHash } from "crypto";
+
+export interface CredibilityResult {
   score: number;
   flags: string[];
   level: "high" | "medium" | "low";
 }
 
-// Simple hash for template detection
-function templateHash(text: string): string {
+/** How often this description's template was seen in the last hour. */
+export interface TemplateCounts {
+  /** Earlier submissions with the same template from this source. */
+  sameSourceLastHour: number;
+  /** Earlier submissions with the same template from any source, this source's included. */
+  allSourcesLastHour: number;
+}
+
+export const NO_TEMPLATE_HISTORY: TemplateCounts = {
+  sameSourceLastHour: 0,
+  allSourcesLastHour: 0,
+};
+
+function countWords(text: string): number {
+  return text ? text.split(/\s+/).length : 0;
+}
+
+/**
+ * Fingerprint of a description with numbers, short words and punctuation
+ * removed, so "lost RM500" and "lost RM800" share a template. Null for
+ * descriptions under 3 words, which are too short to call a template.
+ */
+export function templateHash(description: string | null): string | null {
+  const text = (description || "").trim();
+  if (countWords(text) < 3) return null;
+
   const normalized = text
     .toLowerCase()
     .replace(/\d+/g, "N")             // numbers → N
@@ -19,39 +47,24 @@ function templateHash(text: string): string {
     .replace(/[^\w\s]/g, "")           // strip punctuation
     .replace(/\s+/g, " ")             // collapse whitespace
     .trim();
-  
-  let hash = 0;
-  for (let i = 0; i < normalized.length; i++) {
-    hash = ((hash << 5) - hash) + normalized.charCodeAt(i);
-    hash = hash & hash;
-  }
-  return Math.abs(hash).toString(36);
-}
 
-// In-memory recent submission templates (per instance)
-const recentTemplates = new Map<string, { count: number; firstSeen: number }>();
-
-function cleanOldTemplates() {
-  const oneHourAgo = Date.now() - 3600000;
-  recentTemplates.forEach((val, key) => {
-    if (val.firstSeen < oneHourAgo) recentTemplates.delete(key);
-  });
+  return createHash("sha256").update(normalized).digest("hex").slice(0, 32);
 }
 
 export function scoreCredibility(
   description: string | null,
   dataPointCount: number,
   scamType: string,
-  ipHash: string
+  templateCounts: TemplateCounts
 ): CredibilityResult {
   const flags: string[] = [];
   let score = 50; // start neutral
 
   const text = (description || "").trim();
-  const wordCount = text ? text.split(/\s+/).length : 0;
+  const wordCount = countWords(text);
 
   // --- Data quality signals ---
-  
+
   // Has any description at all
   if (wordCount === 0) {
     score -= 10;
@@ -75,37 +88,21 @@ export function scoreCredibility(
   }
 
   // --- Template / spam detection ---
-  cleanOldTemplates();
-
+  // Same weights as the old in-memory counter: the 2nd use of a template from
+  // one source is "similar_recent", the 3rd+ is "template_spam"; the 5th+ use
+  // across all sources is "mass_template".
   if (wordCount >= 3) {
-    const tHash = `${templateHash(text)}:${ipHash}`;
-    const existing = recentTemplates.get(tHash);
-
-    if (existing) {
-      existing.count++;
-      if (existing.count >= 3) {
-        score -= 30;
-        flags.push("template_spam");
-      } else {
-        score -= 10;
-        flags.push("similar_recent");
-      }
-    } else {
-      recentTemplates.set(tHash, { count: 1, firstSeen: Date.now() });
+    if (templateCounts.sameSourceLastHour >= 2) {
+      score -= 30;
+      flags.push("template_spam");
+    } else if (templateCounts.sameSourceLastHour === 1) {
+      score -= 10;
+      flags.push("similar_recent");
     }
 
-    // Also check without IP — cross-IP template detection
-    const globalHash = templateHash(text);
-    const globalExisting = recentTemplates.get(globalHash);
-
-    if (globalExisting) {
-      globalExisting.count++;
-      if (globalExisting.count >= 5) {
-        score -= 40;
-        flags.push("mass_template");
-      }
-    } else {
-      recentTemplates.set(globalHash, { count: 1, firstSeen: Date.now() });
+    if (templateCounts.allSourcesLastHour >= 4) {
+      score -= 40;
+      flags.push("mass_template");
     }
   }
 

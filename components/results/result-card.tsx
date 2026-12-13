@@ -23,24 +23,33 @@ import {
   ShieldAlert,
   Users,
   AlertTriangle,
+  Paperclip,
 } from "lucide-react";
 
 interface ResultCardProps {
   result: AnalysisResult;
   reportCount?: number;
   dateRange?: { earliest: string; latest: string };
-  verifiedCount?: number;
+  /** Reports with an evidence file attached (not reviewed). */
+  evidenceCount?: number;
+  /** Reports a moderator checked and verified. */
+  moderatorVerifiedCount?: number;
   disputedCount?: number;
+  /** Separate reporters behind the most-reported matched detail. */
   uniqueReporters?: number;
+  /** How many distinct details (number, account...) matched. */
+  identifierCount?: number;
 }
 
 export function ResultCard({ 
   result, 
   reportCount, 
   dateRange,
-  verifiedCount = 0,
+  evidenceCount = 0,
+  moderatorVerifiedCount = 0,
   disputedCount = 0,
   uniqueReporters = 0,
+  identifierCount = 1,
 }: ResultCardProps) {
   const getImpactIcon = (impact: "positive" | "negative" | "neutral") => {
     switch (impact) {
@@ -79,10 +88,23 @@ export function ResultCard({
                 <AlertCircle className="h-4 w-4 text-warning" />
                 <span className="font-medium">What people reported</span>
               </div>
+              <div className="grid grid-cols-2 gap-3 mb-3">
+                <div className="rounded-md border bg-background p-3">
+                  <p className="text-xs text-muted-foreground">Reports</p>
+                  <p className="text-xl font-semibold">{reportCount}</p>
+                </div>
+                <div className="rounded-md border bg-background p-3">
+                  <p className="text-xs text-muted-foreground">
+                    Separate reporters
+                    {identifierCount > 1 && " (most-reported detail)"}
+                  </p>
+                  <p className="text-xl font-semibold">{uniqueReporters}</p>
+                </div>
+              </div>
               <p className="text-sm text-muted-foreground">
                 Found in <strong>{reportCount}</strong> community {reportCount === 1 ? "report" : "reports"}
                 {uniqueReporters >= 2 && (
-                  <> from <strong>{uniqueReporters} different people</strong></>
+                  <> from <strong>{identifierCount > 1 ? "at least " : ""}{uniqueReporters} different people</strong></>
                 )}
                 {dateRange && (
                   <>
@@ -106,16 +128,24 @@ export function ResultCard({
                     Confirmed by {uniqueReporters} people
                   </Badge>
                 )}
-                {reportCount === 1 && uniqueReporters <= 1 && (
+                {uniqueReporters <= 1 && (
                   <Badge variant="outline" className="flex items-center gap-1">
                     <AlertTriangle className="h-3 w-3" />
-                    Single report — not yet confirmed by others
+                    {reportCount === 1
+                      ? "Single report — not yet confirmed by others"
+                      : "Not yet confirmed by a second reporter"}
                   </Badge>
                 )}
-                {verifiedCount > 0 && (
+                {evidenceCount > 0 && (
+                  <Badge variant="secondary" className="flex items-center gap-1">
+                    <Paperclip className="h-3 w-3" />
+                    {evidenceCount} with evidence attached
+                  </Badge>
+                )}
+                {moderatorVerifiedCount > 0 && (
                   <Badge variant="success" className="flex items-center gap-1">
                     <ShieldCheck className="h-3 w-3" />
-                    {verifiedCount} backed up with proof
+                    {moderatorVerifiedCount} verified by a moderator
                   </Badge>
                 )}
                 {disputedCount > 0 && (
