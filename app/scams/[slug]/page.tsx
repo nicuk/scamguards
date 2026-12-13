@@ -21,7 +21,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { SCAM_TYPES, getScamBySlug, getAllScamSlugs } from "@/lib/scam-data";
-import { getBlogsForScam } from "@/lib/internal-links";
+import { getBlogsForScam, getCheckLinksForScam } from "@/lib/internal-links";
 import { SITE_URL, generatePageGraphSchema, generateFAQSchema, generateBreadcrumbSchema } from "@/lib/seo-config";
 import { jsonLdScript } from "@/lib/json-ld";
 
@@ -62,7 +62,8 @@ export default function ScamTypePage({
   if (!scam) notFound();
 
   const relatedBlogs = getBlogsForScam(scam.slug);
-  const faqSchema = generateFAQSchema(scam.faqs);
+  const checkLinks = getCheckLinksForScam(scam.slug);
+  const faqSchema = generateFAQSchema([...scam.faqs, ...(scam.ms?.faqs ?? [])]);
   const breadcrumbSchema = generateBreadcrumbSchema([
     { name: "Home", url: SITE_URL },
     { name: "Scam Types", url: `${SITE_URL}/scams` },
@@ -87,6 +88,9 @@ export default function ScamTypePage({
     [faqSchema, breadcrumbSchema, howToSchema],
     ["h1", ".tldr"]
   );
+  const webPage = pageGraph["@graph"][0] as Record<string, unknown>;
+  webPage.dateModified = scam.updatedAt;
+  if (scam.ms) webPage.inLanguage = ["en-MY", "ms-MY"];
 
   return (
     <>
@@ -111,10 +115,19 @@ export default function ScamTypePage({
             <div className="text-5xl mb-4">{scam.heroEmoji}</div>
             <h1 className="text-3xl md:text-4xl font-bold mb-4">{scam.title} in Malaysia</h1>
             <p className="tldr text-lg font-medium leading-relaxed mb-4">{scam.tldr}</p>
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-destructive/10 text-destructive text-sm font-medium">
-              <AlertTriangle className="h-4 w-4" />
-              {scam.stats}
-            </div>
+            {scam.stats && (
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-destructive/10 text-destructive text-sm font-medium">
+                <AlertTriangle className="h-4 w-4" />
+                {scam.stats}
+              </div>
+            )}
+            {scam.ms && (
+              <p className="mt-4 text-sm">
+                <a href="#bahasa-melayu" className="font-semibold text-primary hover:underline">
+                  Baca dalam Bahasa Melayu: {scam.ms.title}
+                </a>
+              </p>
+            )}
           </div>
 
           <SponsoredProjectsSection placement="inline" className="mb-10" />
@@ -201,7 +214,8 @@ export default function ScamTypePage({
             </Card>
           </section>
 
-          {/* Real example */}
+          {/* Real example: only where a sourced one exists */}
+          {scam.realExample && (
           <section className="mb-12">
             <h2 className="text-2xl font-bold mb-4 flex items-center gap-2">
               <ShieldAlert className="h-6 w-6 text-warning" />
@@ -215,6 +229,7 @@ export default function ScamTypePage({
               </CardContent>
             </Card>
           </section>
+          )}
 
           {/* FAQ */}
           <section className="mb-12">
@@ -231,6 +246,61 @@ export default function ScamTypePage({
                     <p className="text-muted-foreground">{faq.answer}</p>
                   </CardContent>
                 </Card>
+              ))}
+            </div>
+          </section>
+
+          {/* Bahasa Melayu version */}
+          {scam.ms && (
+            <section id="bahasa-melayu" lang="ms-MY" className="mb-12 scroll-mt-24 border-t pt-10">
+              <h2 className="text-2xl font-bold mb-4">{scam.ms.title} di Malaysia</h2>
+              <p className="text-lg leading-relaxed mb-8">{scam.ms.tldr}</p>
+              <h3 className="text-xl font-bold mb-4">Bagaimana penipuan ini berlaku</h3>
+              <ol className="list-decimal pl-6 space-y-2 mb-8 text-muted-foreground">
+                {scam.ms.howItWorks.map((step, i) => (
+                  <li key={i}>{step}</li>
+                ))}
+              </ol>
+              <h3 className="text-xl font-bold mb-4">Tanda amaran</h3>
+              <ul className="list-disc pl-6 space-y-2 mb-8 text-muted-foreground">
+                {scam.ms.redFlags.map((flag, i) => (
+                  <li key={i}>{flag}</li>
+                ))}
+              </ul>
+              <h3 className="text-xl font-bold mb-4">Apa perlu dibuat</h3>
+              <ul className="list-disc pl-6 space-y-2 mb-8 text-muted-foreground">
+                {scam.ms.whatToDo.map((step, i) => (
+                  <li key={i}>{step}</li>
+                ))}
+              </ul>
+              <h3 className="text-xl font-bold mb-4">Soalan lazim</h3>
+              <div className="space-y-4">
+                {scam.ms.faqs.map((faq, i) => (
+                  <div key={i} className="rounded-lg border p-4">
+                    <p className="font-semibold mb-2">{faq.question}</p>
+                    <p className="text-muted-foreground">{faq.answer}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Check before you pay: landing pages and reported-identifier indexes */}
+          <section className="mb-12">
+            <h2 className="text-xl font-bold mb-4">Check Before You Pay</h2>
+            <div className="space-y-3">
+              {checkLinks.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="flex items-start gap-3 p-4 rounded-lg border hover:bg-muted/50 transition-colors"
+                >
+                  <div className="flex-1">
+                    <p className="font-medium mb-1">{link.title}</p>
+                    <p className="text-sm text-muted-foreground">{link.description}</p>
+                  </div>
+                  <ArrowRight className="h-4 w-4 mt-1 text-muted-foreground flex-shrink-0" />
+                </Link>
               ))}
             </div>
           </section>

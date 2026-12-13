@@ -1,3 +1,13 @@
+/** The Bahasa Melayu version of a guide, shown below the English one. */
+export interface ScamTypeMalay {
+  title: string;
+  tldr: string;
+  howItWorks: string[];
+  redFlags: string[];
+  whatToDo: string[];
+  faqs: { question: string; answer: string }[];
+}
+
 export interface ScamType {
   slug: string;
   title: string;
@@ -5,16 +15,27 @@ export interface ScamType {
   metaDescription: string;
   heroEmoji: string;
   tldr: string;
-  stats: string;
+  /**
+   * A headline figure with its source named. Optional: leave it out rather
+   * than state a number no official source gives.
+   */
+  stats?: string;
   what: string;
   howItWorks: string[];
   redFlags: string[];
   whatToDo: string[];
-  realExample: string;
+  /** Optional for the same reason as stats: never invent an example. */
+  realExample?: string;
   sources: { label: string; url: string }[];
   faqs: { question: string; answer: string }[];
   keywords: string[];
+  /** Last time the guide's text changed (YYYY-MM-DD). Drives the sitemap lastmod. */
+  updatedAt: string;
+  ms?: ScamTypeMalay;
 }
+
+// Date of the last content change to the six original guides (git log).
+const ORIGINAL_GUIDES_UPDATED = "2026-09-15";
 
 export const SCAM_TYPES: ScamType[] = [
   {
@@ -54,7 +75,7 @@ export const SCAM_TYPES: ScamType[] = [
     sources: [
       { label: "CCID Scam Statistics 2024", url: "https://www.scoop.my/news/276554/malaysia-suffers-rm2-7bil-losses-from-online-scams-in-11-months-reveals-ccid/" },
       { label: "PDRM Commercial Crime Division", url: "https://www.rmp.gov.my/" },
-      { label: "BNM Fraud Alerts", url: "https://www.bnm.gov.my/consumer-alert" },
+      { label: "BNM Fraud Alerts", url: "https://www.bnm.gov.my/financial-consumer-alert-list" },
     ],
     faqs: [
       {
@@ -73,6 +94,7 @@ export const SCAM_TYPES: ScamType[] = [
           "It's very difficult but act fast. Report to your bank immediately to freeze the receiving account. File a police report. Contact CCID (Commercial Crime Investigation Department) at 03-2610 1559.",
       },
     ],
+    updatedAt: ORIGINAL_GUIDES_UPDATED,
     keywords: [
       "macau scam malaysia",
       "macau scam phone call",
@@ -139,6 +161,7 @@ export const SCAM_TYPES: ScamType[] = [
           "If you paid through a platform with buyer protection, file a dispute immediately. If you used bank transfer, report to your bank and file a police report. Report the seller on ScamGuards to warn others.",
       },
     ],
+    updatedAt: ORIGINAL_GUIDES_UPDATED,
     keywords: [
       "tcg scam malaysia",
       "one piece card scam",
@@ -205,6 +228,7 @@ export const SCAM_TYPES: ScamType[] = [
           "Absolutely. Love scam victims are not stupid — these scammers are professionals who manipulate emotions for a living. Reporting helps police track syndicates and protects future victims. You can report anonymously on ScamGuards.",
       },
     ],
+    updatedAt: ORIGINAL_GUIDES_UPDATED,
     keywords: [
       "love scam malaysia",
       "romance scam malaysia",
@@ -251,8 +275,8 @@ export const SCAM_TYPES: ScamType[] = [
     realExample:
       "A crypto investment platform promoted heavily on Malaysian TikTok and Instagram promised 15% monthly returns. Thousands invested after seeing \"proof\" of withdrawals from early investors. After collecting over RM50 million, the platform suddenly required a \"30% tax deposit\" to withdraw — then the website went offline and the operators vanished.",
     sources: [
-      { label: "Securities Commission Malaysia Investor Alert", url: "https://www.sc.com.my/regulation/investor-alerts" },
-      { label: "BNM Financial Consumer Alert", url: "https://www.bnm.gov.my/consumer-alert" },
+      { label: "Securities Commission Malaysia Investor Alert", url: "https://www.sc.com.my/investor-alert-list" },
+      { label: "BNM Financial Consumer Alert", url: "https://www.bnm.gov.my/financial-consumer-alert-list" },
       { label: "CCID Investment Fraud Statistics", url: "https://www.scoop.my/news/276554/malaysia-suffers-rm2-7bil-losses-from-online-scams-in-11-months-reveals-ccid/" },
     ],
     faqs: [
@@ -272,6 +296,7 @@ export const SCAM_TYPES: ScamType[] = [
           "File a police report immediately. Report to SC Malaysia or BNM. If the amount is significant, consult a lawyer. Chances of recovery are low but acting quickly improves them. Document everything — screenshots, transactions, communications.",
       },
     ],
+    updatedAt: ORIGINAL_GUIDES_UPDATED,
     keywords: [
       "investment scam malaysia",
       "forex scam malaysia",
@@ -339,6 +364,7 @@ export const SCAM_TYPES: ScamType[] = [
           "Report the fake listing to the platform immediately. Take screenshots as evidence. File a police report if someone is impersonating you. Report on ScamGuards so people checking that account are warned.",
       },
     ],
+    updatedAt: ORIGINAL_GUIDES_UPDATED,
     keywords: [
       "shopee scam malaysia",
       "carousell scam malaysia",
@@ -386,9 +412,9 @@ export const SCAM_TYPES: ScamType[] = [
     realExample:
       "A gold investment company in Kuala Lumpur offered gold savings accounts with a guaranteed 3% monthly return and a buy-back guarantee. Over 2 years, they collected RM80 million from hundreds of investors. The company suddenly closed all branches and the directors fled. Victims who tried to redeem their gold found their certificates were worthless.",
     sources: [
-      { label: "BNM Financial Consumer Alert List", url: "https://www.bnm.gov.my/consumer-alert" },
-      { label: "SC Malaysia Investor Alert", url: "https://www.sc.com.my/regulation/investor-alerts" },
-      { label: "Ministry of Domestic Trade & Consumer Affairs", url: "https://www.kpdnhep.gov.my/" },
+      { label: "BNM Financial Consumer Alert List", url: "https://www.bnm.gov.my/financial-consumer-alert-list" },
+      { label: "SC Malaysia Investor Alert", url: "https://www.sc.com.my/investor-alert-list" },
+      { label: "Ministry of Domestic Trade and Cost of Living (KPDN)", url: "https://www.kpdn.gov.my/" },
     ],
     faqs: [
       {
@@ -407,6 +433,7 @@ export const SCAM_TYPES: ScamType[] = [
           "File a police report immediately. Report to Bank Negara and the Ministry of Domestic Trade. Join other victims to file a class action if possible. Document all transactions and communications.",
       },
     ],
+    updatedAt: ORIGINAL_GUIDES_UPDATED,
     keywords: [
       "gold scam malaysia",
       "silver scam malaysia",
@@ -416,6 +443,238 @@ export const SCAM_TYPES: ScamType[] = [
       "gold savings scam malaysia",
       "precious metals fraud",
     ],
+  },
+  {
+    slug: "loan-scam",
+    title: "Loan Scam",
+    metaTitle: "Loan Scam Malaysia (Scam Pinjaman): Red Flags | ScamGuards",
+    metaDescription:
+      "Scammer pinjaman ask for a 'processing fee' or deposit before the loan is paid out, then vanish. How loan scams work in Malaysia, the red flags, and how to check a moneylender with KPKT.",
+    heroEmoji: "💸",
+    tldr: "A loan scam is a fake offer of a fast personal loan, usually advertised on Facebook, TikTok, WhatsApp or Telegram. Once you apply, you are told the loan is approved but that you must first pay a fee, insurance or a deposit. You pay, more fees follow, and the loan never arrives. Moneylenders in Malaysia are licensed by the Ministry of Local Government Development (KPKT), so check a lender's licence before you pay anyone anything.",
+    what: "In a loan scam, someone poses as a moneylender, a bank agent or a 'loan consultant' and promises quick approval, often 'no CTOS, no CCRIS, blacklist also can'. They collect your IC, payslip and bank details, announce that the loan is approved, and then ask you to pay something before the money is released: a processing fee, stamp duty, insurance, a 'deposit to prove you can repay', or a payment to 'unfreeze' the loan. Every payment is followed by another reason to pay. The loan does not exist.",
+    howItWorks: [
+      "You see an ad or get a message offering a fast loan with easy approval, even for people with a poor credit record",
+      "The 'agent' moves the chat to WhatsApp or Telegram and asks for a copy of your IC, your payslip and your bank account details",
+      "They send a loan agreement or approval letter that looks official, sometimes using a real company's name or a government logo",
+      "Before the money is released, they ask you to transfer a fee or deposit to a bank account, often one in a person's name",
+      "After you pay, they invent another charge (a 'wrong account number' penalty, tax, insurance, an unfreezing fee) until you stop paying, then they block you",
+    ],
+    redFlags: [
+      "You are asked to pay anything before the loan money reaches you",
+      "The fee goes to a personal bank account, not a company account at a lender's premises",
+      "Approval is 'guaranteed' whatever your credit record",
+      "The ad has no moneylender licence number or advertising permit number",
+      "The lender cannot be found on KPKT's list of licensed moneylenders",
+      "Everything happens on WhatsApp or Telegram, with no office you can visit",
+      "They ask for your online banking login, TAC or OTP",
+      "The interest quoted is above the legal limit for licensed moneylenders (18% a year unsecured, 12% secured, according to KPKT)",
+    ],
+    whatToDo: [
+      "Check the lender's licence on the KPKT website (kpkt.gov.my) or the KPKT i-KrediKom app before you share documents or pay",
+      "Never pay a fee or deposit to 'release' a loan",
+      "Check the bank account they want you to pay on ScamGuards and on PDRM's Semak Mule before you transfer anything",
+      "If you already paid, call your bank's fraud line and the National Scam Response Centre on 997 straight away, then make a police report",
+      "If you sent a copy of your IC or a selfie with it, check your CCRIS record with Bank Negara Malaysia (eCCRIS) for loans you did not take",
+      "Report the phone number and bank account on ScamGuards so the next borrower is warned",
+    ],
+    sources: [
+      { label: "KPKT: Moneylenders FAQ (licensing, interest limits, i-KrediKom)", url: "https://www.kpkt.gov.my/index.php/pages/view/585" },
+      { label: "Bank Negara Malaysia: Financial Consumer Alert List", url: "https://www.bnm.gov.my/financial-consumer-alert-list" },
+      { label: "Bank Negara Malaysia: CCRIS", url: "https://www.bnm.gov.my/ccris" },
+      { label: "MyGOV: NSRC 997 Hotline", url: "https://www.malaysia.gov.my/en/topics/nsrc-997-hotline" },
+      { label: "PDRM: Semak Mule", url: "https://semakmule.rmp.gov.my/" },
+    ],
+    faqs: [
+      {
+        question: "Can a licensed moneylender charge me a fee before I get the loan?",
+        answer:
+          "KPKT's moneylender FAQ says that under section 23 of the Moneylenders Act 1951, the loan costs a licensed moneylender may charge are the stamp duty and the legal costs of the loan agreement; any other charge can be claimed back by the borrower or set off against the debt. A 'processing fee' or 'deposit' demanded before the money is paid out is the classic sign of a loan scam.",
+      },
+      {
+        question: "How do I check if a moneylender is licensed?",
+        answer:
+          "Search the lender on the KPKT website (kpkt.gov.my) or in KPKT's i-KrediKom app. KPKT also says every moneylender advertisement must show the licence number, the advertising permit number, the lender's name, address and phone number, and the interest rate.",
+      },
+      {
+        question: "What interest can a licensed moneylender charge?",
+        answer:
+          "According to KPKT, no more than 12% a year for a secured loan and 18% a year for an unsecured loan.",
+      },
+      {
+        question: "I sent my IC to a fake lender. What should I do?",
+        answer:
+          "Check your CCRIS record through Bank Negara Malaysia's eCCRIS for any loan or card you did not apply for, tell your bank, and make a police report. If you also paid money, call your bank and 997 as soon as possible.",
+      },
+    ],
+    updatedAt: "2026-12-13",
+    keywords: [
+      "loan scam malaysia",
+      "scam pinjaman",
+      "scammer pinjaman",
+      "penipuan pinjaman peribadi",
+      "pinjaman bayar dulu scam",
+      "fake moneylender malaysia",
+      "check licensed moneylender kpkt",
+    ],
+    ms: {
+      title: "Scam Pinjaman",
+      tldr: "Scam pinjaman ialah tawaran pinjaman peribadi palsu yang biasanya diiklankan di Facebook, TikTok, WhatsApp atau Telegram. Selepas anda memohon, anda diberitahu pinjaman sudah lulus, tetapi perlu bayar yuran, insurans atau deposit dahulu. Anda bayar, yuran lain pula diminta, dan pinjaman tidak pernah masuk. Pemberi pinjam wang di Malaysia dilesenkan oleh Kementerian Pembangunan Kerajaan Tempatan (KPKT), jadi semak lesen mereka sebelum membayar apa-apa.",
+      howItWorks: [
+        "Anda nampak iklan atau terima mesej menawarkan pinjaman segera, lulus mudah, walaupun rekod kredit anda teruk",
+        "'Ejen' itu pindahkan perbualan ke WhatsApp atau Telegram dan minta salinan IC, slip gaji dan butiran akaun bank anda",
+        "Mereka hantar surat kelulusan atau perjanjian yang nampak rasmi, kadang-kadang guna nama syarikat sebenar atau logo kerajaan",
+        "Sebelum duit dilepaskan, anda diminta transfer yuran atau deposit ke akaun bank, selalunya akaun atas nama individu",
+        "Selepas anda bayar, caj baru pula muncul (denda 'salah nombor akaun', cukai, insurans, yuran buka beku) sehingga anda berhenti bayar, dan mereka sekat anda",
+      ],
+      redFlags: [
+        "Anda diminta bayar apa-apa sebelum duit pinjaman masuk ke akaun anda",
+        "Bayaran diminta ke akaun bank peribadi",
+        "Kelulusan 'dijamin' walau apa pun rekod kredit anda",
+        "Iklan tiada nombor lesen pemberi pinjam wang atau nombor permit iklan",
+        "Nama pemberi pinjam tiada dalam senarai pemberi pinjam wang berlesen KPKT",
+        "Semua urusan melalui WhatsApp atau Telegram, tiada premis yang boleh dikunjungi",
+        "Mereka minta login perbankan internet, TAC atau OTP anda",
+      ],
+      whatToDo: [
+        "Semak lesen pemberi pinjam di laman web KPKT (kpkt.gov.my) atau aplikasi i-KrediKom sebelum hantar dokumen atau buat bayaran",
+        "Jangan sekali-kali bayar yuran atau deposit untuk 'lepaskan' pinjaman",
+        "Semak akaun bank yang mereka minta anda bayar di ScamGuards dan Semak Mule PDRM sebelum transfer",
+        "Jika sudah bayar, telefon talian penipuan bank anda dan Pusat Respons Scam Kebangsaan (NSRC) di 997 segera, kemudian buat laporan polis",
+        "Jika anda pernah hantar salinan IC, semak rekod CCRIS anda melalui eCCRIS Bank Negara Malaysia untuk pinjaman yang anda tidak mohon",
+        "Laporkan nombor telefon dan akaun bank itu di ScamGuards supaya peminjam lain diberi amaran",
+      ],
+      faqs: [
+        {
+          question: "Bolehkah pemberi pinjam wang berlesen minta bayaran sebelum pinjaman diberi?",
+          answer:
+            "Menurut Soalan Lazim pemberi pinjam wang KPKT, di bawah seksyen 23 Akta Pemberi Pinjam Wang 1951, kos pinjaman yang boleh dikenakan ialah duti setem dan kos guaman perjanjian pinjaman; caj lain boleh dituntut semula oleh peminjam atau ditolak daripada hutang. 'Yuran proses' atau 'deposit' yang diminta sebelum duit dilepaskan ialah tanda biasa scam pinjaman.",
+        },
+        {
+          question: "Bagaimana nak semak pemberi pinjam wang berlesen?",
+          answer:
+            "Cari nama pemberi pinjam di laman web KPKT (kpkt.gov.my) atau aplikasi i-KrediKom. KPKT juga menyatakan setiap iklan pemberi pinjam wang mesti memaparkan nombor lesen, nombor permit iklan, nama, alamat dan nombor telefon pemberi pinjam, serta kadar faedah.",
+        },
+        {
+          question: "Berapa kadar faedah maksimum pemberi pinjam wang berlesen?",
+          answer:
+            "Menurut KPKT, tidak melebihi 12% setahun bagi pinjaman bercagar dan 18% setahun bagi pinjaman tidak bercagar.",
+        },
+      ],
+    },
+  },
+  {
+    slug: "telegram-job-scam",
+    title: "Telegram Job Scam",
+    metaTitle: "Telegram Job Scam Malaysia (Scam Kerja Part Time) | ScamGuards",
+    metaDescription:
+      "'Like and share' tasks, small first payouts, then deposits to unlock your commission. How part-time job scams on Telegram and WhatsApp work in Malaysia, and what to do. Scam kerja part time.",
+    heroEmoji: "💼",
+    tldr: "A Telegram job scam offers easy part-time work, such as liking videos, following accounts or rating products, for commission. The first small payouts are real, to win your trust. Then you are told to pay a deposit or 'top up' to unlock bigger tasks or withdraw your earnings, and that money is gone. Bukit Aman's Commercial Crime Investigation Department (CCID) reported that part-time job scam cases more than doubled in 2025 compared with 2024.",
+    stats:
+      "Part-time job scam cases more than doubled in 2025 compared with 2024 (Source: PDRM Commercial Crime Investigation Department, January 2026)",
+    what: "A part-time job scam, often run through Telegram or WhatsApp, pays you a little at first for simple online tasks and then asks you to pay in. The 'job' is a script: a 'receptionist' or 'mentor' gives you tasks, a group full of other 'members' posts screenshots of their earnings, and a website shows your balance growing. To complete the next task set or to withdraw, you must transfer money first. The balance on the website is never paid out. Some versions also ask to use your bank account to 'receive salary' or move money, which makes you a money mule.",
+    howItWorks: [
+      "You get a message from an unknown number on WhatsApp or Telegram, or see an ad, offering part-time work from home for good daily pay",
+      "The first tasks are simple, such as liking videos, following accounts or rating products, and you receive a small commission",
+      "You are added to a Telegram group where other 'members' post screenshots of big earnings",
+      "You are told to pay for 'prepaid' or 'merchant' tasks, or to top up your account, promising a bigger return",
+      "Your balance on their website grows, but withdrawing needs another payment (a tax, a fee, a 'combo task' to finish), and eventually you are blocked",
+    ],
+    redFlags: [
+      "A job offer you never applied for, from an unknown number on WhatsApp or Telegram",
+      "Being paid simply to like, follow, share or review",
+      "Any request to pay a deposit, training fee, permit fee or 'top up' to get or keep the job",
+      "Your earnings exist only as a balance on their website or app",
+      "Payments go to personal bank accounts that change from task to task",
+      "Pressure to finish a task set quickly, or a 'combo task' that needs more money",
+      "Being asked to use your own bank account to receive or pass on money for the 'company'",
+    ],
+    whatToDo: [
+      "Stop paying. Money paid to 'unlock' a withdrawal is not returned",
+      "Never pay to get a job: Bukit Aman's CCID says a genuine employer will not ask applicants to pay",
+      "Check the bank accounts and phone numbers they gave you on ScamGuards and on PDRM's Semak Mule",
+      "Never let anyone use your bank account, ATM card or online banking, whatever they offer",
+      "If you already paid, call your bank's fraud line and the National Scam Response Centre on 997 straight away, then make a police report",
+      "Report the Telegram or WhatsApp account in the app, and report the numbers and accounts on ScamGuards",
+    ],
+    sources: [
+      { label: "The Star (Jan 2026): CCID director on the rise in part-time job scams", url: "https://www.thestar.com.my/news/nation/2026/01/26/steep-rise-in-part-time-job-scams-last-year-says-bukit-aman-commercial-crime-chief" },
+      { label: "The Star (Jan 2026): CCID, no fees for job applications", url: "https://www.thestar.com.my/news/nation/2026/01/10/cops-no-fees-for-job-applications" },
+      { label: "MyGOV: NSRC 997 Hotline", url: "https://www.malaysia.gov.my/en/topics/nsrc-997-hotline" },
+      { label: "PDRM: Semak Mule", url: "https://semakmule.rmp.gov.my/" },
+    ],
+    faqs: [
+      {
+        question: "They already paid me a commission. Can it still be a scam?",
+        answer:
+          "Yes. Small early payouts are how these scams earn your trust before asking you to pay in. A job that pays you for likes and then asks you to deposit money is a scam, however real the first payment was.",
+      },
+      {
+        question: "Would a real employer ask me to pay to start work?",
+        answer:
+          "No. Bukit Aman's Commercial Crime Investigation Department director, Comm Datuk Rusdi Mohd Isa, said in January 2026 that a legitimate employer will not require applicants to pay for a job.",
+      },
+      {
+        question: "They want to use my bank account to receive salary or payments. Is that OK?",
+        answer:
+          "No. Letting someone else use or control your bank account is an offence under section 424B of the Penal Code, added in 2024 to target mule accounts. Say no, and report the request.",
+      },
+      {
+        question: "Can I get my deposits back?",
+        answer:
+          "Act fast: call your bank and 997 as soon as you realise, because money can only be held while it is still in the receiving account. Recovery is never guaranteed. Be wary of anyone who later offers to recover your money for a fee; that is often a second scam.",
+      },
+    ],
+    updatedAt: "2026-12-13",
+    keywords: [
+      "telegram job scam malaysia",
+      "part time job scam malaysia",
+      "scam kerja part time",
+      "scam kerja telegram",
+      "like and share job scam",
+      "task scam malaysia",
+      "penipuan kerja sambilan",
+    ],
+    ms: {
+      title: "Scam Kerja Telegram (Kerja Part Time)",
+      tldr: "Scam kerja Telegram menawarkan kerja sambilan mudah, seperti like video, follow akaun atau beri rating produk, dengan komisen. Bayaran kecil pertama memang masuk, untuk menang kepercayaan anda. Kemudian anda diminta bayar deposit atau 'top up' untuk buka tugasan lebih besar atau keluarkan pendapatan, dan duit itu hilang. Jabatan Siasatan Jenayah Komersial (JSJK) Bukit Aman melaporkan kes penipuan kerja sambilan meningkat lebih dua kali ganda pada 2025 berbanding 2024.",
+      howItWorks: [
+        "Anda terima mesej dari nombor tidak dikenali di WhatsApp atau Telegram, atau nampak iklan, menawarkan kerja dari rumah dengan gaji harian lumayan",
+        "Tugasan pertama mudah, contohnya like video, follow akaun atau beri rating produk, dan anda terima komisen kecil",
+        "Anda dimasukkan ke group Telegram di mana 'ahli' lain berkongsi tangkapan skrin pendapatan besar",
+        "Anda diminta bayar untuk tugasan 'prepaid' atau 'merchant', atau top up akaun, dengan janji pulangan lebih besar",
+        "Baki di laman web mereka makin besar, tetapi untuk keluarkan duit perlu bayar lagi (cukai, yuran, 'combo task'), dan akhirnya anda disekat",
+      ],
+      redFlags: [
+        "Tawaran kerja yang anda tidak pernah mohon, dari nombor tidak dikenali di WhatsApp atau Telegram",
+        "Dibayar hanya untuk like, follow, share atau review",
+        "Diminta bayar deposit, yuran latihan, permit atau 'top up' untuk dapat atau kekalkan kerja",
+        "Pendapatan anda hanya wujud sebagai baki di laman web atau aplikasi mereka",
+        "Bayaran ke akaun bank peribadi yang bertukar setiap kali",
+        "Diminta guna akaun bank anda sendiri untuk terima atau pindahkan duit bagi pihak 'syarikat'",
+      ],
+      whatToDo: [
+        "Berhenti bayar. Duit yang dibayar untuk 'buka' pengeluaran tidak akan dipulangkan",
+        "Jangan bayar untuk dapat kerja: JSJK Bukit Aman menyatakan majikan sebenar tidak akan minta pemohon membayar",
+        "Semak akaun bank dan nombor telefon yang mereka beri di ScamGuards dan Semak Mule PDRM",
+        "Jangan benarkan sesiapa guna akaun bank, kad ATM atau perbankan internet anda",
+        "Jika sudah bayar, telefon talian penipuan bank anda dan NSRC di 997 segera, kemudian buat laporan polis",
+        "Laporkan akaun Telegram atau WhatsApp itu dalam aplikasi, dan laporkan nombor serta akaun bank di ScamGuards",
+      ],
+      faqs: [
+        {
+          question: "Mereka sudah bayar komisen. Masih boleh jadi scam?",
+          answer:
+            "Ya. Bayaran kecil di awal ialah cara scam ini menang kepercayaan sebelum minta anda bayar. Kerja yang bayar anda untuk like kemudian minta anda deposit duit ialah scam, walaupun bayaran pertama memang masuk.",
+        },
+        {
+          question: "Mereka nak guna akaun bank saya untuk terima gaji. Boleh?",
+          answer:
+            "Tidak. Membenarkan orang lain guna atau kawal akaun bank anda ialah kesalahan di bawah seksyen 424B Kanun Keseksaan, yang ditambah pada 2024 untuk menangani akaun keldai. Tolak, dan laporkan permintaan itu.",
+        },
+      ],
+    },
   },
 ];
 
