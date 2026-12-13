@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, Suspense, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, Suspense, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Search, FileText, ArrowLeft, Loader2, AlertCircle, Phone, Mail, CreditCard, MessageCircle, Globe, User, Building2, Wallet } from "lucide-react";
@@ -8,6 +8,9 @@ import { Button } from "@/components/ui/button";
 import { ResultCard } from "@/components/results/result-card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import type { AnalysisResult } from "@/lib/ai/analyze";
+import { ReportInvite } from "@/components/results/report-invite";
+import { buildReportInvite } from "@/lib/report-invite";
+import { searchIdType, trackEvent } from "@/lib/analytics";
 
 const TYPE_LABELS: Record<string, { label: string; icon: typeof Phone }> = {
   phone: { label: "Phone Number", icon: Phone },
@@ -40,6 +43,8 @@ function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
   const [searchedInputs, setSearchedInputs] = useState<{ type: string; value: string }[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // One "search" event per search, not per re-render or re-fetch.
+  const trackedSearch = useRef<string | null>(null);
 
   useEffect(() => {
     const fetchResults = async () => {
@@ -85,6 +90,18 @@ function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
 
         const data = await response.json();
         setResult(data);
+
+        const key = searchParams.toString();
+        if (trackedSearch.current !== key) {
+          trackedSearch.current = key;
+          // Never the searched value: only whether anything was found, how
+          // many details and of which kind.
+          trackEvent("search", {
+            result: Number(data?.reportCount) > 0 ? "found" : "none",
+            input_count: inputs.length,
+            id_type: searchIdType(inputs.map((i) => i.type)),
+          });
+        }
       } catch (err) {
         console.error("Search error:", err);
         setError("Something went wrong. Please try again.");
@@ -95,6 +112,11 @@ function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
 
     fetchResults();
   }, [searchParams]);
+
+  const invite = useMemo(
+    () => (result ? buildReportInvite(searchedInputs, result.reportCount) : null),
+    [result, searchedInputs]
+  );
 
   if (isLoading) {
     return (
@@ -160,6 +182,9 @@ function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
         </div>
       )}
 
+      {/* Nothing found: the invitation to report comes first */}
+      {invite?.prominent && <ReportInvite invite={invite} className="mb-6" />}
+
       <ResultCard
         result={result.analysis}
         reportCount={result.reportCount}
@@ -171,6 +196,8 @@ function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
         identifierCount={result.identifierCount}
       />
 
+      {invite && !invite.prominent && <ReportInvite invite={invite} />}
+
       {/* Actions */}
       <div className="grid grid-cols-2 gap-4 mt-8">
         <Link
@@ -181,7 +208,9 @@ function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
           <span>Check another</span>
         </Link>
         <Link
-          href="/submit"
+          href={invite?.links[0].href ?? "/submit"}
+          rel="nofollow"
+          onClick={() => invite && trackEvent("report_invite_click", { result: invite.result })}
           className="flex items-center justify-center gap-2 h-11 px-6 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-medium transition-colors"
         >
           <FileText className="h-4 w-4 flex-shrink-0" />
