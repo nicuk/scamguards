@@ -1,38 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient, createAdminClient } from "@/lib/supabase/server";
-import { isReportId, parseModerationRequest } from "@/lib/moderation";
-
-const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "")
-  .split(",")
-  .map((e) => e.trim().toLowerCase())
-  .filter(Boolean);
+import { createAdminClient } from "@/lib/supabase/server";
+import { getAdminEmail, notAuthorized } from "@/lib/admin-session";
+import { isReportId, parseReportAction } from "@/lib/moderation";
+import { evidenceObjectPath } from "@/lib/submission";
 
 export const dynamic = "force-dynamic";
 
-/**
- * The signed-in user's email if it is on the ADMIN_EMAILS list, else null.
- * Every handler here calls this before touching data; the writes then use
- * the service role, so moderation never depends on database policies for
- * the signed-in (authenticated) role.
- */
-async function adminEmail(): Promise<string | null> {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
-  if (!user?.email || !ADMIN_EMAILS.includes(user.email.toLowerCase())) {
-    return null;
-  }
-  return user.email;
-}
-
-function notAuthorized() {
-  return NextResponse.json({ error: "Not authorized" }, { status: 403 });
-}
+// Every handler checks getAdminEmail() (confirmed email on ADMIN_EMAILS,
+// from the session cookie) first, then reads and writes with the service
+// role, so moderation never depends on database policies for the
+// signed-in (authenticated) role.
 
 export async function GET() {
   try {
-    // Verify caller is an authenticated admin
-    if (!(await adminEmail())) return notAuthorized();
+    if (!(await getAdminEmail())) return notAuthorized();
 
     const adminClient = createAdminClient();
 
@@ -46,6 +27,7 @@ export async function GET() {
           description,
           status,
           is_verified,
+          is_disputed,
           created_at,
           evidence_url,
           amount_lost,
@@ -58,15 +40,19 @@ export async function GET() {
         `)
         .order("created_at", { ascending: false })
         .limit(500),
-      
+
       Promise.all([
         adminClient.from("reports").select("*", { count: "exact", head: true }),
         adminClient.from("reports").select("*", { count: "exact", head: true }).eq("is_verified", true),
         adminClient.from("audit_logs").select("*", { count: "exact", head: true }).eq("action", "search"),
+        adminClient
+          .from("reports")
+          .select("*", { count: "exact", head: true })
+          .in("status", ["pending", "under_review"]),
       ]),
     ]);
 
-    const [totalResult, verifiedResult, searchResult] = statsResult;
+    const [totalResult, verifiedResult, searchResult, pendingResult] = statsResult;
 
     return NextResponse.json({
       reports: reportsResult.data || [],
@@ -74,7 +60,8 @@ export async function GET() {
         totalReports: totalResult.count || 0,
         verifiedReports: verifiedResult.count || 0,
         totalSearches: searchResult.count || 0,
-        pendingModeration: (totalResult.count || 0) - (verifiedResult.count || 0),
+        // Held for a moderator: status pending or under_review
+        pendingModeration: pendingResult.count || 0,
       },
     });
   } catch (error) {
@@ -84,12 +71,13 @@ export async function GET() {
 }
 
 /**
- * Verify, unverify or change the status of one report.
- * Body: { id, action: "verify" | "unverify" | "set_status", status? }
+ * Verify, unverify, change the status of, or clear the disputed flag of one
+ * report. Body: { id, action: "verify" | "unverify" | "set_status" |
+ * "clear_disputed", status? } (rules in lib/moderation.ts).
  */
 export async function PATCH(request: NextRequest) {
   try {
-    const email = await adminEmail();
+    const email = await getAdminEmail();
     if (!email) return notAuthorized();
 
     let body: unknown;
@@ -98,17 +86,18 @@ export async function PATCH(request: NextRequest) {
     } catch {
       return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
     }
-    const parsed = parseModerationRequest(body);
+    const parsed = parseReportAction(body);
     if (!parsed.ok) {
       return NextResponse.json({ error: parsed.error }, { status: 400 });
     }
     const change = parsed.value;
 
     const adminClient = createAdminClient();
+    const columns = "id, is_verified, status, is_disputed";
 
     const { data: before, error: readError } = await adminClient
       .from("reports")
-      .select("id, is_verified, status")
+      .select(columns)
       .eq("id", change.id)
       .maybeSingle();
     if (readError) {
@@ -123,7 +112,7 @@ export async function PATCH(request: NextRequest) {
       .from("reports")
       .update(change.update)
       .eq("id", change.id)
-      .select("id, is_verified, status")
+      .select(columns)
       .maybeSingle();
     if (updateError || !after) {
       console.error("Moderation update error:", updateError ?? "no row updated");
@@ -133,12 +122,7 @@ export async function PATCH(request: NextRequest) {
     // Real audit_logs columns only (action, metadata).
     const { error: logError } = await adminClient.from("audit_logs").insert({
       action: change.auditAction,
-      metadata: {
-        report_id: change.id,
-        admin: email,
-        before: { is_verified: before.is_verified, status: before.status },
-        after: { is_verified: after.is_verified, status: after.status },
-      },
+      metadata: { report_id: change.id, admin: email, before, after },
     });
     if (logError) console.error("Moderation audit log error:", logError);
 
@@ -151,12 +135,13 @@ export async function PATCH(request: NextRequest) {
 
 /**
  * Delete one report: DELETE /api/admin/reports?id=<uuid>
- * Its data points and disputes go first, as the dashboard did before (the
- * foreign keys in 001 cascade, but the live database is not assumed to).
+ * admin_delete_report (migration 011) deletes the report and its data
+ * points in one transaction and keeps its disputes (report_id NULL). The
+ * evidence file is then removed from storage, best effort.
  */
 export async function DELETE(request: NextRequest) {
   try {
-    const email = await adminEmail();
+    const email = await getAdminEmail();
     if (!email) return notAuthorized();
 
     const id = request.nextUrl.searchParams.get("id");
@@ -165,42 +150,44 @@ export async function DELETE(request: NextRequest) {
     }
 
     const adminClient = createAdminClient();
-
-    const { data: report, error: readError } = await adminClient
-      .from("reports")
-      .select("id, scam_type, status, is_verified, evidence_url, created_at")
-      .eq("id", id)
-      .maybeSingle();
-    if (readError) {
-      console.error("Delete read error:", readError);
-      return NextResponse.json({ error: "Could not load the report" }, { status: 500 });
+    const { data: deleted, error } = await adminClient.rpc("admin_delete_report", {
+      p_report_id: id,
+    });
+    if (error) {
+      console.error("admin_delete_report error:", error);
+      return NextResponse.json({ error: "Could not delete the report" }, { status: 500 });
     }
-    if (!report) {
+    if (!deleted) {
       return NextResponse.json({ error: "Report not found" }, { status: 404 });
     }
 
-    for (const table of ["data_points", "disputes"] as const) {
-      const { error } = await adminClient.from(table).delete().eq("report_id", id);
-      if (error) {
-        console.error(`Delete ${table} error:`, error);
-        return NextResponse.json({ error: "Could not delete the report" }, { status: 500 });
+    const report = deleted as { evidence_url?: string | null };
+    let evidenceRemoved: boolean | null = null;
+    if (report.evidence_url) {
+      const path = evidenceObjectPath(report.evidence_url);
+      if (!path) {
+        console.error("Deleted report's evidence URL is not a plain evidence object; left in storage:", {
+          id,
+          evidence_url: report.evidence_url,
+        });
+        evidenceRemoved = false;
+      } else {
+        const { error: removeError } = await adminClient.storage.from("evidence").remove([path]);
+        evidenceRemoved = !removeError;
+        if (removeError) {
+          console.error("Could not remove a deleted report's evidence:", { id, path, removeError });
+        }
       }
     }
-    const { error: deleteError } = await adminClient.from("reports").delete().eq("id", id);
-    if (deleteError) {
-      console.error("Delete report error:", deleteError);
-      return NextResponse.json({ error: "Could not delete the report" }, { status: 500 });
-    }
 
-    // Real audit_logs columns only (action, metadata); the old dashboard
-    // wrote entity_type / entity_id / details, which do not exist.
+    // Real audit_logs columns only (action, metadata).
     const { error: logError } = await adminClient.from("audit_logs").insert({
       action: "admin_delete",
-      metadata: { report_id: id, admin: email, report },
+      metadata: { report_id: id, admin: email, report: deleted, evidence_removed: evidenceRemoved },
     });
     if (logError) console.error("Delete audit log error:", logError);
 
-    return NextResponse.json({ deleted: id });
+    return NextResponse.json({ deleted: id, evidenceRemoved });
   } catch (error) {
     console.error("Admin delete API error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

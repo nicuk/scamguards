@@ -193,3 +193,22 @@ export function checkEvidenceFile(file: {
 
   return { ok: true, value: { contentType: sniffed, extension: EVIDENCE_TYPES[sniffed] } };
 }
+
+/**
+ * The object name inside the evidence bucket for a stored evidence_url
+ * (".../storage/v1/object/public/evidence/<name>"), or null. Uploads are
+ * flat file names (old and new naming), so anything with a slash, "..", or
+ * an unexpected character is refused rather than passed to storage.remove.
+ */
+export function evidenceObjectPath(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const m = url.match(/\/storage\/v1\/object\/public\/evidence\/([^?#]+)$/);
+  if (!m) return null;
+  let name: string;
+  try {
+    name = decodeURIComponent(m[1]);
+  } catch {
+    return null;
+  }
+  return /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) && !name.includes("..") ? name : null;
+}

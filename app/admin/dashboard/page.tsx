@@ -27,6 +27,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { SCAM_TYPES } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/client";
+import { HIDE_STATUS, buttonsFor, type DashboardButton } from "@/lib/moderation";
 
 interface Report {
   id: string;
@@ -35,6 +36,7 @@ interface Report {
   description: string;
   status: string;
   is_verified: boolean;
+  is_disputed: boolean;
   created_at: string;
   evidence_url: string | null;
   amount_lost: number | null;
@@ -44,6 +46,51 @@ interface Report {
     type: string;
     value: string;
   }[];
+}
+
+interface Dispute {
+  id: string;
+  created_at: string;
+  reason: string;
+  contact_email: string;
+  disputed_info: string | null;
+  report_id: string | null;
+  reports: {
+    id: string;
+    scam_type: string;
+    status: string;
+    is_verified: boolean;
+    is_disputed: boolean;
+    description: string | null;
+    data_points: { type: string; value: string }[];
+  } | null;
+}
+
+const STATUS_LABELS: Record<string, string> = {
+  active: "Active (public)",
+  pending: "Pending",
+  under_review: "Under review",
+  removed: "Hidden",
+};
+
+const BUTTON_LABELS: Record<DashboardButton, string> = {
+  verify: "Verify",
+  unverify: "Unverify",
+  approve: "Approve (make public)",
+  hide: "Hide",
+  clear_disputed: "Clear disputed",
+};
+
+/** PATCH body for each report button (lib/moderation.ts parseReportAction). */
+function actionBody(button: DashboardButton, id: string) {
+  switch (button) {
+    case "approve":
+      return { id, action: "set_status", status: "active" };
+    case "hide":
+      return { id, action: "set_status", status: HIDE_STATUS };
+    default:
+      return { id, action: button };
+  }
 }
 
 interface Stats {
@@ -63,6 +110,7 @@ export default function AdminDashboard() {
   const [authorized, setAuthorized] = useState<boolean | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [reports, setReports] = useState<Report[]>([]);
+  const [disputes, setDisputes] = useState<Dispute[]>([]);
   const [selectedReport, setSelectedReport] = useState<Report | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
@@ -80,10 +128,9 @@ export default function AdminDashboard() {
         }
 
         // Verify admin whitelist
+        // Session-derived on the server; no email is posted
         const response = await fetch("/api/admin/check-access", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: authUser.email }),
         });
 
         if (!response.ok) {
@@ -119,6 +166,14 @@ export default function AdminDashboard() {
       const data = await response.json();
       setReports(data.reports || []);
       setStats(data.stats || null);
+
+      const disputesResponse = await fetch("/api/admin/disputes");
+      if (disputesResponse.ok) {
+        const disputeData = await disputesResponse.json();
+        setDisputes(disputeData.disputes || []);
+      } else {
+        console.error("Failed to fetch disputes");
+      }
     } catch (error) {
       console.error("Fetch data error:", error);
     }
@@ -127,36 +182,59 @@ export default function AdminDashboard() {
   // Moderation goes through /api/admin/reports, which checks the admin list
   // on the server and writes with the service role (plus the audit row). The
   // browser Supabase client is only used for sign-in state here.
-  const handleVerify = async (reportId: string, verify: boolean) => {
+  const handleReportAction = async (reportId: string, button: DashboardButton) => {
     setActionLoading(reportId);
     try {
       const response = await fetch("/api/admin/reports", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: reportId, action: verify ? "verify" : "unverify" }),
+        body: JSON.stringify(actionBody(button, reportId)),
       });
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok || !data.report) {
-        console.error("Verify failed:", data.error || response.status);
-        alert(`Could not ${verify ? "verify" : "unverify"} the report: ${data.error || response.status}`);
+        console.error(`${button} failed:`, data.error || response.status);
+        alert(`Could not ${BUTTON_LABELS[button].toLowerCase()}: ${data.error || response.status}`);
         return;
       }
 
-      const updated = data.report as Pick<Report, "id" | "is_verified" | "status">;
-      setReports((prev) =>
-        prev.map((r) =>
-          r.id === reportId ? { ...r, is_verified: updated.is_verified, status: updated.status } : r
-        )
-      );
+      const updated = data.report as Pick<Report, "id" | "is_verified" | "status" | "is_disputed">;
+      const merge = (r: Report): Report =>
+        r.id === reportId
+          ? { ...r, is_verified: updated.is_verified, status: updated.status, is_disputed: updated.is_disputed }
+          : r;
+      setReports((prev) => prev.map(merge));
       if (selectedReport?.id === reportId) {
-        setSelectedReport({ ...selectedReport, is_verified: updated.is_verified, status: updated.status });
+        setSelectedReport(merge(selectedReport));
       }
 
       // Update stats
       await fetchData();
     } catch (error) {
-      console.error("Verify error:", error);
+      console.error("Moderation error:", error);
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleDispute = async (disputeId: string, uphold: boolean) => {
+    setActionLoading(disputeId);
+    try {
+      const response = await fetch("/api/admin/disputes", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ disputeId, action: uphold ? "uphold_dispute" : "reject_dispute" }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        console.error("Dispute decision failed:", data.error || response.status);
+        alert(`Could not ${uphold ? "uphold" : "reject"} the dispute: ${data.error || response.status}`);
+        return;
+      }
+      setSelectedReport(null);
+      await fetchData();
+    } catch (error) {
+      console.error("Dispute decision error:", error);
     } finally {
       setActionLoading(null);
     }
@@ -275,10 +353,8 @@ export default function AdminDashboard() {
             <div className="flex items-center gap-4">
               <Clock className="h-8 w-8 text-yellow-500" />
               <div>
-                <p className="text-2xl font-bold">
-                  {(stats?.totalReports || 0) - (stats?.verifiedReports || 0)}
-                </p>
-                <p className="text-sm text-muted-foreground">Pending</p>
+                <p className="text-2xl font-bold">{stats?.pendingModeration || 0}</p>
+                <p className="text-sm text-muted-foreground">Pending / under review</p>
               </div>
             </div>
           </CardContent>
@@ -329,10 +405,14 @@ export default function AdminDashboard() {
                             {SCAM_TYPES[report.scam_type as keyof typeof SCAM_TYPES] ||
                               report.scam_type}
                           </span>
-                          {report.is_verified ? (
+                          <Badge variant="outline">
+                            {STATUS_LABELS[report.status] || report.status}
+                          </Badge>
+                          {report.is_verified && (
                             <Badge className="bg-green-500">Verified</Badge>
-                          ) : (
-                            <Badge variant="outline">Pending</Badge>
+                          )}
+                          {report.is_disputed && (
+                            <Badge variant="destructive">Disputed</Badge>
                           )}
                         </div>
                         <p className="text-sm text-muted-foreground truncate">
@@ -368,17 +448,21 @@ export default function AdminDashboard() {
             ) : (
               <div className="space-y-6">
                 {/* Status */}
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="outline">
+                    <Clock className="h-3 w-3 mr-1" />
+                    {STATUS_LABELS[selectedReport.status] || selectedReport.status}
+                  </Badge>
                   {selectedReport.is_verified ? (
                     <Badge className="bg-green-500 text-white">
                       <CheckCircle className="h-3 w-3 mr-1" />
                       Verified
                     </Badge>
                   ) : (
-                    <Badge variant="outline">
-                      <Clock className="h-3 w-3 mr-1" />
-                      Pending Review
-                    </Badge>
+                    <Badge variant="outline">Not verified</Badge>
+                  )}
+                  {selectedReport.is_disputed && (
+                    <Badge variant="destructive">Disputed (upheld)</Badge>
                   )}
                 </div>
 
@@ -467,31 +551,28 @@ export default function AdminDashboard() {
                 )}
 
                 {/* Actions */}
-                <div className="flex gap-2 pt-4 border-t">
-                  {!selectedReport.is_verified ? (
+                <div className="flex flex-wrap gap-2 pt-4 border-t">
+                  {buttonsFor(selectedReport).map((button) => (
                     <Button
-                      onClick={() => handleVerify(selectedReport.id, true)}
+                      key={button}
+                      onClick={() => handleReportAction(selectedReport.id, button)}
                       disabled={actionLoading === selectedReport.id}
-                      className="flex-1 bg-green-600 hover:bg-green-700"
+                      variant={button === "verify" ? "default" : "outline"}
+                      className={button === "verify" ? "bg-green-600 hover:bg-green-700" : undefined}
                     >
-                      <CheckCircle className="h-4 w-4 mr-2" />
-                      Verify Report
+                      {button === "verify" ? (
+                        <CheckCircle className="h-4 w-4 mr-2" />
+                      ) : button === "unverify" || button === "hide" ? (
+                        <XCircle className="h-4 w-4 mr-2" />
+                      ) : null}
+                      {BUTTON_LABELS[button]}
                     </Button>
-                  ) : (
-                    <Button
-                      onClick={() => handleVerify(selectedReport.id, false)}
-                      disabled={actionLoading === selectedReport.id}
-                      variant="outline"
-                      className="flex-1"
-                    >
-                      <XCircle className="h-4 w-4 mr-2" />
-                      Unverify
-                    </Button>
-                  )}
+                  ))}
                   <Button
                     onClick={() => handleDelete(selectedReport.id)}
                     disabled={actionLoading === selectedReport.id}
                     variant="destructive"
+                    aria-label="Delete report"
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -507,6 +588,76 @@ export default function AdminDashboard() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Disputes */}
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>Disputes ({disputes.length} pending)</CardTitle>
+          <CardDescription>
+            A dispute changes nothing until you decide it. Uphold marks the report as disputed
+            on the public site; Reject clears that mark unless another upheld dispute remains.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {disputes.length === 0 ? (
+            <p className="text-center text-muted-foreground py-8">No pending disputes</p>
+          ) : (
+            <div className="space-y-3 max-h-[600px] overflow-y-auto">
+              {disputes.map((dispute) => (
+                <div key={dispute.id} className="p-4 rounded-lg border space-y-2">
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <span className="font-medium">{dispute.disputed_info || "(no details recorded)"}</span>
+                    {dispute.reports ? (
+                      <>
+                        <Badge variant="outline">
+                          {SCAM_TYPES[dispute.reports.scam_type as keyof typeof SCAM_TYPES] ||
+                            dispute.reports.scam_type}
+                        </Badge>
+                        <Badge variant="outline">
+                          {STATUS_LABELS[dispute.reports.status] || dispute.reports.status}
+                        </Badge>
+                        {dispute.reports.is_disputed && (
+                          <Badge variant="destructive">Disputed</Badge>
+                        )}
+                      </>
+                    ) : (
+                      <Badge variant="outline">No matching report</Badge>
+                    )}
+                    <span className="text-xs text-muted-foreground">
+                      {new Date(dispute.created_at).toLocaleString()}
+                    </span>
+                  </div>
+                  {dispute.reports && (
+                    <p className="text-xs text-muted-foreground">
+                      Report {dispute.reports.id}:{" "}
+                      {(dispute.reports.data_points || []).map((dp) => `${dp.type} ${dp.value}`).join(", ")}
+                    </p>
+                  )}
+                  <p className="text-sm whitespace-pre-wrap">{dispute.reason}</p>
+                  <p className="text-xs text-muted-foreground">Contact: {dispute.contact_email}</p>
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      onClick={() => handleDispute(dispute.id, true)}
+                      disabled={actionLoading === dispute.id}
+                    >
+                      Uphold
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleDispute(dispute.id, false)}
+                      disabled={actionLoading === dispute.id}
+                    >
+                      Reject
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

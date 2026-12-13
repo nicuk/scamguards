@@ -124,7 +124,7 @@ export async function analyzeSearchResults(
       const points = r.matched_points.map((p: any) => p.type).join(", ");
       const verified = r.is_verified ? "(checked by a moderator)" : "(not checked by a moderator)";
       const evidence = r.evidence_url ? "(evidence file attached, not reviewed)" : "";
-      const disputed = r.is_disputed ? "(disputed)" : "";
+      const disputed = r.is_disputed ? "(a moderator upheld a dispute against this report)" : "";
       return `${idx + 1}. Scam type: ${r.scam_type} ${verified} ${evidence} ${disputed}\n   Matched: ${points}\n   Date: ${new Date(r.created_at).toLocaleDateString()}`;
     })
     .join("\n");
@@ -145,7 +145,7 @@ ADDITIONAL CONTEXT:
   (several reports from one reporter count once; weigh this more than the number of reports)
 - Reports with an evidence file attached (not reviewed by anyone): ${evidenceCount}
 - Reports checked and verified by a moderator: ${moderatorVerifiedCount}
-- Disputed reports: ${disputedCount}
+- Reports where a moderator upheld a dispute (the reported party showed it may be wrong): ${disputedCount}
 
 Respond in JSON format only:
 {
@@ -244,11 +244,11 @@ function fallbackAnalysis(
     });
   }
 
-  // Disputed reports reduce confidence
+  // A dispute a moderator upheld reduces confidence (filing one does not)
   if (disputedCount > 0) {
     confidence -= 10;
     factors.push({
-      factor: `${disputedCount} report(s) have been disputed`,
+      factor: `${disputedCount} report(s) have a dispute upheld by a moderator`,
       impact: "positive",
     });
   }

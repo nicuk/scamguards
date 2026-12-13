@@ -151,7 +151,7 @@ export function ResultCard({
                 {disputedCount > 0 && (
                   <Badge variant="warning" className="flex items-center gap-1">
                     <ShieldAlert className="h-3 w-3" />
-                    {disputedCount} challenged
+                    {disputedCount} with a dispute upheld by a moderator
                   </Badge>
                 )}
               </div>

@@ -9,10 +9,12 @@ import { normalizeName, normalizePhone } from "@/lib/utils/normalize";
 export const MAX_DISPUTED_INFO_LENGTH = 200;
 export const MAX_REASON_LENGTH = 2000;
 export const MAX_EMAIL_LENGTH = 254;
+/** Shortest disputed text accepted at all (non-space characters). */
+export const MIN_DISPUTED_INFO_CHARS = 2;
 /**
- * Shortest identifier a dispute may name, after normalizing. A short string
- * would partly match many unrelated identifiers and flag their reports as
- * disputed.
+ * Shortest normalized text that is matched against identifiers. Shorter
+ * text is accepted but stored as an unmatched dispute for a moderator, so a
+ * two-letter name is never attached to every report that happens to use it.
  */
 export const MIN_DISPUTE_MATCH_LENGTH = 6;
 
@@ -44,13 +46,11 @@ export function normalizeDisputedInfo(value: string): string {
 /**
  * Normalized values a data point would have if it were exactly this
  * identifier, across the ways lib/utils/normalize.ts normalizes types:
- * stripped (bank accounts), phone, email, name.
- *
- * These go into a PostgREST in.(...) list. postgrest-js wraps a value holding
- * , ( or ) in double quotes but does not escape a " or \ inside it, so a
- * value with either could close the quotes and add its own list entries.
- * Such values are dropped (no real identifier needs them; the partial match
- * still runs).
+ * stripped (bank accounts), phone, email, name. The type is not inferred:
+ * a dispute is attached to an exact match of ANY type. That is acceptable
+ * because attaching flags nothing; a moderator decides each dispute.
+ * The list goes to file_dispute() as an array parameter, never into a
+ * PostgREST filter string.
  */
 export function exactMatchCandidates(disputedInfo: string): string[] {
   const raw = disputedInfo.trim();
@@ -60,15 +60,20 @@ export function exactMatchCandidates(disputedInfo: string): string[] {
     normalizeName(raw),
   ]);
   if (/^\+?[\d\s().-]+$/.test(raw)) candidates.add(normalizePhone(raw));
-  return Array.from(candidates).filter((c) => c !== "" && !/["\\]/.test(c));
+  candidates.delete("");
+  return Array.from(candidates);
+}
+
+/** Candidates to match, or none when the text is too short to match safely. */
+export function disputeMatchCandidates(disputedInfo: string): string[] {
+  if (normalizeDisputedInfo(disputedInfo.trim()).length < MIN_DISPUTE_MATCH_LENGTH) return [];
+  return exactMatchCandidates(disputedInfo);
 }
 
 export interface CleanDispute {
   disputedInfo: string;
   reason: string;
   contactEmail: string;
-  /** normalizeDisputedInfo(disputedInfo), for the partial match */
-  normalized: string;
 }
 
 export function validateDispute(body: unknown): Checked<CleanDispute> {
@@ -87,12 +92,8 @@ export function validateDispute(body: unknown): Checked<CleanDispute> {
       error: `Disputed information must be ${MAX_DISPUTED_INFO_LENGTH} characters or fewer`,
     };
   }
-  const normalized = normalizeDisputedInfo(info);
-  if (normalized.length < MIN_DISPUTE_MATCH_LENGTH) {
-    return {
-      ok: false,
-      error: `Please enter the full phone number, account number, email or name (at least ${MIN_DISPUTE_MATCH_LENGTH} characters)`,
-    };
+  if (info.replace(/\s/g, "").length < MIN_DISPUTED_INFO_CHARS) {
+    return { ok: false, error: "Please enter what you are disputing" };
   }
 
   if (typeof reason !== "string" || !reason.trim()) {
@@ -113,7 +114,6 @@ export function validateDispute(body: unknown): Checked<CleanDispute> {
       disputedInfo: info,
       reason: cleanReason,
       contactEmail: contactEmail.trim(),
-      normalized,
     },
   };
 }

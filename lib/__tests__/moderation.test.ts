@@ -1,13 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { isReportId, parseModerationRequest } from "@/lib/moderation";
+import {
+  HIDE_STATUS,
+  buttonsFor,
+  isReportId,
+  parseDisputeAction,
+  parseReportAction,
+} from "@/lib/moderation";
 
 const id = "3f2b8c1e-9a4d-4c6b-8e2f-1a2b3c4d5e6f";
 
-describe("parseModerationRequest", () => {
+describe("parseReportAction", () => {
   it("verify sets is_verified and makes the report active", () => {
-    expect(parseModerationRequest({ id, action: "verify" })).toEqual({
+    expect(parseReportAction({ id, action: "verify" })).toEqual({
       ok: true,
       value: {
+        kind: "report",
         id,
         action: "verify",
         update: { is_verified: true, status: "active" },
@@ -16,29 +23,71 @@ describe("parseModerationRequest", () => {
     });
   });
 
-  it("unverify clears is_verified and holds the report as pending", () => {
-    const r = parseModerationRequest({ id, action: "unverify" });
-    expect(r.ok && r.value.update).toEqual({ is_verified: false, status: "pending" });
+  it("unverify only clears is_verified; the status stays", () => {
+    const r = parseReportAction({ id, action: "unverify" });
+    expect(r.ok && r.value.update).toEqual({ is_verified: false });
     expect(r.ok && r.value.auditAction).toBe("admin_unverify");
   });
 
-  it("set_status changes only the status, to a known value", () => {
-    const r = parseModerationRequest({ id, action: "set_status", status: "removed" });
-    expect(r.ok && r.value.update).toEqual({ status: "removed" });
-    expect(parseModerationRequest({ id, action: "set_status", status: "deleted" }).ok).toBe(false);
-    expect(parseModerationRequest({ id, action: "set_status" }).ok).toBe(false);
+  it("approve and hide are set_status, and never touch is_verified", () => {
+    const approve = parseReportAction({ id, action: "set_status", status: "active" });
+    expect(approve.ok && approve.value.update).toEqual({ status: "active" });
+    const hide = parseReportAction({ id, action: "set_status", status: HIDE_STATUS });
+    expect(hide.ok && hide.value.update).toEqual({ status: "removed" });
+    const sneaky = parseReportAction({ id, action: "set_status", status: "active", is_verified: true });
+    expect(sneaky.ok && "is_verified" in sneaky.value.update).toBe(false);
   });
 
-  it("a caller cannot set is_verified through set_status", () => {
-    const r = parseModerationRequest({ id, action: "set_status", status: "active", is_verified: true });
-    expect(r.ok && "is_verified" in r.value.update).toBe(false);
+  it("set_status accepts only known statuses", () => {
+    expect(parseReportAction({ id, action: "set_status", status: "deleted" }).ok).toBe(false);
+    expect(parseReportAction({ id, action: "set_status" }).ok).toBe(false);
+  });
+
+  it("clear_disputed only clears is_disputed", () => {
+    const r = parseReportAction({ id, action: "clear_disputed" });
+    expect(r.ok && r.value.update).toEqual({ is_disputed: false });
+    expect(r.ok && r.value.auditAction).toBe("admin_clear_disputed");
   });
 
   it("rejects unknown actions, bad ids and bad bodies", () => {
-    expect(parseModerationRequest({ id, action: "delete" }).ok).toBe(false);
-    expect(parseModerationRequest({ id: "1 or 1=1", action: "verify" }).ok).toBe(false);
-    expect(parseModerationRequest(null).ok).toBe(false);
-    expect(parseModerationRequest("verify").ok).toBe(false);
+    expect(parseReportAction({ id, action: "delete" }).ok).toBe(false);
+    expect(parseReportAction({ id, action: "uphold_dispute" }).ok).toBe(false);
+    expect(parseReportAction({ id: "1 or 1=1", action: "verify" }).ok).toBe(false);
+    expect(parseReportAction(null).ok).toBe(false);
+    expect(parseReportAction("verify").ok).toBe(false);
+  });
+});
+
+describe("parseDisputeAction", () => {
+  it("uphold and reject carry the decision and their audit action", () => {
+    const up = parseDisputeAction({ disputeId: id, action: "uphold_dispute" });
+    expect(up.ok && [up.value.uphold, up.value.auditAction]).toEqual([true, "admin_uphold_dispute"]);
+    const no = parseDisputeAction({ disputeId: id, action: "reject_dispute" });
+    expect(no.ok && [no.value.uphold, no.value.auditAction]).toEqual([false, "admin_reject_dispute"]);
+  });
+
+  it("rejects report actions and bad ids", () => {
+    expect(parseDisputeAction({ disputeId: id, action: "verify" }).ok).toBe(false);
+    expect(parseDisputeAction({ disputeId: "x", action: "uphold_dispute" }).ok).toBe(false);
+    expect(parseDisputeAction(undefined).ok).toBe(false);
+  });
+});
+
+describe("buttonsFor", () => {
+  it("a pending, unverified report can be verified, approved or hidden", () => {
+    expect(buttonsFor({ status: "pending", is_verified: false })).toEqual(["verify", "approve", "hide"]);
+  });
+
+  it("an active verified report can be unverified or hidden, not approved", () => {
+    expect(buttonsFor({ status: "active", is_verified: true })).toEqual(["unverify", "hide"]);
+  });
+
+  it("a hidden report can be approved again, not hidden again", () => {
+    expect(buttonsFor({ status: HIDE_STATUS, is_verified: false })).toEqual(["verify", "approve"]);
+  });
+
+  it("a disputed report also offers clear_disputed", () => {
+    expect(buttonsFor({ status: "active", is_verified: false, is_disputed: true })).toContain("clear_disputed");
   });
 });
 

@@ -272,7 +272,7 @@ export default async function CheckPage({
         <Stat label="Separate reporters" value={aggregate.distinctSources} />
         <Stat label="With evidence" value={aggregate.evidenceCount} />
         <Stat label="Verified by moderator" value={aggregate.moderatorVerifiedCount} />
-        <Stat label="Disputed" value={aggregate.disputedCount} />
+        <Stat label="Dispute upheld by moderator" value={aggregate.disputedCount} />
         <Stat
           label="First Reported"
           value={new Date(aggregate.earliest).toLocaleDateString("en-MY", {

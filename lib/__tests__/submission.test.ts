@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  evidenceObjectPath,
   MAX_DATA_POINTS,
   MAX_DESCRIPTION_LENGTH,
   MAX_EVIDENCE_BYTES,
@@ -170,5 +171,25 @@ describe("evidence files", () => {
     expect(
       checkEvidenceFile({ type: "image/png", name: "x.png", size: MAX_EVIDENCE_BYTES + 1, head: PNG }).ok
     ).toBe(false);
+  });
+});
+
+describe("evidenceObjectPath", () => {
+  const base = "https://abc.supabase.co/storage/v1/object/public/evidence/";
+
+  it("returns the flat object name of an evidence URL", () => {
+    expect(evidenceObjectPath(`${base}1700000000000-3f2b8c1e-9a4d-4c6b-8e2f-1a2b3c4d5e6f.png`)).toBe(
+      "1700000000000-3f2b8c1e-9a4d-4c6b-8e2f-1a2b3c4d5e6f.png"
+    );
+    expect(evidenceObjectPath(`${base}1700000000000-k3j2h1.jpg`)).toBe("1700000000000-k3j2h1.jpg");
+  });
+
+  it("refuses anything that is not a plain name in the evidence bucket", () => {
+    expect(evidenceObjectPath(null)).toBeNull();
+    expect(evidenceObjectPath("https://abc.supabase.co/storage/v1/object/public/other/x.png")).toBeNull();
+    expect(evidenceObjectPath(`${base}folder/x.png`)).toBeNull();
+    expect(evidenceObjectPath(`${base}..%2Fsecret.png`)).toBeNull();
+    expect(evidenceObjectPath(`${base}%E0%A4%A`)).toBeNull();
+    expect(evidenceObjectPath("not a url")).toBeNull();
   });
 });
