@@ -14,6 +14,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  MAX_DISPUTED_INFO_LENGTH,
+  MAX_EMAIL_LENGTH,
+  MAX_REASON_LENGTH,
+} from "@/lib/dispute";
 
 export default function DisputePage() {
   const [isLoading, setIsLoading] = useState(false);
@@ -138,6 +143,7 @@ export default function DisputePage() {
                   id="disputedInfo"
                   value={disputedInfo}
                   onChange={(e) => setDisputedInfo(e.target.value)}
+                  maxLength={MAX_DISPUTED_INFO_LENGTH}
                   placeholder="e.g., Phone number 012-345 6789"
                 />
                 <p className="text-xs text-muted-foreground">
@@ -155,6 +161,7 @@ export default function DisputePage() {
                   id="reason"
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
+                  maxLength={MAX_REASON_LENGTH}
                   placeholder="Please explain why you believe this report is incorrect..."
                   rows={5}
                 />
@@ -170,6 +177,7 @@ export default function DisputePage() {
                   type="email"
                   value={contactEmail}
                   onChange={(e) => setContactEmail(e.target.value)}
+                  maxLength={MAX_EMAIL_LENGTH}
                   placeholder="your.email@example.com"
                 />
                 <p className="text-xs text-muted-foreground">

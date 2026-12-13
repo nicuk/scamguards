@@ -9,6 +9,7 @@ import {
   strongestTrust,
   type IdentifierTrust,
 } from "@/lib/trust";
+import { containsPattern, mergeById, topIdentifiers } from "@/lib/search";
 
 interface SearchInput {
   type: string;
@@ -20,10 +21,6 @@ type AnyRecord = Record<string, any>;
 
 /** Cap on identifiers looked up per search (a fuzzy name can match many). */
 const MAX_TRUST_LOOKUPS = 25;
-
-function escapeIlike(value: string): string {
-  return value.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
-}
 
 export async function POST(request: NextRequest) {
   try {
@@ -49,18 +46,30 @@ export async function POST(request: NextRequest) {
     const matchPromises = normalizedInputs.map(async (input) => {
       // For names, use fuzzy matching; for others, use exact match
       if (input.type === "name" || input.type === "company") {
-        // Try fuzzy search using ilike for partial matches
-        const { data, error } = await supabase
-          .from("data_points")
-          .select("*, reports(*)")
-          .eq("type", input.type)
-          .or(`normalized_value.ilike.%${escapeIlike(input.normalizedValue)}%,value.ilike.%${escapeIlike(input.value)}%`);
+        // Partial match on either column. Two queries merged here rather than
+        // one .or("..."): user text inside an .or() string is parsed as
+        // PostgREST filter syntax.
+        const [byNormalized, byValue] = await Promise.all([
+          supabase
+            .from("data_points")
+            .select("*, reports(*)")
+            .eq("type", input.type)
+            .ilike("normalized_value", containsPattern(input.normalizedValue)),
+          supabase
+            .from("data_points")
+            .select("*, reports(*)")
+            .eq("type", input.type)
+            .ilike("value", containsPattern(input.value)),
+        ]);
 
-        if (error) {
-          console.error("Fuzzy search error:", error);
-          return [];
+        if (byNormalized.error || byValue.error) {
+          console.error("Fuzzy search error:", byNormalized.error || byValue.error);
         }
-        return (data || []) as AnyRecord[];
+        type Row = AnyRecord & { id: string };
+        return mergeById(
+          (byNormalized.data || []) as Row[],
+          (byValue.data || []) as Row[]
+        );
       } else {
         // Exact match for phone, email, etc.
         const { data, error } = await supabase
@@ -117,19 +126,14 @@ export async function POST(request: NextRequest) {
     // Separate reporters and heat come from get_identifier_trust, per exact
     // identifier. A search can match several identifiers (several inputs, or
     // a fuzzy name match), so we show the strongest single identifier and
-    // never add identifiers together.
-    const identifiers = new Map<string, { type: string; normalizedValue: string }>();
-    for (const report of matchedReports) {
-      for (const point of report.matched_points as AnyRecord[]) {
-        const key = `${point.type}\u0000${point.normalized_value}`;
-        if (!identifiers.has(key)) {
-          identifiers.set(key, { type: point.type, normalizedValue: point.normalized_value });
-        }
-      }
-    }
-    const checkedIdentifiers = Array.from(identifiers.values()).slice(0, MAX_TRUST_LOOKUPS);
-    if (identifiers.size > MAX_TRUST_LOOKUPS) {
-      console.warn(`Search matched ${identifiers.size} identifiers; trust checked for the first ${MAX_TRUST_LOOKUPS}`);
+    // never add identifiers together. Past the cap, the identifiers in the
+    // most matched reports are the ones looked up.
+    const { identifiers: checkedIdentifiers, total: identifierCount } = topIdentifiers(
+      matchedReports as { id: string; matched_points: { type: string; normalized_value: string }[] }[],
+      MAX_TRUST_LOOKUPS
+    );
+    if (identifierCount > MAX_TRUST_LOOKUPS) {
+      console.warn(`Search matched ${identifierCount} identifiers; trust checked for the ${MAX_TRUST_LOOKUPS} in the most reports`);
     }
     const trusts = await Promise.all(
       checkedIdentifiers.map((i) => fetchIdentifierTrust(supabase, i.type, i.normalizedValue))
@@ -167,7 +171,7 @@ export async function POST(request: NextRequest) {
       moderatorVerifiedCount,
       disputedCount,
       uniqueReporters,
-      identifierCount: identifiers.size,
+      identifierCount,
       scammerProfile: {
         totalReportCount: matchedReports.length,
         distinctSources: uniqueReporters,

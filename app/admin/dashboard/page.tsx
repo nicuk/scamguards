@@ -124,55 +124,37 @@ export default function AdminDashboard() {
     }
   };
 
+  // Moderation goes through /api/admin/reports, which checks the admin list
+  // on the server and writes with the service role (plus the audit row). The
+  // browser Supabase client is only used for sign-in state here.
   const handleVerify = async (reportId: string, verify: boolean) => {
     setActionLoading(reportId);
     try {
-      const supabase = createClient();
-      
-      // count, not .select(): returning the row would also make RLS check the
-      // new row against the SELECT policies, which an unverified ("pending")
-      // report can fail.
-      const { error, count } = await supabase
-        .from("reports")
-        .update(
-          {
-            is_verified: verify,
-            status: verify ? "active" : "pending"
-          },
-          { count: "exact" }
-        )
-        .eq("id", reportId);
+      const response = await fetch("/api/admin/reports", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: reportId, action: verify ? "verify" : "unverify" }),
+      });
+      const data = await response.json().catch(() => ({}));
 
-      if (error) {
-        console.error("Verify update error:", error);
-      } else if (count === 0) {
-        // RLS let the request through but changed nothing: no UPDATE policy
-        // for this signed-in user on reports.
-        console.error("Verify update changed no rows for report", reportId);
-      } else {
-        // Update local state
-        setReports((prev) =>
-          prev.map((r) =>
-            r.id === reportId ? { ...r, is_verified: verify } : r
-          )
-        );
-        if (selectedReport?.id === reportId) {
-          setSelectedReport({ ...selectedReport, is_verified: verify });
-        }
-        
-        // Update stats
-        await fetchData();
-
-        // Log action. Only columns that exist on audit_logs (001/002):
-        // supabase/migrations/optional_reset_auto_verified.sql reads
-        // metadata.report_id to tell moderator verification from the old
-        // automatic flag.
-        const { error: logError } = await supabase.from("audit_logs").insert({
-          action: verify ? "admin_verify" : "admin_unverify",
-          metadata: { report_id: reportId, verified: verify, admin: user?.email },
-        });
-        if (logError) console.error("Verify audit log error:", logError);
+      if (!response.ok || !data.report) {
+        console.error("Verify failed:", data.error || response.status);
+        alert(`Could not ${verify ? "verify" : "unverify"} the report: ${data.error || response.status}`);
+        return;
       }
+
+      const updated = data.report as Pick<Report, "id" | "is_verified" | "status">;
+      setReports((prev) =>
+        prev.map((r) =>
+          r.id === reportId ? { ...r, is_verified: updated.is_verified, status: updated.status } : r
+        )
+      );
+      if (selectedReport?.id === reportId) {
+        setSelectedReport({ ...selectedReport, is_verified: updated.is_verified, status: updated.status });
+      }
+
+      // Update stats
+      await fetchData();
     } catch (error) {
       console.error("Verify error:", error);
     } finally {
@@ -187,30 +169,20 @@ export default function AdminDashboard() {
     
     setActionLoading(reportId);
     try {
-      const supabase = createClient();
+      const response = await fetch(`/api/admin/reports?id=${encodeURIComponent(reportId)}`, {
+        method: "DELETE",
+      });
+      const data = await response.json().catch(() => ({}));
 
-      // Delete related data_points first
-      await supabase.from("data_points").delete().eq("report_id", reportId);
-      
-      // Delete disputes
-      await supabase.from("disputes").delete().eq("report_id", reportId);
+      if (!response.ok) {
+        console.error("Delete failed:", data.error || response.status);
+        alert(`Could not delete the report: ${data.error || response.status}`);
+        return;
+      }
 
-      // Delete the report
-      const { error } = await supabase.from("reports").delete().eq("id", reportId);
-
-      if (!error) {
-        setReports((prev) => prev.filter((r) => r.id !== reportId));
-        if (selectedReport?.id === reportId) {
-          setSelectedReport(null);
-        }
-
-        // Log action
-        await supabase.from("audit_logs").insert({
-          action: "admin_delete",
-          entity_type: "report",
-          entity_id: reportId,
-          details: { deleted: true, admin: user?.email },
-        });
+      setReports((prev) => prev.filter((r) => r.id !== reportId));
+      if (selectedReport?.id === reportId) {
+        setSelectedReport(null);
       }
     } catch (error) {
       console.error("Delete error:", error);

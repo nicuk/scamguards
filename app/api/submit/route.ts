@@ -8,6 +8,7 @@ import {
   type TemplateCounts,
 } from "@/lib/utils/credibility";
 import { checkRateLimit, getClientIp, hashIdentifier } from "@/lib/rate-limit";
+import { ipBucket } from "@/lib/ip";
 import {
   checkEvidenceFile,
   parseAmountLost,
@@ -92,10 +93,17 @@ export async function POST(request: NextRequest) {
   try {
     const admin = createAdminClient();
 
-    // The source of a report is the salted hash of the client IP. Requests
-    // with no IP header all hash "unknown" and so count as ONE source: dropping
-    // the header must never be a way to mint new sources.
-    const sourceHash = hashIdentifier(getClientIp(request));
+    // The source of a report is the salted hash of the client's network
+    // bucket (IPv4 address, or IPv6 /64; lib/ip.ts). Requests with no usable
+    // IP header all land in one "unknown" bucket and so count as ONE source:
+    // dropping the header must never be a way to mint new sources.
+    //
+    // The "source:" and "submit:" prefixes keep the source hash and the rate
+    // limit key different, so the source hash is stored only in
+    // report_sources, never in rate_limits (or anywhere else).
+    const bucket = ipBucket(getClientIp(request));
+    const sourceHash = hashIdentifier(`source:${bucket}`);
+    const rateLimitKey = hashIdentifier(`submit:${bucket}`);
 
     const contentType = request.headers.get("content-type") || "";
 
@@ -183,7 +191,7 @@ export async function POST(request: NextRequest) {
     // Rate limit only once the payload is known to be well-formed, so a typo
     // does not burn someone's quota. Fails open (see lib/rate-limit.ts).
     const rateCheck = await checkRateLimit(
-      sourceHash,
+      rateLimitKey,
       "ip_hash",
       "report_submit",
       SUBMIT_LIMIT,
@@ -197,25 +205,6 @@ export async function POST(request: NextRequest) {
           headers: { "Retry-After": String(rateCheck.retryAfter ?? HOUR) },
         }
       );
-    }
-
-    // Upload evidence. A failed upload does not fail the report.
-    let evidenceUrl: string | null = null;
-    if (evidenceBytes && evidenceMeta) {
-      const fileName = `${Date.now()}-${randomUUID()}.${evidenceMeta.extension}`;
-      const { error: uploadError } = await admin.storage
-        .from("evidence")
-        .upload(fileName, evidenceBytes, {
-          cacheControl: "3600",
-          contentType: evidenceMeta.contentType,
-          upsert: false,
-        });
-
-      if (uploadError) {
-        console.error("Evidence upload error:", uploadError);
-      } else {
-        evidenceUrl = admin.storage.from("evidence").getPublicUrl(fileName).data.publicUrl;
-      }
     }
 
     const template = templateHash(description);
@@ -234,60 +223,69 @@ export async function POST(request: NextRequest) {
     // Low credibility → held for moderation, not immediately visible
     const reportStatus = credibility.level === "low" ? "pending" : "active";
 
-    // is_verified means a moderator checked the report. Only the admin
-    // dashboard sets it; a new submission is never verified.
-    const { data: report, error: reportError } = await admin
-      .from("reports")
-      .insert({
-        scam_type: scamType,
-        platform,
-        country,
-        description,
-        evidence_url: evidenceUrl,
-        amount_lost: amountLost,
-        currency: amountLost ? "MYR" : null,
-        is_verified: false,
-        is_disputed: false,
-        status: reportStatus,
-        reporter_hash: reporterHash,
-      })
-      .select("id")
-      .single();
+    // Upload evidence first: the report row stores its URL. If the upload
+    // fails nothing is saved (the reporter attached evidence and would
+    // otherwise get a "recorded" answer for a report without it); if the
+    // report then fails, the upload is removed again.
+    let evidenceUrl: string | null = null;
+    let evidencePath: string | null = null;
+    if (evidenceBytes && evidenceMeta) {
+      const fileName = `${Date.now()}-${randomUUID()}.${evidenceMeta.extension}`;
+      const { error: uploadError } = await admin.storage
+        .from("evidence")
+        .upload(fileName, evidenceBytes, {
+          cacheControl: "3600",
+          contentType: evidenceMeta.contentType,
+          upsert: false,
+        });
 
-    if (reportError || !report) {
-      console.error("Report insert error:", reportError);
+      if (uploadError) {
+        console.error("Evidence upload error:", uploadError);
+        return NextResponse.json(
+          { error: "Your screenshot could not be uploaded, so nothing was saved. Please try again." },
+          { status: 502 }
+        );
+      }
+      evidencePath = fileName;
+      evidenceUrl = admin.storage.from("evidence").getPublicUrl(fileName).data.publicUrl;
+    }
+
+    // One transaction: the report, its report_sources row and every data
+    // point are written together or not at all (submit_report, migration
+    // 011; service role only). is_verified is always false there: only a
+    // moderator sets it, through /api/admin/reports.
+    const { data: reportId, error: reportError } = await admin.rpc("submit_report", {
+      p_scam_type: scamType,
+      p_platform: platform,
+      p_country: country,
+      p_description: description,
+      p_evidence_url: evidenceUrl,
+      p_amount_lost: amountLost,
+      p_currency: amountLost ? "MYR" : null,
+      p_status: reportStatus,
+      p_reporter_hash: reporterHash,
+      p_source_hash: sourceHash,
+      p_template_hash: template,
+      p_data_points: dataPoints.map((dp) => ({
+        type: dp.type,
+        value: dp.value,
+        normalized_value: dp.normalizedValue,
+      })),
+    });
+
+    if (reportError || typeof reportId !== "string") {
+      console.error("submit_report error:", reportError ?? { reportId });
+      if (evidencePath) {
+        const { error: removeError } = await admin.storage.from("evidence").remove([evidencePath]);
+        if (removeError) {
+          console.error("Could not remove evidence of a failed report:", { evidencePath, removeError });
+        }
+      }
       return NextResponse.json(
         { error: "Failed to create report" },
         { status: 500 }
       );
     }
-
-    const { error: sourceError } = await admin.from("report_sources").insert({
-      report_id: report.id,
-      source_hash: sourceHash,
-      template_hash: template,
-    });
-    if (sourceError) {
-      // The report still counts, through the legacy fallback in
-      // get_identifier_trust, but as its own source. Worth an alert.
-      console.error("report_sources insert error:", { reportId: report.id, sourceError });
-    }
-
-    const dataPointResults = await Promise.all(
-      dataPoints.map((dp) =>
-        admin.from("data_points").insert({
-          report_id: report.id,
-          type: dp.type,
-          value: dp.value,
-          normalized_value: dp.normalizedValue,
-        })
-      )
-    );
-    dataPointResults.forEach(({ error }, i) => {
-      if (error) {
-        console.error("Data point insert error:", { type: dataPoints[i].type, error });
-      }
-    });
 
     // Separate sources before this report, and after it (a pending report is
     // not counted until a moderator makes it active). A repeat from the same
@@ -305,8 +303,8 @@ export async function POST(request: NextRequest) {
       .from("audit_logs")
       .insert({
         action: "submit",
-        ip_hash: sourceHash,
         metadata: {
+          report_id: reportId,
           scam_type: scamType,
           country,
           data_point_count: dataPoints.length,
@@ -338,7 +336,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      reportId: report.id,
+      reportId,
       hasEvidence: !!evidenceUrl,
       isPending: reportStatus === "pending",
       duplicateInfo: {
