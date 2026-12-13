@@ -43,9 +43,6 @@ function TrendStat({
   );
 }
 
-function shown(n: number | null): string {
-  return n === null ? `fewer than ${TRENDS_PRIVACY_FLOOR}` : n.toLocaleString("en-MY");
-}
 
 function BucketTable({
   caption,
@@ -79,7 +76,7 @@ function BucketTable({
             {buckets.map((b) => (
               <tr key={b.key} className="border-b last:border-0">
                 <th scope="row" className="py-2 pr-2 text-left font-normal">{b.label}</th>
-                <td className="py-2 pr-2 text-right tabular-nums">{shown(b.current)}</td>
+                <td className="py-2 pr-2 text-right tabular-nums">{b.current.toLocaleString("en-MY")}</td>
                 <td className="py-2 text-right">
                   <Change change={b.change} />
                 </td>
@@ -120,7 +117,9 @@ function TrendsBody({ t }: { t: ScamTrends }) {
       <p className="mb-4 text-sm text-muted-foreground">
         Active reports made on ScamGuards in the last {days} days, compared with the {days} days
         before. These are reports to this site, not national crime figures. A scam type or
-        platform with fewer than {TRENDS_PRIVACY_FLOOR} reports is grouped under &ldquo;Other&rdquo;.
+        platform is named only when it has at least {TRENDS_PRIVACY_FLOOR} reports in this period
+        and either none or at least {TRENDS_PRIVACY_FLOOR} in the one before; the rest are grouped
+        under &ldquo;Other&rdquo;.
       </p>
       {t.reports.current === 0 && t.reports.previous === 0 ? (
         <p className="rounded-lg border bg-muted/30 p-4 text-sm text-muted-foreground">
@@ -128,16 +127,11 @@ function TrendsBody({ t }: { t: ScamTrends }) {
         </p>
       ) : (
         <>
-          <div className="mb-6 grid grid-cols-2 gap-3">
+          <div className="mb-6 grid gap-3 sm:grid-cols-3">
             <TrendStat
               label="Reports"
               value={t.reports.current.toLocaleString("en-MY")}
               change={t.reports.change}
-            />
-            <TrendStat
-              label="Separate reporters"
-              value={t.sources.current.toLocaleString("en-MY")}
-              change={t.sources.change}
             />
             <TrendStat
               label="Losses reported"

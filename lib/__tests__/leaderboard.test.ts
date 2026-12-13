@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PLATFORMS, SCAM_TYPES } from "@/lib/constants";
+import { EMAIL_PATTERN, MAX_EMAIL_LENGTH } from "@/lib/utils/validation";
 import {
   DEFAULT_WINDOW,
   LEADERBOARD_BAR,
@@ -12,12 +13,12 @@ import {
   allLeaderboardFilters,
   buildLeaderboardJsonLd,
   describeChange,
-  floorCount,
   formatReportDate,
   formatRinggit,
   leaderboardMeta,
   leaderboardPath,
   leaderboardSegments,
+  mayNameBucket,
   meetsBar,
   parseLeaderboardRows,
   parseLeaderboardSegments,
@@ -46,18 +47,54 @@ function sqlFunction(name: string): string {
 // ---------------------------------------------------------------------------
 describe("the bar", () => {
   it("pins the TypeScript side", () => {
-    expect(LEADERBOARD_BAR).toEqual({ minSeparateReporters: 3, minBackedReports: 1 });
+    expect(LEADERBOARD_BAR).toEqual({ minSeparateReporters: 3, minVerifiedReports: 1 });
     expect(TRENDS_PRIVACY_FLOOR).toBe(3);
     expect(TRENDS_TOP_PLATFORMS).toBe(6);
   });
 
-  it("matches the one bar block in get_most_reported", () => {
-    const body = sqlFunction("get_most_reported");
-    const blocks = body.match(/bar AS \(\s*SELECT (\d+) AS min_sources,\s*(\d+) AS min_backed_reports\s*\)/g);
-    expect(blocks).toHaveLength(1);
-    const [, sources, backed] = blocks![0].match(/SELECT (\d+) AS min_sources,\s*(\d+) AS min_backed_reports/)!;
-    expect(Number(sources)).toBe(LEADERBOARD_BAR.minSeparateReporters);
-    expect(Number(backed)).toBe(LEADERBOARD_BAR.minBackedReports);
+  it("matches leaderboard_bar(), the one place the SQL bar lives", () => {
+    const body = sqlFunction("leaderboard_bar");
+    const m = body.match(/^\s*SELECT (\d+) AS min_sources, (\d+) AS min_verified_reports;\s*$/);
+    expect(m, body).not.toBeNull();
+    expect(Number(m![1])).toBe(LEADERBOARD_BAR.minSeparateReporters);
+    expect(Number(m![2])).toBe(LEADERBOARD_BAR.minVerifiedReports);
+    // no other copy of the numbers anywhere in 013
+    expect(MIGRATION.match(/\d+ AS min_sources/g)).toHaveLength(1);
+    expect(MIGRATION).not.toMatch(/min_backed_reports|evidence_reports\s*>=/);
+    // the list and the candidates both read it
+    expect(sqlFunction("get_most_reported")).toContain("public.leaderboard_bar()");
+    expect(sqlFunction("get_leaderboard_candidates")).toContain("public.leaderboard_bar()");
+  });
+
+  it("filters emails in SQL with the same pattern and rules as the TypeScript validator", () => {
+    const body = sqlFunction("leaderboard_identifier_counts");
+    const m = body.match(/WHEN 'email' THEN c\.normalized_value ~ '([^']+)'\s+AND length\(c\.normalized_value\) <= (\d+)\s+AND c\.normalized_value = lower\(c\.normalized_value\)/);
+    expect(m, "email clause in leaderboard_identifier_counts").not.toBeNull();
+    expect(m![1]).toBe(EMAIL_PATTERN);
+    expect(Number(m![2])).toBe(MAX_EMAIL_LENGTH);
+    // and the other two formats match isValidCanonicalIdentifier
+    expect(body).toContain("WHEN 'phone' THEN c.normalized_value ~ '^60[0-9]{8,11}$'");
+    expect(body).toContain("WHEN 'bank_account' THEN c.normalized_value ~ '^[0-9]{6,20}$'");
+  });
+
+  it("ignores unsourced reports and keeps upheld disputes across every report status", () => {
+    const body = sqlFunction("leaderboard_identifier_counts");
+    expect(body).toContain("k.has_source");
+    expect(body).not.toContain("'unsourced'");
+    const start = body.indexOf("upheld AS (");
+    expect(start).toBeGreaterThan(-1);
+    const upheld = body.slice(start, body.indexOf(")", body.indexOf("WHERE", start)) + 1);
+    expect(upheld).toContain("JOIN public.reports r ON r.id = dp.report_id");
+    expect(upheld).toContain("r.is_disputed");
+    expect(upheld).not.toMatch(/status/);
+  });
+
+  it("lets only service_role execute the three readers", () => {
+    for (const fn of ["get_most_reported", "get_scam_trends", "get_leaderboard_candidates"]) {
+      expect(MIGRATION).toMatch(new RegExp(`REVOKE ALL ON FUNCTION public\\.${fn}\\([^)]*\\) FROM PUBLIC, anon, authenticated;`));
+      expect(MIGRATION).toMatch(new RegExp(`GRANT EXECUTE ON FUNCTION public\\.${fn}\\([^)]*\\) TO service_role;`));
+      expect(MIGRATION).not.toMatch(new RegExp(`GRANT EXECUTE ON FUNCTION public\\.${fn}\\([^)]*\\) TO [^;]*\\b(anon|authenticated)\\b`));
+    }
   });
 
   it("matches the privacy block in get_scam_trends", () => {
@@ -69,7 +106,7 @@ describe("the bar", () => {
   });
 
   it("lists only the types a /check page renders", () => {
-    const body = sqlFunction("get_most_reported");
+    const body = sqlFunction("leaderboard_identifier_counts");
     expect(body).toContain("dp.type IN ('phone', 'email', 'bank_account')");
   });
 
@@ -85,11 +122,11 @@ describe("the bar", () => {
   });
 
   it.each([
-    [{ distinctSources: 2, evidenceReports: 2, moderatorVerifiedReports: 0 }, false],
-    [{ distinctSources: 3, evidenceReports: 1, moderatorVerifiedReports: 0 }, true],
+    [{ distinctSources: 2, evidenceReports: 2, moderatorVerifiedReports: 2 }, false],
+    [{ distinctSources: 3, evidenceReports: 1, moderatorVerifiedReports: 0 }, false], // evidence alone
     [{ distinctSources: 3, evidenceReports: 0, moderatorVerifiedReports: 0 }, false],
     [{ distinctSources: 3, evidenceReports: 0, moderatorVerifiedReports: 1 }, true],
-    [{ distinctSources: 10, evidenceReports: 0, moderatorVerifiedReports: 0 }, false],
+    [{ distinctSources: 10, evidenceReports: 5, moderatorVerifiedReports: 0 }, false],
   ])("meetsBar(%o) -> %s", (counts, expected) => {
     expect(meetsBar(counts)).toBe(expected);
   });
@@ -147,7 +184,7 @@ const row = (over: Partial<MostReportedRow> = {}): MostReportedRow => ({
   distinct_sources: 4,
   total_reports: 6,
   evidence_reports: 2,
-  moderator_verified_reports: 0,
+  moderator_verified_reports: 1,
   first_reported: "2026-11-01T00:00:00Z",
   last_reported: "2026-12-01T10:00:00Z",
   top_scam_type: "job_scam",
@@ -204,6 +241,9 @@ describe("parseLeaderboardRows", () => {
       row({ normalized_value: "<script>" }),
       row({ distinct_sources: 2 }),
       row({ evidence_reports: 0, moderator_verified_reports: 0 }),
+      row({ evidence_reports: 3, moderator_verified_reports: 0 }),
+      row({ type: "email", normalized_value: "</script><script>alert(1)</script>@x.co" }),
+      row({ type: "email", normalized_value: "Seller@x.test" }),
       null,
       "junk",
       row({ normalized_value: "60111111111" }),
@@ -293,32 +333,29 @@ describe("trendChange", () => {
 
 describe("privacy floor", () => {
   it.each([
-    [0, 0],
-    [1, null],
-    [2, null],
-    [3, 3],
-    [17, 17],
-    [null, null],
-    ["4", 4],
-    [-1, null],
-    ["x", null],
-  ])("floorCount(%s) -> %s", (v, expected) => {
-    expect(floorCount(v)).toBe(expected);
+    [3, 0, true],
+    [3, 3, true],
+    [17, 4, true],
+    [2, 0, false], // too few now
+    [0, 3, false], // nothing now
+    [3, 1, false], // the 1 before would be total minus the other buckets
+    [5, 2, false],
+  ])("mayNameBucket(%s, %s) -> %s", (cur, prev, expected) => {
+    expect(mayNameBucket(cur, prev)).toBe(expected);
   });
 });
 
 const trendRows = (over: Array<Record<string, unknown>> = []) => [
   { metric: "window_days", bucket: null, current_value: 30, previous_value: 30 },
-  { metric: "reports", bucket: null, current_value: 11, previous_value: 9 },
-  { metric: "sources", bucket: null, current_value: "8", previous_value: "9" },
-  { metric: "amount_reports", bucket: null, current_value: 5, previous_value: 2 },
-  { metric: "amount_total", bucket: null, current_value: "1500.00", previous_value: null },
-  { metric: "amount_median", bucket: null, current_value: "300.00", previous_value: null },
-  { metric: "scam_type", bucket: "job_scam", current_value: 5, previous_value: null },
+  { metric: "reports", bucket: null, current_value: 14, previous_value: 12 },
+  { metric: "amount_reports", bucket: null, current_value: 5, previous_value: 4 },
+  { metric: "amount_total", bucket: null, current_value: "1500.00", previous_value: "220.00" },
+  { metric: "amount_median", bucket: null, current_value: "300.00", previous_value: "50.00" },
+  { metric: "scam_type", bucket: "job_scam", current_value: 5, previous_value: 3 },
   { metric: "scam_type", bucket: "macau_scam", current_value: 3, previous_value: 4 },
-  { metric: "scam_type", bucket: "other", current_value: 3, previous_value: 4 },
-  { metric: "platform", bucket: "Telegram", current_value: 5, previous_value: null },
+  { metric: "scam_type", bucket: "other", current_value: 6, previous_value: 5 },
   { metric: "platform", bucket: "Other", current_value: 5, previous_value: 7 },
+  { metric: "platform", bucket: "Telegram", current_value: 5, previous_value: 3 },
   ...over,
 ];
 
@@ -326,20 +363,24 @@ describe("parseScamTrends", () => {
   it("maps the SQL rows (the same fixture as supabase/tests/leaderboard.sql)", () => {
     const t = parseScamTrends(trendRows())!;
     expect(t.windowDays).toBe(30);
-    expect(t.reports).toEqual({ current: 11, previous: 9, change: { kind: "up", pct: 22 } });
-    expect(t.sources.current).toBe(8);
+    expect(t.reports).toEqual({ current: 14, previous: 12, change: { kind: "up", pct: 17 } });
+    expect("sources" in t).toBe(false);
     expect(t.amountTotal.current).toBe(1500);
-    expect(t.amountTotal.previous).toBeNull();
+    expect(t.amountTotal.previous).toBe(220);
     expect(t.amountMedian.current).toBe(300);
     expect(t.scamTypes.map((b) => [b.label, b.current, b.previous, b.change.kind])).toEqual([
-      ["Job scam", 5, null, "unknown"],
+      ["Job scam", 5, 3, "up"],
       ["Phone scam", 3, 4, "down"],
-      ["Other", 3, 4, "down"],
+      ["Other", 6, 5, "up"],
     ]);
     expect(t.platforms.map((b) => b.key)).toEqual(["Telegram", "Other"]);
+    // every number shown is exact and the buckets add up to the total
+    const sum = (k: "current" | "previous") => t.scamTypes.reduce((n, b) => n + b[k], 0);
+    expect([sum("current"), sum("previous")]).toEqual([14, 12]);
   });
 
-  it("applies the floor again: counts of 1-2 hidden, unknown buckets dropped, amounts from <3 reports hidden", () => {
+  it("applies the floor again: buckets it does not allow and unknown buckets fold into Other, amounts from <3 reports hidden", () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
     const t = parseScamTrends([
       ...trendRows().filter((r) => r.metric !== "amount_reports"),
       { metric: "amount_reports", bucket: null, current_value: 2, previous_value: 0 },
@@ -350,15 +391,37 @@ describe("parseScamTrends", () => {
     expect(t.scamTypes.find((b) => b.key === "loan_scam")).toBeUndefined();
     expect(t.scamTypes.some((b) => b.key === "Call 0123 now")).toBe(false);
     expect(t.platforms.some((b) => b.key.includes("John"))).toBe(false);
+    // folded, not dropped: Other = 6 + 2 + 50 now, 5 + 1 + 0 before
+    expect(t.scamTypes.find((b) => b.key === "other")).toMatchObject({ current: 58, previous: 6 });
+    expect(t.platforms.find((b) => b.key === "Other")).toMatchObject({ current: 14, previous: 7 });
     expect(t.amountTotal.current).toBeNull();
     expect(t.amountMedian.current).toBeNull();
+    expect(err).toHaveBeenCalledTimes(1);
+    err.mockRestore();
+  });
+
+  it("folds the reviewer's 3-now / 1-before bucket so 9 - 4 - 4 cannot reveal it", () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const t = parseScamTrends([
+      { metric: "window_days", bucket: null, current_value: 30, previous_value: 30 },
+      { metric: "reports", bucket: null, current_value: 12, previous_value: 9 },
+      { metric: "amount_reports", bucket: null, current_value: 0, previous_value: 0 },
+      { metric: "scam_type", bucket: "job_scam", current_value: 4, previous_value: 4 },
+      { metric: "scam_type", bucket: "love_scam", current_value: 5, previous_value: 4 },
+      { metric: "scam_type", bucket: "loan_scam", current_value: 3, previous_value: 1 },
+    ])!;
+    expect(t.scamTypes.map((b) => [b.key, b.current, b.previous])).toEqual([
+      ["love_scam", 5, 4],
+      ["job_scam", 4, 4],
+      ["other", 3, 1],
+    ]);
+    err.mockRestore();
   });
 
   it("handles an empty site: zeros, no buckets", () => {
     const t = parseScamTrends([
       { metric: "window_days", bucket: null, current_value: 7, previous_value: 7 },
       { metric: "reports", bucket: null, current_value: 0, previous_value: 0 },
-      { metric: "sources", bucket: null, current_value: 0, previous_value: 0 },
       { metric: "amount_reports", bucket: null, current_value: 0, previous_value: 0 },
       { metric: "amount_total", bucket: null, current_value: null, previous_value: null },
       { metric: "amount_median", bucket: null, current_value: null, previous_value: null },

@@ -5,8 +5,8 @@
  * page's URL scheme, display formatting and JSON-LD. The reads live in
  * lib/leaderboard-data.ts.
  *
- * THE BAR is decided in SQL (public.get_most_reported in
- * supabase/migrations/013_leaderboard.sql, the `bar` block) and mirrored
+ * THE BAR is decided in SQL (public.leaderboard_bar in
+ * supabase/migrations/013_leaderboard.sql) and mirrored
  * here. lib/__tests__/leaderboard.test.ts reads the migration and fails if
  * the two disagree; supabase/tests/leaderboard.sql tests the SQL side at
  * its boundaries. Change one, change both.
@@ -35,11 +35,15 @@ import {
 export const LEADERBOARD_BAR = {
   /** Separate reporters (distinct sources) among the counted reports. */
   minSeparateReporters: 3,
-  /** Counted reports with evidence attached or verified by a moderator. */
-  minBackedReports: 1,
+  /** Counted reports a moderator has verified. Evidence alone does not count. */
+  minVerifiedReports: 1,
 } as const;
 
-/** Trend buckets below this many reports are folded or hidden. */
+/**
+ * A scam type or platform is named in the trends only with at least this
+ * many reports now, and none or at least this many before; the rest are
+ * folded into "Other".
+ */
 export const TRENDS_PRIVACY_FLOOR = 3;
 /** Platforms named in the trends; the rest are "Other". */
 export const TRENDS_TOP_PLATFORMS = 6;
@@ -48,8 +52,14 @@ export const TRENDS_TOP_PLATFORMS = 6;
 export const LEADERBOARD_LIMIT = 50;
 export const TEASER_LIMIT = 5;
 
-/** How long the page and its data stay cached, in seconds. */
+/**
+ * How long the list and trend data stay cached, in seconds. The admin
+ * routes clear it (LEADERBOARD_CACHE_TAG) whenever a moderator changes a
+ * report or a dispute, so new reports show up within the hour and moderator
+ * decisions on the next page rebuild.
+ */
 export const LEADERBOARD_REVALIDATE_SECONDS = 3600;
+export const LEADERBOARD_CACHE_TAG = "most-reported";
 
 // ---------------------------------------------------------------------------
 // Windows, types and the URL scheme
@@ -205,7 +215,7 @@ export function meetsBar(e: {
 }): boolean {
   return (
     e.distinctSources >= LEADERBOARD_BAR.minSeparateReporters &&
-    Math.max(e.evidenceReports, e.moderatorVerifiedReports) >= LEADERBOARD_BAR.minBackedReports
+    e.moderatorVerifiedReports >= LEADERBOARD_BAR.minVerifiedReports
   );
 }
 
@@ -283,7 +293,7 @@ export { scamTypeShortLabel };
 
 export const LEADERBOARD_TITLE = "Senarai Scammer Dilaporkan: Most Reported | ScamGuards";
 export const LEADERBOARD_DESCRIPTION =
-  "Numbers, bank accounts and emails reported by 3+ separate reporters on ScamGuards. Senarai scammer dilaporkan di Malaysia. Community reports, not legal proof.";
+  "Numbers, accounts and emails reported by 3+ separate reporters and checked by a moderator. Senarai scammer dilaporkan di Malaysia. Not legal proof.";
 
 /** Title and description for one view. The unfiltered page uses the constants. */
 export function leaderboardMeta(filters: LeaderboardFilters): { title: string; description: string } {
@@ -294,7 +304,7 @@ export function leaderboardMeta(filters: LeaderboardFilters): { title: string; d
   const when = WINDOW_LABELS[filters.window].en;
   return {
     title: `Most Reported ${what}, ${when} | ScamGuards`,
-    description: `${what} reported by at least 3 separate reporters on ScamGuards (${when.toLowerCase()}). Community reports, not legal proof.`,
+    description: `${what} reported by at least 3 separate reporters and checked by a moderator (${when.toLowerCase()}). Not legal proof.`,
   };
 }
 
@@ -342,8 +352,8 @@ export type TrendChange =
   | { kind: "unknown" };
 
 /**
- * Change against the previous window. "unknown" when either side was held
- * back by the privacy floor; "new" when there was nothing before.
+ * Change against the previous window. "unknown" when a side is not shown
+ * (an amount from fewer than 3 reports); "new" when there was nothing before.
  */
 export function trendChange(current: number | null, previous: number | null): TrendChange {
   if (current === null || previous === null) return { kind: "unknown" };
@@ -353,26 +363,29 @@ export function trendChange(current: number | null, previous: number | null): Tr
   return pct > 0 ? { kind: "up", pct } : { kind: "down", pct: -pct };
 }
 
-/** A bucket count as it may be shown: 1 or 2 become null ("fewer than 3"). */
-export function floorCount(v: unknown): number | null {
-  if (v === null || v === undefined) return null;
-  const n = Number(v);
-  if (!Number.isFinite(n) || n < 0) return null;
-  return n > 0 && n < TRENDS_PRIVACY_FLOOR ? null : Math.floor(n);
+/**
+ * Whether a scam type or platform may be named: at least the floor now, and
+ * none or at least the floor before (the same rule as get_scam_trends). A
+ * named bucket then never hides a 1 or 2 that the total minus the other
+ * buckets would give away.
+ */
+export function mayNameBucket(current: number, previous: number): boolean {
+  return (
+    current >= TRENDS_PRIVACY_FLOOR && (previous === 0 || previous >= TRENDS_PRIVACY_FLOOR)
+  );
 }
 
 export interface TrendBucket {
   key: string;
   label: string;
-  current: number | null;
-  previous: number | null;
+  current: number;
+  previous: number;
   change: TrendChange;
 }
 
 export interface ScamTrends {
   windowDays: number;
   reports: { current: number; previous: number; change: TrendChange };
-  sources: { current: number; previous: number; change: TrendChange };
   amountReports: { current: number; previous: number };
   amountTotal: { current: number | null; previous: number | null; change: TrendChange };
   amountMedian: { current: number | null; previous: number | null };
@@ -399,14 +412,15 @@ function num(v: unknown): number | null {
 function bucketOrder(a: TrendBucket, b: TrendBucket, otherKey: string): number {
   if (a.key === otherKey && b.key !== otherKey) return 1;
   if (b.key === otherKey && a.key !== otherKey) return -1;
-  return (b.current ?? 0) - (a.current ?? 0) || a.label.localeCompare(b.label);
+  return b.current - a.current || a.label.localeCompare(b.label);
 }
 
 /**
- * Map get_scam_trends rows. The floor is applied again here, so a count of
- * 1 or 2, an unknown bucket name, or an amount from fewer than 3 reports
- * never reaches the page even if the SQL changed. Null when the rows are
- * not usable at all.
+ * Map get_scam_trends rows. The SQL already applies the floor; it is applied
+ * again here, so a named bucket the rule does not allow, an unknown bucket
+ * name, or an amount from fewer than 3 reports never reaches the page even
+ * if the SQL changed: such a bucket is folded into "Other" (so the buckets
+ * still add up) and logged. Null when the rows are not usable at all.
  */
 export function parseScamTrends(data: unknown): ScamTrends | null {
   if (!Array.isArray(data)) return null;
@@ -424,7 +438,6 @@ export function parseScamTrends(data: unknown): ScamTrends | null {
     return { current, previous };
   };
   const reportsT = total("reports");
-  const sourcesT = total("sources");
   const amountReports = total("amount_reports");
 
   const amount = (metric: string) => {
@@ -437,42 +450,57 @@ export function parseScamTrends(data: unknown): ScamTrends | null {
   const amountTotal = amount("amount_total");
   const amountMedian = amount("amount_median");
 
+  const folded: string[] = [];
   const buckets = (
     metric: string,
     known: Set<string>,
     label: (k: string) => string,
     otherKey: string
-  ): TrendBucket[] =>
-    rows
-      .filter((r) => r && r.metric === metric && typeof r.bucket === "string" && known.has(r.bucket))
-      .map((r) => {
-        const current = floorCount(r.current_value);
-        const previous = floorCount(r.previous_value);
-        return {
-          key: r.bucket as string,
-          label: label(r.bucket as string),
-          current,
-          previous,
-          change: trendChange(current, previous),
-        };
-      })
-      .filter((b) => (b.current ?? 0) > 0 || (b.previous ?? 0) > 0)
-      .sort((a, b) => bucketOrder(a, b, otherKey));
+  ): TrendBucket[] => {
+    const other = { current: 0, previous: 0 };
+    const named: TrendBucket[] = [];
+    for (const r of rows) {
+      if (!r || r.metric !== metric || typeof r.bucket !== "string") continue;
+      const current = Math.max(0, num(r.current_value) ?? 0);
+      const previous = Math.max(0, num(r.previous_value) ?? 0);
+      if (r.bucket === otherKey || !known.has(r.bucket) || !mayNameBucket(current, previous)) {
+        if (r.bucket !== otherKey) folded.push(`${metric}:${r.bucket}`);
+        other.current += current;
+        other.previous += previous;
+        continue;
+      }
+      named.push({ key: r.bucket, label: label(r.bucket), current, previous, change: trendChange(current, previous) });
+    }
+    if (other.current > 0 || other.previous > 0) {
+      named.push({
+        key: otherKey,
+        label: "Other",
+        ...other,
+        change: trendChange(other.current, other.previous),
+      });
+    }
+    return named.sort((a, b) => bucketOrder(a, b, otherKey));
+  };
+
+  const scamTypes = buckets(
+    "scam_type",
+    KNOWN_SCAM_TYPES,
+    (k) => scamTypeShortLabel(k, "en"),
+    "other"
+  );
+  const platforms = buckets("platform", KNOWN_PLATFORMS, (k) => k, "Other");
+  if (folded.length > 0) {
+    console.error("get_scam_trends: folded buckets the floor does not allow to be named:", folded);
+  }
 
   return {
     windowDays,
     reports: { ...reportsT, change: trendChange(reportsT.current, reportsT.previous) },
-    sources: { ...sourcesT, change: trendChange(sourcesT.current, sourcesT.previous) },
     amountReports,
     amountTotal: { ...amountTotal, change: trendChange(amountTotal.current, amountTotal.previous) },
     amountMedian,
-    scamTypes: buckets(
-      "scam_type",
-      KNOWN_SCAM_TYPES,
-      (k) => (k === "other" ? "Other" : scamTypeShortLabel(k, "en")),
-      "other"
-    ),
-    platforms: buckets("platform", KNOWN_PLATFORMS, (k) => k, "Other"),
+    scamTypes,
+    platforms,
   };
 }
 

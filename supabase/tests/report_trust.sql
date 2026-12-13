@@ -1010,8 +1010,8 @@ SELECT pg_temp.check('anon-executable SECURITY DEFINER functions = the reviewed 
       AND has_function_privilege('anon', p.oid, 'EXECUTE'))
   = ARRAY['auto_flag_suspicious_report', 'check_duplicate_data_point',
           'check_rate_limit', 'get_identifier_trust',
-          -- 013: read-only, counts and public fields only (leaderboard.sql)
-          'get_most_reported', 'get_scam_trends',
+          -- (013's get_most_reported / get_scam_trends / get_leaderboard_candidates
+          -- are service_role only and must never appear here)
           'get_scammer_stats',
           'increment_sponsor_click', 'search_similar',
           'update_report_disputed_status', 'update_reporter_reputation',

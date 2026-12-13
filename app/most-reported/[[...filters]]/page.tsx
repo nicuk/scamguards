@@ -23,9 +23,15 @@ import {
   type LeaderboardFilters,
 } from "@/lib/leaderboard";
 import { getMostReported, getScamTrends } from "@/lib/leaderboard-data";
+import { jsonLdScript } from "@/lib/json-ld";
 
-// Rebuilt at most once an hour; every view is a static page.
-export const revalidate = 3600;
+// Every view is a static page. The page itself is rebuilt at most every 5
+// minutes: the sponsor board on it caches for 300 s (lib/sponsors.ts), and
+// Next uses the shortest cache on a page, so this says 300 to match what the
+// build actually does. The list and trend data underneath are cached for an
+// hour (LEADERBOARD_REVALIDATE_SECONDS) and cleared whenever a moderator
+// changes a report or a dispute (refreshLeaderboard in the admin routes).
+export const revalidate = 300;
 export const dynamicParams = false;
 
 interface Params {
@@ -111,7 +117,7 @@ export default async function MostReportedPage({ params }: { params: Promise<Par
 
   return (
     <div className="container mx-auto max-w-3xl px-4 py-12">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />
 
       <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted-foreground">
         <Link href="/" className={`hover:text-primary ${FOCUS_RING}`}>
@@ -130,16 +136,16 @@ export default async function MostReportedPage({ params }: { params: Promise<Par
         <p className="mt-3 text-lg text-muted-foreground">
           Phone numbers, bank accounts and emails reported most often on ScamGuards. An entry
           appears only when it was reported by at least {LEADERBOARD_BAR.minSeparateReporters}{" "}
-          separate reporters, at least one of those reports has evidence attached or was checked
-          by a moderator, and no moderator has upheld a dispute about it. Being listed means it was
-          reported as a scam by the community, not that its owner has been proven to be a scammer.
+          separate reporters <strong className="font-semibold text-foreground">and</strong> a
+          moderator has checked at least one of those reports, and no moderator has upheld a
+          dispute about it. Being listed means it was reported as a scam by the community, not that
+          its owner has been proven to be a scammer.
         </p>
         <p lang="ms" className="mt-3 text-sm text-muted-foreground">
           <strong>Ringkasan:</strong> senarai nombor telefon, akaun bank dan emel yang paling banyak
           dilaporkan di ScamGuards. Setiap entri dilaporkan oleh sekurang-kurangnya{" "}
-          {LEADERBOARD_BAR.minSeparateReporters} pelapor berasingan, dengan sekurang-kurangnya satu
-          laporan yang ada bukti atau disemak oleh moderator. Ini laporan komuniti, bukan bukti
-          undang-undang.
+          {LEADERBOARD_BAR.minSeparateReporters} pelapor berasingan, dan sekurang-kurangnya satu
+          laporan telah disemak oleh moderator. Ini laporan komuniti, bukan bukti undang-undang.
         </p>
       </header>
 
@@ -191,9 +197,10 @@ export default async function MostReportedPage({ params }: { params: Promise<Par
               {filters.window === "all-time" ? "" : ` in the ${windowText}`} yet.
             </p>
             <p className="mt-1 text-muted-foreground">
-              An entry needs reports from at least {LEADERBOARD_BAR.minSeparateReporters} separate
-              reporters, with evidence or a moderator check on at least one of them. We do not lower
-              the bar to fill this list. If you were targeted, your report helps others spot it.
+              An entry appears once at least {LEADERBOARD_BAR.minSeparateReporters} separate
+              reporters have reported it and a moderator has checked at least one of those reports.
+              Reports wait for that check, so this list starts empty and grows slowly. We do not
+              lower the bar to fill it. If you were targeted, your report helps others spot it.
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
               <Link
@@ -236,10 +243,14 @@ export default async function MostReportedPage({ params }: { params: Promise<Par
             most recent report. Several reports from the same source count as one reporter.
           </li>
           <li>
-            Evidence is a file the reporter attached. A moderator may check it; until then it is
-            the reporter&rsquo;s own upload.
+            A moderator reads the reports before an entry is listed and verifies the ones that hold
+            up. &ldquo;With evidence&rdquo; counts reports with a file the reporter attached.
           </li>
-          <li>Only published reports count. The list is refreshed about once an hour.</li>
+          <li>
+            Only published reports count. New reports reach this list within about an hour; a
+            moderator&rsquo;s decision takes effect when the page next rebuilds, usually within
+            minutes.
+          </li>
           <li>
             If you own a number, account or email on this list and the reports are wrong, submit a
             dispute. A moderator reviews it, and an upheld dispute takes the entry off this list.
