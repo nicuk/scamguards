@@ -6,15 +6,18 @@
  * hint of what happened. Descriptions are written by victims and carry their
  * own names, phone numbers, bank accounts and emails. Before anything is
  * shown:
- * - markup, links and bare domain names are removed;
+ * - markup, links and bare domain names are removed, including spaced ones
+ *   ("scam-shop . com", "t . me / x");
  * - emails, including "john at gmail dot com", "john[at]gmail[dot]com" and
  *   "john @ gmail.com", are masked like the strip's email;
- * - @handles are masked like the strip's usernames;
+ * - @handles, and handles after "telegram:", "tele:", "tg:", "ig:",
+ *   "wechat:", "line:" and similar, are masked like the strip's usernames;
  * - digits in any script are read as digits, and every run of six or more
  *   (with up to three non-alphanumeric characters between digits: spaces,
  *   - . , : * · / brackets...) is masked like a phone or an account; when the
- *   text holds eight or more such digits in all, every run of four or more is
- *   masked too, so a number cannot be smuggled through in chunks;
+ *   text holds eight or more such digits in all, every run of three or more
+ *   is masked too, so a number cannot be smuggled through in chunks
+ *   ("012 -- 345 -- 6789");
  * - an amount written after a currency (RM, MYR, USD, SGD, $) is kept when it
  *   has at most seven whole digits;
  * - likely personal names are masked (maskLikelyNames).
@@ -38,7 +41,7 @@ const MIN_MASKED_DIGITS = 6;
 /** With this many digits in the text, shorter runs are masked too... */
 const CHUNKED_TOTAL_DIGITS = 8;
 /** ...down to runs of this many digits. */
-const MIN_CHUNK_DIGITS = 4;
+const MIN_CHUNK_DIGITS = 3;
 /** Most whole digits an amount after a currency may have and stay readable. */
 const MAX_AMOUNT_DIGITS = 7;
 /** No snippet when more than this share of its words are masked. */
@@ -127,6 +130,11 @@ const DOT = String.raw`(?:\.(?=[\p{L}\p{N}])|\s*(?:\[\s*dot\s*\]|\(\s*dot\s*\)|\
 const LABEL = String.raw`[\p{L}\p{N}-]+`;
 const OBFUSCATED_EMAIL = re(String.raw`([\p{L}\p{N}._%+-]+)${AT}(${LABEL}(?:${DOT}${LABEL})+)`, "giu");
 const HANDLE = re(String.raw`(^|[^\p{L}\p{N}_.])@([\p{L}\p{N}_.]{2,64})`, "gu");
+// "telegram: ahmad88", "ig:ahmad.88", "wechat : ahmad_88" (no @).
+const LABELLED_HANDLE = re(
+  String.raw`\b(telegram|tele|tg|ig|insta|instagram|wechat|line|fb|facebook|tiktok|twitter|x)(\s*:\s*)@?([\p{L}\p{N}_.]{2,64})`,
+  "giu"
+);
 // Links: with a scheme, starting www., a domain followed by a path
 // (bit.ly/abc, wa.me/60123...), or a bare domain (scam-shop.com.my).
 // Emails are masked before this runs.
@@ -135,9 +143,15 @@ const TLDS =
 const URLS = [
   /\b[a-z][a-z0-9+.-]*:\/\/\S+/gi,
   /\bwww\.\S+/gi,
-  /\b(?:[a-z0-9-]+\.)+[a-z]{2,}\/\S*/gi,
+  /\b(?:[a-z0-9-]+\.)+[a-z]{2,}\s*\/\s*\S*/gi,
   new RegExp(String.raw`\b(?:[a-z0-9-]+\.)+(?:${TLDS})\b`, "gi"),
 ];
+// A domain written with spaces before its dots: "scam-shop . com",
+// "t . me / x". Only a space BEFORE a dot counts, so prose ("I paid. My
+// money") is never read as a domain. Kept only if the last label is a TLD.
+const SPACED_DOMAIN = new RegExp(String.raw`\b[a-z0-9-]+(?:\s+\.\s*[a-z0-9-]+)+(?:\s*\/\s*\S*)?`, "gi");
+const TLD_ONLY = new RegExp(`^(?:${TLDS})$`, "i");
+
 // Digits with up to three non-alphanumeric characters between them (never a
 // placeholder character).
 const DIGIT_RUN = re(String.raw`\+?\d(?:[^\p{L}\p{N}\uE000-\uF8FF]{0,3}\d)*`, "gu");
@@ -145,7 +159,7 @@ const DIGIT_RUN = re(String.raw`\+?\d(?:[^\p{L}\p{N}\uE000-\uF8FF]{0,3}\d)*`, "g
 const MARKDOWN_LINK = /\[([^\]]*)\]\([^)]*\)/g;
 const EMPTY_BRACKETS = /\(\s*\)|\[\s*\]|\(\s*$/g;
 // A Chinese name after 叫 / 名叫 / 姓 / 我是 ("called", "surname", "I am").
-const HAN_NAME = re(String.raw`(名叫|叫|姓|我是)\s*\p{Script=Han}{1,3}`, "gu");
+const HAN_NAME = re(String.raw`(名字是|名字叫|名字|名为|名叫|叫|姓|我是)\s*\p{Script=Han}{1,3}`, "gu");
 
 /** Every decimal digit, in any script, as its ASCII digit. */
 export function toAsciiDigits(text: string): string {
@@ -221,6 +235,7 @@ const NAME_INTROS = [
   ["saya", "bernama"],
   ["i", "am", "called"],
 ];
+const SHORT_TITLES = new Set(["en", "pn", "dr", "mr", "mrs", "ms"]);
 const HONORIFICS = new Set(["encik", "en", "puan", "pn", "cik", "tuan", "dato", "datuk", "datin", "dr", "mr", "mrs", "ms", "miss", "madam"]);
 
 const EDGE_PUNCTUATION = re(String.raw`^[^\p{L}\p{N}]+|[^\p{L}\p{N}/&']+$`, "gu");
@@ -266,7 +281,16 @@ export function maskLikelyNames(text: string): string {
       if (i > 0 && words[i - 1]) mask[i - 1] = true;
       if (i + 1 < tokens.length && words[i + 1]) mask[i + 1] = true;
     }
-    if (HONORIFICS.has(lower[i]) && i + 1 < tokens.length && words[i + 1] && HAS_LETTER.test(words[i + 1])) {
+    // After a title the next word is a name if it is capitalised ("Tuan
+    // Hassan"), or always after a short title ("en ali"); "tuan rumah"
+    // (landlord) is left alone.
+    if (
+      HONORIFICS.has(lower[i]) &&
+      i + 1 < tokens.length &&
+      words[i + 1] &&
+      HAS_LETTER.test(words[i + 1]) &&
+      (STARTS_UPPER.test(words[i + 1]) || SHORT_TITLES.has(lower[i]))
+    ) {
       mask[i + 1] = true;
     }
     for (const intro of NAME_INTROS) {
@@ -343,7 +367,14 @@ export function buildReportSnippet(
   });
   text = text.replace(HANDLE, (_m: string, lead: string, handle: string) => `${lead}${keep(maskIdentifier("telegram", `@${handle}`))}`);
   text = text.replace(MARKDOWN_LINK, " $1 ");
+  text = text.replace(LABELLED_HANDLE, (_m: string, label: string, sep: string, handle: string) =>
+    `${label}${sep}${keep(maskIdentifier("telegram", handle))}`
+  );
   for (const pattern of URLS) text = text.replace(pattern, " ");
+  text = text.replace(SPACED_DOMAIN, (m: string) => {
+    const labels = m.split("/")[0].split(".").map((l) => l.trim());
+    return labels.length >= 2 && TLD_ONLY.test(labels[labels.length - 1]) ? " " : m;
+  });
 
   // Digits. Amounts after a currency stay; every other run of six or more
   // is masked; with eight or more such digits in the text, runs of four or

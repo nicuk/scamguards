@@ -268,6 +268,52 @@ describe("maskLikelyNames (heuristic)", () => {
   });
 });
 
+describe("delta review cases", () => {
+  it.each([
+    ["名字是", "卖家说他名字是王小明，要我先付押金 then blocked me", /王小明/],
+    ["名字", "卖家的名字李大华，要我先转账 then blocked me", /李大华/],
+    ["名为", "一个名为陈美玲的人叫我投资 then blocked me", /陈美玲/],
+  ])("masks a Chinese name after %s", (_k, input, leak) => {
+    expect(maskLikelyNames(input)).not.toMatch(leak);
+  });
+
+  it.each([
+    ["telegram:", "contact telegram: ahmad_scammer88 for the job offer today", "telegram: ah***88"],
+    ["tele:", "contact tele:ahmad_scammer88 for the job offer today", "tele: ah***88"],
+    ["ig:", "seller ig: ahmad.shop.88 sent fake receipts to everyone", "ig: ah***88"],
+    ["wechat:", "agent wechat: ahmad_scammer88 for the job offer today", "wechat: ah***88"],
+    ["line:", "agent line: ahmad_scammer88 for the job offer today", "line: ah***88"],
+  ])("masks a handle after %s without @", (_k, input, expected) => {
+    const out = snip(input);
+    expect(out).toContain(expected);
+    expect(out).not.toMatch(/scammer|ahmad/);
+  });
+
+  it("masks a number split by long separators once the text holds 8+ digits", () => {
+    const out = snip("call 012 -- 345 -- 6789 after you pay the deposit");
+    expect(digitCount(out)).toBe(0);
+  });
+
+  it.each([
+    ["scam-shop . com", "visit scam-shop . com for refund and pay the admin fee", /scam-shop|\bcom\b/],
+    ["t . me / x", "join t . me / scamgroup88 for the investment tips today", /t \. me|scamgroup/],
+    ["t.me / x", "join t.me / scamgroup88 for the investment tips today", /t\.me|scamgroup/],
+  ])("removes the spaced link %s", (_k, input, leak) => {
+    expect(snip(input)).not.toMatch(leak);
+  });
+
+  it("does not read prose with a full stop as a domain", () => {
+    expect(snip("I paid. My money is gone and the seller blocked me on WhatsApp")).toBe(
+      "I paid. My money is gone and the seller blocked me on WhatsApp"
+    );
+  });
+
+  it("does not mask tuan rumah (landlord)", () => {
+    expect(maskLikelyNames("tuan rumah minta deposit dua bulan dulu")).toBe("tuan rumah minta deposit dua bulan dulu");
+    expect(maskLikelyNames("Tuan Hassan minta deposit")).toBe("Tuan H*** minta deposit");
+  });
+});
+
 describe("buildReportSnippet: no snippet when it would be mostly stars or names", () => {
   it("gives none when over a quarter of the words are masked", () => {
     expect(buildReportSnippet("My name is Siti Aminah, I live at Jalan Ampang. Scammer called 012-345 6789")).toBeNull();
