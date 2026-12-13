@@ -36,6 +36,8 @@ import { EvidenceUpload } from "@/components/submit/evidence-upload";
 import { SmartReportPaste } from "@/components/submit/smart-report-paste";
 import { SCAM_TYPES, PLATFORMS, COUNTRIES, ScamType, DataPointType, Country } from "@/lib/constants";
 import { MAX_DESCRIPTION_LENGTH } from "@/lib/submission";
+import { parseReportPrefill, type ReportPrefill } from "@/lib/report-prefill";
+import { normalizeDataPoint } from "@/lib/utils/normalize";
 
 type InputMode = "smart" | "manual";
 
@@ -82,9 +84,33 @@ export default function SubmitPage() {
   const [confirmed, setConfirmed] = useState(false);
   const [reporterHash, setReporterHash] = useState<string | null>(null);
 
+  // "This happened to me too" on a check page opens /submit?type=..&value=..
+  // with one exact canonical identifier. Read once on mount (not with
+  // useSearchParams, which would take /submit out of static rendering);
+  // anything invalid is ignored and the form starts empty as usual.
+  const [prefill, setPrefill] = useState<ReportPrefill | null>(null);
+  const [submittedAbout, setSubmittedAbout] = useState<ReportPrefill | null>(null);
+
   useEffect(() => {
     generateReporterHash().then(setReporterHash).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    const p = parseReportPrefill(window.location.search);
+    if (!p) return;
+    setPrefill(p);
+    setDataPoints([{ id: crypto.randomUUID(), type: p.dataType, value: p.canonical }]);
+    setMode("manual");
+  }, []);
+
+  /** The pre-filled identifier, if it is still among the details sent. */
+  const prefillStillIncluded = (points: DataPointEntry[]) =>
+    prefill !== null &&
+    points.some(
+      (dp) =>
+        dp.type === prefill.dataType &&
+        normalizeDataPoint(dp.type, dp.value.trim()) === prefill.canonical
+    );
 
   const scamTypeOptions = Object.entries(SCAM_TYPES).map(([value, label]) => ({
     value,
@@ -275,6 +301,7 @@ export default function SubmitPage() {
         }
       }
 
+      setSubmittedAbout(prefillStillIncluded(validPoints) ? prefill : null);
       setIsSubmitted(true);
     } catch (err) {
       setError(
@@ -344,6 +371,22 @@ export default function SubmitPage() {
             Thank you for helping protect the community. Your report{batchSubmitCount > 1 ? "s have" : " has"} been
             recorded and will help others identify potential scams.
           </p>
+          {submittedAbout && (
+            <div className="mb-8 p-4 rounded-lg border bg-muted/30 max-w-md mx-auto text-sm">
+              <p className="mb-3">
+                Your report about <strong className="inline-block [overflow-wrap:anywhere]">{submittedAbout.display}</strong>{" "}
+                {isPending ? "will be added once it has been checked." : "has been added."}
+              </p>
+              <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                <Button asChild variant="outline" size="sm">
+                  <a href={submittedAbout.checkPath}>See all reports about it</a>
+                </Button>
+                <Button asChild variant="outline" size="sm">
+                  <a href="/most-reported">See the most reported list</a>
+                </Button>
+              </div>
+            </div>
+          )}
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Button asChild>
               <a href="/search" className="inline-flex items-center gap-2">
@@ -369,6 +412,8 @@ export default function SubmitPage() {
                 ]);
                 setConfirmed(false);
                 setDuplicateInfo(null);
+                setPrefill(null);
+                setSubmittedAbout(null);
               }}
             >
               Submit Another Report
@@ -392,6 +437,25 @@ export default function SubmitPage() {
             Takes 2 minutes. Help warn others before they get scammed too.
           </p>
         </div>
+
+        {prefill && (
+          <div
+            role="status"
+            className="mb-6 rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm"
+          >
+            <p>
+              You are adding your report about{" "}
+              <strong className="inline-block [overflow-wrap:anywhere]">{prefill.display}</strong>. Fill in what happened to
+              you below.
+            </p>
+            <a
+              href={prefill.checkPath}
+              className="mt-1 inline-block text-primary underline-offset-4 hover:underline"
+            >
+              See the reports already made about it
+            </a>
+          </div>
+        )}
 
         {/* Warning */}
         <Alert className="mb-6">
