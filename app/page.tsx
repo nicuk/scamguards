@@ -11,6 +11,7 @@ import { SponsoredProjectsSection } from "@/components/home/sponsored-projects-s
 import { CtaSection } from "@/components/home/cta-section";
 import { PlatformStats } from "@/components/stats/platform-stats";
 import { PAGE_SEO, SITE_URL, generatePageGraphSchema, generateFAQSchema } from "@/lib/seo-config";
+import { jsonLdScript } from "@/lib/json-ld";
 
 // Sponsor bids and click counts refresh on this cadence.
 export const revalidate = 300;
@@ -89,7 +90,7 @@ function HomeJsonLd() {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(pageGraph) }}
+      dangerouslySetInnerHTML={{ __html: jsonLdScript(pageGraph) }}
     />
   );
 }

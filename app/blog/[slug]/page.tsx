@@ -11,6 +11,7 @@ import { StepFlow } from "@/components/blog/step-flow";
 import { ArticleFigures } from "@/components/blog/article-figures";
 import { INLINE_LINK_CLASS, linkSitePaths } from "@/lib/inline-links";
 import { SITE_URL, generatePageGraphSchema, generateArticleSchema, generateBreadcrumbSchema } from "@/lib/seo-config";
+import { jsonLdScript } from "@/lib/json-ld";
 
 /**
  * Inline formatting for authored article text: plain scamguards.app/submit
@@ -171,7 +172,7 @@ export default function BlogPostPage({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(pageGraph) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(pageGraph) }}
       />
 
       <article

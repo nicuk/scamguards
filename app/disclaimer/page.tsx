@@ -8,6 +8,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { PAGE_SEO, SITE_URL, generateBreadcrumbSchema } from "@/lib/seo-config";
+import { jsonLdScript } from "@/lib/json-ld";
 
 export const metadata: Metadata = {
   title: PAGE_SEO.disclaimer.title,
@@ -31,7 +32,7 @@ function BreadcrumbJsonLd() {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbSchema) }}
     />
   );
 }

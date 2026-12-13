@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { BLOG_POSTS } from "@/lib/blog-data";
 import { SponsoredProjectsSection } from "@/components/home/sponsored-projects-section";
 import { SITE_URL, generatePageGraphSchema, generateBreadcrumbSchema, generateItemListSchema } from "@/lib/seo-config";
+import { jsonLdScript } from "@/lib/json-ld";
 
 export const metadata: Metadata = {
   title: "Scam Prevention Guides for Malaysia | ScamGuards",
@@ -49,7 +50,7 @@ function BlogJsonLd() {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(pageGraph) }}
+      dangerouslySetInnerHTML={{ __html: jsonLdScript(pageGraph) }}
     />
   );
 }

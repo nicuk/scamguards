@@ -23,6 +23,7 @@ import {
 import { SCAM_TYPES, getScamBySlug, getAllScamSlugs } from "@/lib/scam-data";
 import { getBlogsForScam } from "@/lib/internal-links";
 import { SITE_URL, generatePageGraphSchema, generateFAQSchema, generateBreadcrumbSchema } from "@/lib/seo-config";
+import { jsonLdScript } from "@/lib/json-ld";
 
 export function generateStaticParams() {
   return getAllScamSlugs().map((slug) => ({ slug }));
@@ -91,7 +92,7 @@ export default function ScamTypePage({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(pageGraph) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(pageGraph) }}
       />
 
       <div className="container mx-auto px-4 py-12">

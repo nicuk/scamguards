@@ -25,6 +25,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { PAGE_SEO, SITE_URL, generatePageGraphSchema, generateFAQSchema, generateBreadcrumbSchema } from "@/lib/seo-config";
+import { jsonLdScript } from "@/lib/json-ld";
 
 export const metadata: Metadata = {
   title: PAGE_SEO.howItWorks.title,
@@ -101,7 +102,7 @@ function PageJsonLd() {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(pageGraph) }}
+      dangerouslySetInnerHTML={{ __html: jsonLdScript(pageGraph) }}
     />
   );
 }

@@ -4,6 +4,7 @@ import { ArrowRight, Shield } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { SCAM_TYPES } from "@/lib/scam-data";
 import { SITE_URL, generatePageGraphSchema, generateBreadcrumbSchema, generateItemListSchema } from "@/lib/seo-config";
+import { jsonLdScript } from "@/lib/json-ld";
 
 export const metadata: Metadata = {
   title: "Common Scams in Malaysia - Know the Types | ScamGuards",
@@ -48,7 +49,7 @@ function ScamsJsonLd() {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(pageGraph) }}
+      dangerouslySetInnerHTML={{ __html: jsonLdScript(pageGraph) }}
     />
   );
 }

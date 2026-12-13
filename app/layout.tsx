@@ -13,6 +13,7 @@ import {
 import { GoogleAnalytics } from "@/components/analytics";
 import { Analytics } from "@vercel/analytics/next";
 import { SiteActivityBeacon } from "@/components/site-activity";
+import { jsonLdScript } from "@/lib/json-ld";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -95,7 +96,7 @@ function JsonLd() {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(graphSchema) }}
+      dangerouslySetInnerHTML={{ __html: jsonLdScript(graphSchema) }}
     />
   );
 }

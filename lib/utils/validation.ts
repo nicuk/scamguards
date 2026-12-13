@@ -31,11 +31,34 @@ export function isValidMalaysianPhone(phone: string): boolean {
 }
 
 /**
- * Validate email format
+ * The one email shape ScamGuards stores and publishes: a plain address with
+ * one @, letters/digits and . ! # $ % & * + / = ? ^ _ ~ - before it, a
+ * dotted host name after it and a letters-only top-level domain. No
+ * whitespace, quotes, brackets, backslashes or < >, so a stored address can
+ * never carry markup. Upper case is allowed here; stored values are lower
+ * case (normalizeEmail).
+ *
+ * A string, not a RegExp, so the SQL side can be pinned against it: the
+ * same pattern is used in supabase/migrations/013_leaderboard.sql.
  */
+export const EMAIL_PATTERN =
+  "^[A-Za-z0-9.!#$%&*+/=?^_~-]{1,64}@([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z]{2,63}$";
+export const MAX_EMAIL_LENGTH = 254;
+const EMAIL_RE = new RegExp(EMAIL_PATTERN);
+
 export function isValidEmail(email: string): boolean {
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  return emailRegex.test(email);
+  return email.length <= MAX_EMAIL_LENGTH && EMAIL_RE.test(email);
+}
+
+/**
+ * Characters no identifier (phone, account, username, wallet, name...) may
+ * contain: control characters, the Unicode line/paragraph separators, and
+ * < or >. Identifiers are not prose, and these are what markup needs.
+ */
+const UNSAFE_IDENTIFIER_CHARS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029<>]/;
+
+export function hasUnsafeIdentifierChars(value: string): boolean {
+  return UNSAFE_IDENTIFIER_CHARS.test(value);
 }
 
 /**
