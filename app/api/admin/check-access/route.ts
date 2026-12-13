@@ -1,26 +1,18 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { getAdminEmail, notAuthorized } from "@/lib/admin-session";
 
-// Admin emails whitelist from environment variable
-// Format: comma-separated emails, e.g., "admin@example.com,boss@example.com"
-const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
+export const dynamic = "force-dynamic";
 
-export async function POST(request: NextRequest) {
+/**
+ * Is the SIGNED-IN user an admin? Read from the session cookie (confirmed
+ * email on ADMIN_EMAILS), never from the request body, so it neither trusts
+ * a posted email nor tells anyone whether some address is an admin. The
+ * login page calls it right after signing in; the session cookie is already
+ * set by then. Any request body is ignored.
+ */
+export async function POST() {
   try {
-    const { email } = await request.json();
-
-    if (!email) {
-      return NextResponse.json({ error: "Email required" }, { status: 400 });
-    }
-
-    const normalizedEmail = email.toLowerCase().trim();
-
-    // Check if email is in admin whitelist
-    if (!ADMIN_EMAILS.includes(normalizedEmail)) {
-      console.log(`Admin access denied for: ${normalizedEmail}`);
-      return NextResponse.json({ error: "Not authorized" }, { status: 403 });
-    }
-
-    console.log(`Admin access granted for: ${normalizedEmail}`);
+    if (!(await getAdminEmail())) return notAuthorized();
     return NextResponse.json({ authorized: true });
   } catch (error) {
     console.error("Check access error:", error);

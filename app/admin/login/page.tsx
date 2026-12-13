@@ -41,11 +41,10 @@ export default function AdminLoginPage() {
         return;
       }
 
-      // Verify user is in admin whitelist
+      // Ask the server whether this signed-in session is an admin (it reads
+      // the session cookie set by signInWithPassword, not a posted email)
       const verifyResponse = await fetch("/api/admin/check-access", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: data.user.email }),
       });
 
       if (!verifyResponse.ok) {
