@@ -67,12 +67,13 @@ export const LEADERBOARD_LIMIT = 50;
 export const HOME_TOP_LIMIT = 10;
 
 /**
- * How long the list and trend data stay cached, in seconds. The admin
- * routes clear it (LEADERBOARD_CACHE_TAG) whenever a moderator changes a
- * report or a dispute, so new reports show up within the hour and moderator
- * decisions on the next page rebuild.
+ * How long the list and trend data stay cached, in seconds: the same 300 as
+ * the /most-reported page's own revalidate, so with a bar of one report a
+ * new report shows up within about five minutes. The admin routes also
+ * clear it (LEADERBOARD_CACHE_TAG) whenever a moderator changes a report, a
+ * dispute or a removal, so moderator decisions show on the next rebuild.
  */
-export const LEADERBOARD_REVALIDATE_SECONDS = 3600;
+export const LEADERBOARD_REVALIDATE_SECONDS = 300;
 export const LEADERBOARD_CACHE_TAG = "most-reported";
 
 // ---------------------------------------------------------------------------

@@ -8,7 +8,7 @@ import {
   getHomeTopEntries,
   refreshLeaderboard,
 } from "@/lib/leaderboard-data";
-import { LEADERBOARD_CACHE_TAG } from "@/lib/leaderboard";
+import { LEADERBOARD_CACHE_TAG, LEADERBOARD_REVALIDATE_SECONDS } from "@/lib/leaderboard";
 
 // vi.mock is hoisted above the imports. No Next.js runtime and no database here: the cache is a pass-through and
 // the service-role client returns whatever the test sets.
@@ -74,9 +74,29 @@ describe("a failed read", () => {
     await getMostReported(VIEW);
     await getScamTrends(30);
     expect(retryMarker().calls).toBe(before + 2);
-    rpc.mockResolvedValue({ data: [], error: null });
-    await getMostReported(VIEW);
+    rpc.mockResolvedValue({ data: [{ type: "phone", normalized_value: "60123456789", value: null, distinct_sources: 1, total_reports: 1, evidence_reports: 0, first_reported: null, last_reported: null, top_scam_type: "job_scam", scam_types: ["job_scam"], heat_level: "LOW" }], error: null });
+    await expect(getMostReported(VIEW)).resolves.toMatchObject({ ok: true, value: [{ canonical: "60123456789" }] });
     expect(retryMarker().calls).toBe(before + 2);
+  });
+
+  it("does not trust an empty cached list: reads once more past the cache and keeps the page short-lived", async () => {
+    const before = retryMarker().calls;
+    const cachedBefore = cached.get("most-reported")!.calls;
+    // cached empty (say, at build time); the database has a row now
+    rpc.mockResolvedValueOnce({ data: [], error: null }).mockResolvedValueOnce({
+      data: [{ type: "phone", normalized_value: "60123456789", value: null, distinct_sources: 1, total_reports: 1, evidence_reports: 0, first_reported: null, last_reported: null, top_scam_type: "job_scam", scam_types: ["job_scam"], heat_level: "LOW" }],
+      error: null,
+    });
+    await expect(getMostReported(VIEW)).resolves.toMatchObject({ ok: true, value: [{ canonical: "60123456789" }] });
+    expect(rpc).toHaveBeenCalledTimes(2);
+    expect(cached.get("most-reported")!.calls).toBe(cachedBefore + 1);
+    expect(retryMarker().calls).toBe(before + 1);
+    expect(console.error).not.toHaveBeenCalled();
+    // still empty: an honest empty list, short-lived, nothing logged as an error
+    rpc.mockResolvedValue({ data: [], error: null });
+    await expect(getMostReported(VIEW)).resolves.toEqual({ ok: true, value: [] });
+    expect(retryMarker().calls).toBe(before + 2);
+    expect(console.error).not.toHaveBeenCalled();
   });
 
   it("still returns could-not-load when shortening the page lifetime fails", async () => {
@@ -92,9 +112,12 @@ describe("a failed read", () => {
     }
   });
 
-  it("caches the rows for an hour under the tag a moderator change clears", () => {
+  it("caches the rows for 300 s, the page's own revalidate, under the tag a moderator change clears", () => {
+    expect(LEADERBOARD_REVALIDATE_SECONDS).toBe(300);
+    const page = readFileSync(fileURLToPath(new URL("../../app/most-reported/[[...filters]]/page.tsx", import.meta.url)), "utf8");
+    expect(page).toMatch(new RegExp(`export const revalidate = ${LEADERBOARD_REVALIDATE_SECONDS};`));
     for (const key of ["most-reported", "scam-trends"]) {
-      expect(cached.get(key), key).toMatchObject({ revalidate: 3600, tags: [LEADERBOARD_CACHE_TAG] });
+      expect(cached.get(key), key).toMatchObject({ revalidate: LEADERBOARD_REVALIDATE_SECONDS, tags: [LEADERBOARD_CACHE_TAG] });
     }
     expect(retryMarker().tags).toBeUndefined();
   });

@@ -27,8 +27,9 @@ import { jsonLdScript } from "@/lib/json-ld";
 // Every view is a static page. The page itself is rebuilt at most every 5
 // minutes: the sponsor board on it caches for 300 s (lib/sponsors.ts), and
 // Next uses the shortest cache on a page, so this says 300 to match what the
-// build actually does. The list and trend data underneath are cached for an
-// hour (LEADERBOARD_REVALIDATE_SECONDS) and cleared whenever a moderator
+// build actually does. The list and trend data underneath are cached for the
+// same 300 s (LEADERBOARD_REVALIDATE_SECONDS; an empty list is re-read and
+// kept for 60 s, see lib/leaderboard-data.ts) and cleared whenever a moderator
 // changes a report, a dispute or a removal (refreshLeaderboard in the admin
 // routes).
 export const revalidate = 300;
@@ -259,7 +260,7 @@ export default async function MostReportedPage({ params }: { params: Promise<Par
             reports with a file the reporter attached; we do not vouch for the file.
           </li>
           <li>
-            Only published reports count. New reports reach this list within about an hour; a
+            Only published reports count. New reports reach this list within about five minutes; a
             moderator&rsquo;s decision takes effect when the page next rebuilds, usually within
             minutes.
           </li>

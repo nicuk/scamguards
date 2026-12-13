@@ -27,8 +27,8 @@ import {
 // The client is cookie-free, so the pages stay static.
 //
 // Failures (checked with next build && next start on Next 14.2):
-// - The rows live in Next's data cache (unstable_cache, one hour, tag
-//   "most-reported"). When an entry is stale Next returns the old rows and
+// - The rows live in Next's data cache (unstable_cache,
+//   LEADERBOARD_REVALIDATE_SECONDS = 300 s, tag "most-reported"). When an entry is stale Next returns the old rows and
 //   refreshes them in the background; a failed refresh is logged by Next and
 //   the old rows stay. So the 300 s page rebuilds never see a failure while
 //   cached rows exist, and a good page is never replaced by an error page.
@@ -39,6 +39,12 @@ import {
 //   off). The page renders its own "could not be loaded" state, logged, and
 //   failed() cuts that page's lifetime to RETRY_AFTER_FAILURE_SECONDS so the
 //   next request after that reads again.
+// - An EMPTY list is not trusted from the cache: it may have been cached on
+//   a database that had no rows yet (at build time, or before a migration),
+//   and with a bar of one report it should fill quickly. So an empty cached
+//   list is read once more past the cache, and the page is kept short-lived
+//   (RETRY_AFTER_FAILURE_SECONDS) while it stays empty. Cheap: at most one
+//   extra read per view per minute, and only while that view is empty.
 // - Nothing here throws. On Next 14.2 an error thrown while rendering a
 //   static (ISR) page is not shown through error.tsx: Next answers with its
 //   bare "500: Internal Server Error" page. Never rethrow here.
@@ -81,14 +87,18 @@ const shortenPageLifetime = unstable_cache(async () => true, ["most-reported-ret
   revalidate: RETRY_AFTER_FAILURE_SECONDS,
 });
 
-/** Log a failed read and keep the page that shows it short-lived. Never throws. */
-async function failed(what: string, error: unknown): Promise<{ ok: false }> {
-  console.error(`${what} read failed:`, error instanceof Error ? error.message : error);
+async function keepPageShortLived(after: string): Promise<void> {
   try {
     await shortenPageLifetime();
   } catch (markerError) {
-    console.error("could not shorten the page lifetime after a failed read:", markerError);
+    console.error(`could not shorten the page lifetime after ${after}:`, markerError);
   }
+}
+
+/** Log a failed read and keep the page that shows it short-lived. Never throws. */
+async function failed(what: string, error: unknown): Promise<{ ok: false }> {
+  console.error(`${what} read failed:`, error instanceof Error ? error.message : error);
+  await keepPageShortLived("a failed read");
   return { ok: false };
 }
 
@@ -97,11 +107,17 @@ export async function getMostReported(
   limit = LEADERBOARD_LIMIT
 ): Promise<Loaded<LeaderboardEntry[]>> {
   try {
-    const rows = await cachedMostReported(
+    const args = [
       WINDOW_DAYS[filters.window],
       filters.type ? checkTypeToLeaderboardDataType(filters.type) : null,
-      limit
-    );
+      limit,
+    ] as const;
+    let rows = await cachedMostReported(...args);
+    if (rows.length === 0) {
+      // possibly cached before the database had rows: see the header
+      await keepPageShortLived("an empty list");
+      rows = await readMostReported(...args);
+    }
     return { ok: true, value: parseLeaderboardRows(rows) };
   } catch (error) {
     return failed("most-reported", error);
@@ -139,7 +155,7 @@ export async function getHomeTopEntries(): Promise<LeaderboardEntry[] | null> {
  * Clear the cached list and trends after a moderator changes a report or a
  * dispute. The pages that read them rebuild on their next request. A
  * failure is logged, not thrown: the moderator's change has already been
- * saved, and the cache expires within the hour anyway.
+ * saved, and the cache expires within LEADERBOARD_REVALIDATE_SECONDS anyway.
  */
 export function refreshLeaderboard(reason: string): void {
   try {
