@@ -16,6 +16,8 @@ export async function GET() {
       .from("reports")
       .select("id, scam_type, created_at, status, is_disputed, description, data_points(type, value)")
       .eq("status", "active")
+      // A report with an upheld dispute is not advertised on the home page.
+      .eq("is_disputed", false)
       .order("created_at", { ascending: false })
       .limit(10);
 

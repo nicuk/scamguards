@@ -6,6 +6,7 @@ import { RECENT_REPORT_KEYS, toRecentReportItem, type RecentReportRow } from "@/
 const query = vi.hoisted(() => ({
   result: { data: null as unknown, error: null as unknown },
   selected: "",
+  filters: [] as [string, unknown][],
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => {
@@ -14,7 +15,10 @@ vi.mock("@/lib/supabase/server", () => ({
         query.selected = cols;
         return chain;
       },
-      eq: () => chain,
+      eq(col: string, value: unknown) {
+        query.filters.push([col, value]);
+        return chain;
+      },
       order: () => chain,
       limit: async () => query.result,
     };
@@ -25,7 +29,9 @@ vi.mock("@/lib/supabase/server", () => ({
 import { GET } from "@/app/api/recent-reports/route";
 
 const SECRET_DESCRIPTION =
-  "My name is Siti Aminah, I live at Jalan Ampang. Scammer called 012-345 6789 and I paid RM 800 into Maybank 5641 2345 6789 0. Email me at siti.aminah@gmail.com or see https://evil.example/x";
+  "Seller on Carousell asked me to pay a deposit for a phone into Maybank 5641 2345 6789 0 and then blocked me. He used 012-345 6789, email siti.aminah@gmail.com, see https://evil.example/x";
+const NAME_HEAVY =
+  "My name is Siti Aminah, I live at Jalan Ampang. Scammer called 012-345 6789 and I paid RM 800.";
 
 const row = (over: Partial<RecentReportRow> = {}): RecentReportRow => ({
   id: "r1",
@@ -45,7 +51,13 @@ describe("toRecentReportItem", () => {
     expect(item.maskedValue).toBe("012-XXX-789");
     expect(item.snippet).toBeTruthy();
     expect(item.snippet).not.toMatch(/6789|5641|siti\.aminah|evil\.example|https?:/);
-    expect(JSON.stringify(item)).not.toContain(SECRET_DESCRIPTION.slice(0, 40));
+    expect(Array.from(item.snippet!).length).toBeLessThanOrEqual(90);
+    expect(JSON.stringify(item)).not.toContain(SECRET_DESCRIPTION);
+    expect(JSON.stringify(item)).not.toContain("6789 0 and then blocked me");
+  });
+
+  it("gives no snippet when the text is mostly personal details", () => {
+    expect(toRecentReportItem(row({ description: NAME_HEAVY })).snippet).toBeNull();
   });
 
   it("gives no snippet for a disputed or non-active report", () => {
@@ -65,6 +77,18 @@ describe("GET /api/recent-reports", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     query.result = { data: null, error: null };
+    query.filters = [];
+  });
+
+  it("asks only for active, undisputed reports", async () => {
+    query.result = { data: [], error: null };
+    await GET();
+    expect(query.filters).toEqual(
+      expect.arrayContaining([
+        ["status", "active"],
+        ["is_disputed", false],
+      ])
+    );
   });
 
   it("never returns the raw description", async () => {

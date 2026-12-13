@@ -8,10 +8,19 @@ import {
   maskIdentifier,
 } from "@/lib/report-snippet";
 
-/** No run of 4+ digits (ignoring separators) may survive in a snippet. */
+/**
+ * Longest run of digits, in ANY script (\p{Nd}), with up to three
+ * non-alphanumeric characters between them. Counting every script is what
+ * makes the fullwidth and Arabic-Indic cases fail if normalisation goes.
+ */
 function longestDigitRun(text: string): number {
-  const runs = text.match(/\d(?:[\s\-.()/_]*\d)*/g) || [];
-  return Math.max(0, ...runs.map((r) => r.replace(/\D/g, "").length));
+  const runs = text.match(new RegExp(String.raw`\p{Nd}(?:[^\p{L}\p{N}]{0,3}\p{Nd})*`, "gu")) || [];
+  return Math.max(0, ...runs.map((r) => (r.match(new RegExp(String.raw`\p{Nd}`, "gu")) || []).length));
+}
+
+/** Digits in the whole text, any script. */
+function digitCount(text: string): number {
+  return (text.match(new RegExp(String.raw`\p{Nd}`, "gu")) || []).length;
 }
 
 const snip = (s: string) => buildReportSnippet(s, 400) ?? "";
@@ -47,9 +56,45 @@ describe("buildReportSnippet: phone numbers and accounts", () => {
     expect(longestDigitRun(out)).toBeLessThanOrEqual(3);
   });
 
-  it("keeps the strip's phone and account mask shape", () => {
-    expect(snip("He called me from 012-345 6789 about a parcel stuck at customs")).toContain("012-XXX-789");
-    expect(snip("Saya bank in ke akaun 5641 2345 6789 0 untuk deposit pelaburan")).toContain("564****890");
+  it("masks a phone as 012-XXX-789 and an account as 564****890", () => {
+    expect(snip("He called me from 012-345 6789 about a parcel stuck at customs")).toBe(
+      "He called me from 012-XXX-789 about a parcel stuck at customs"
+    );
+    expect(snip("Saya bank in ke akaun 5641 2345 6789 0 untuk deposit pelaburan")).toBe(
+      "Saya bank in ke akaun 564****890 untuk deposit pelaburan"
+    );
+  });
+
+  it.each([
+    ["six", "Dia minta kod 123456 dan terus tutup telefon tanpa cakap apa"],
+    ["seven", "Dia minta kod 1234567 dan terus tutup telefon tanpa cakap apa"],
+    ["eight", "Dia minta kod 12345678 dan terus tutup telefon tanpa cakap apa"],
+  ])("masks a %s-digit run", (_n, input) => {
+    expect(digitCount(snip(input))).toBeLessThanOrEqual(Math.floor(input.replace(/\D/g, "").length / 2));
+    expect(snip(input)).toMatch(/\*\*\*\*/);
+  });
+
+  // Reviewer's inputs (independent review of feat/better-reports).
+  it.each([
+    ["commas", "acct 1234,5678,9012 at maybank"],
+    ["comma phone", "pay first then call 012,345,6789 for delivery details"],
+    ["colons", "pay first then call 012:345:6789 for delivery details"],
+    ["asterisks", "pay first then call 012*345*6789 for delivery details"],
+    ["middle dots", "pay first then call 012·345·6789 for delivery details"],
+    ["Arabic-Indic digits", "call ٠١٢٣٤٥٦٧٨٩ before the parcel is returned to sender"],
+    ["Devanagari digits", "call ०१२३४५६७८९ before the parcel is returned to sender"],
+    ["RM with too many digits", "he asked me to transfer to RM123456789 straight away"],
+    ["dollar with too many digits", "send to account $ 123456789 straight away please"],
+  ])("masks %s", (_name, input) => {
+    const out = snip(input);
+    expect(out).not.toBe("");
+    expect(longestDigitRun(out)).toBeLessThanOrEqual(3);
+  });
+
+  it("masks a number sent in chunks", () => {
+    const out = snip("send the deposit to 01234 then 56789 and wait for the courier");
+    expect(digitCount(out)).toBe(0);
+    expect(out).toContain("****");
   });
 
   it("hides at least half of a short run", () => {
@@ -63,6 +108,11 @@ describe("buildReportSnippet: phone numbers and accounts", () => {
     expect(out).toContain("RM 12000.00");
     expect(out).toContain("RM5,000");
     expect(out).toContain("4521");
+  });
+
+  it("keeps an amount with up to seven whole digits", () => {
+    expect(snip("Lost RM 1,234,567.89 to an investment group on Telegram")).toContain("RM 1,234,567.89");
+    expect(snip("Lost RM1234567 to an investment group on Telegram")).toContain("RM1234567");
   });
 
   it("still masks a long number written after RM", () => {
@@ -80,6 +130,41 @@ describe("buildReportSnippet: emails, links and markup", () => {
     const out = snip(input);
     expect(out).toContain(expected);
     expect(out).not.toMatch(/ali\.baba|billing\+urgent|ALI@/);
+  });
+
+  it("masks emails written to dodge a pattern", () => {
+    for (const input of [
+      "write to john.doe at gmail dot com for the refund form",
+      "write to johndoe[at]gmail[dot]com for the refund form",
+      "write to johndoe @ gmail.com for the refund form",
+      "write to john.doe at gmail.com for the refund form",
+    ]) {
+      const out = snip(input);
+      expect(out, input).toMatch(/jo\*\*\*@gmail\.com/);
+      expect(out, input).not.toMatch(/john|doe/);
+    }
+    // "at" and a full stop with a space after it are not an address.
+    expect(snip("We met at Pavilion. Then he asked for the deposit by transfer")).toBe(
+      "We met at P***. Then he asked for the deposit by transfer"
+    );
+  });
+
+  it("masks a fullwidth email (needs NFKC)", () => {
+    const out = snip("email ａｌｉｂａｂａ＠ｇｍａｉｌ．ｃｏｍ for the refund form today");
+    expect(out).toContain("al***@gmail.com");
+    expect(out).not.toMatch(/alibaba|ａｌｉ/);
+  });
+
+  it("masks @handles like the strip does", () => {
+    expect(snip("contact @ahmad_scammer88 on telegram for the job offer")).toBe(
+      "contact @a***88 on telegram for the job offer"
+    );
+  });
+
+  it("removes bare domains", () => {
+    const out = snip("visit scam-shop.com.my for refund and pay the admin fee first");
+    expect(out).not.toMatch(/scam-shop|\.com/);
+    expect(out).toContain("visit for refund");
   });
 
   it("removes links of every shape", () => {
@@ -169,9 +254,27 @@ describe("maskLikelyNames (heuristic)", () => {
     expect(maskLikelyNames(text)).toBe(text);
   });
 
-  it("is applied to snippets, before the cut", () => {
-    const out = buildReportSnippet("My name is Siti Aminah, I live at Jalan Ampang. Scammer called 012-345 6789")!;
-    expect(out).not.toMatch(/Siti|Aminah|Jalan|Ampang/);
-    expect(out).toContain("S*** A***");
+  it("is applied to snippets", () => {
+    const out = buildReportSnippet("The seller Ahmad asked me to pay a deposit by bank transfer first")!;
+    expect(out).toBe("The seller A*** asked me to pay a deposit by bank transfer first");
+  });
+
+  it.each([
+    ["ALL-CAPS names", "ALI told me to pay, then AHMAD and SITI took the money and ran", /ALI|AHMAD|SITI/],
+    ["Tan Ah Kow", "the agent Tan Ah Kow said the parcel was held at customs for tax", /Tan|Kow/],
+    ["Chinese name after 叫", "他说他叫王小明，要我先付押金 then blocked me on WhatsApp", /王小明/],
+  ])("does not leak %s", (_name, input, leak) => {
+    expect(maskLikelyNames(input)).not.toMatch(leak);
+  });
+});
+
+describe("buildReportSnippet: no snippet when it would be mostly stars or names", () => {
+  it("gives none when over a quarter of the words are masked", () => {
+    expect(buildReportSnippet("My name is Siti Aminah, I live at Jalan Ampang. Scammer called 012-345 6789")).toBeNull();
+  });
+
+  it("gives none for Title Case or capitals", () => {
+    expect(buildReportSnippet("Beware Of This Seller On Carousell Selling Fake Pokemon Cards")).toBeNull();
+    expect(buildReportSnippet("PLEASE BEWARE THIS SELLER IS A SCAMMER DO NOT PAY HIM")).toBeNull();
   });
 });

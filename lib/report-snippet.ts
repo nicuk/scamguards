@@ -4,17 +4,28 @@
  * maskIdentifier is how the strip has always masked the reported detail.
  * buildReportSnippet turns a report's free-text description into a one-line
  * hint of what happened. Descriptions are written by victims and carry their
- * own names, phone numbers, bank accounts and emails, so before anything is
- * shown: markup and URLs are removed, every email is masked like the strip's
- * email, and every run of six or more digits (spaces, dashes, dots, brackets
- * and slashes allowed between them, + in front) is masked like a phone or an
- * account. Likely personal names are masked too (maskLikelyNames). Then
- * whitespace is collapsed and the text is cut at a word boundary.
+ * own names, phone numbers, bank accounts and emails. Before anything is
+ * shown:
+ * - markup, links and bare domain names are removed;
+ * - emails, including "john at gmail dot com", "john[at]gmail[dot]com" and
+ *   "john @ gmail.com", are masked like the strip's email;
+ * - @handles are masked like the strip's usernames;
+ * - digits in any script are read as digits, and every run of six or more
+ *   (with up to three non-alphanumeric characters between digits: spaces,
+ *   - . , : * · / brackets...) is masked like a phone or an account; when the
+ *   text holds eight or more such digits in all, every run of four or more is
+ *   masked too, so a number cannot be smuggled through in chunks;
+ * - an amount written after a currency (RM, MYR, USD, SGD, $) is kept when it
+ *   has at most seven whole digits;
+ * - likely personal names are masked (maskLikelyNames).
+ * Then whitespace is collapsed and the text is cut at a word boundary. No
+ * snippet at all when more than a quarter of the words end up masked, or
+ * the text is mostly Title Case or capitals (too name-like to show).
  *
- * Name masking is a heuristic, not a guarantee: it catches capitalised names
- * mid-sentence, two-word names anywhere, names around bin/binti/a/l/a/p and
- * after "my name is" / "nama saya", but a single lower-case name or a
- * one-word name opening a sentence can get through. The full description is
+ * What still gets through: name masking is a heuristic. A lower-case name
+ * ("dia ali minta duit"), a single capitalised name opening a sentence
+ * ("Ahmad called me"), names in scripts other than Latin and Chinese, and a
+ * number spelled out in words are not caught. The full description is
  * already public on the check page; the strip shows at most
  * SNIPPET_MAX_CHARS of it.
  */
@@ -22,8 +33,18 @@
 export const SNIPPET_MAX_CHARS = 90;
 /** Below this many letters a "snippet" is mostly masks and punctuation: show none. */
 const MIN_SNIPPET_LETTERS = 12;
-/** Shortest digit run treated as a phone or account number. */
+/** A digit run this long is always masked. */
 const MIN_MASKED_DIGITS = 6;
+/** With this many digits in the text, shorter runs are masked too... */
+const CHUNKED_TOTAL_DIGITS = 8;
+/** ...down to runs of this many digits. */
+const MIN_CHUNK_DIGITS = 4;
+/** Most whole digits an amount after a currency may have and stay readable. */
+const MAX_AMOUNT_DIGITS = 7;
+/** No snippet when more than this share of its words are masked. */
+const MAX_MASKED_SHARE = 0.25;
+/** No snippet when more than this share of its words are capitalised. */
+const MAX_CAPITALISED_SHARE = 0.6;
 
 /** The strip's masking of the reported detail (unchanged from the route). */
 export function maskIdentifier(type: string, value: string): string {
@@ -63,13 +84,13 @@ export function maskIdentifier(type: string, value: string): string {
 /**
  * A run of digits inside free text, masked in the strip's style. Phone-like
  * runs (0…, 60…, +…) read "012-XXX-678", others "123****890". At least half
- * the digits are always hidden: short runs show fewer digits than the
- * strip's identifier format would.
+ * the digits are always hidden, and a run under six digits shows none.
  */
 export function maskDigitRun(run: string): string {
   const digits = run.replace(/\D/g, "");
   const phoneLike = /^\s*\+/.test(run) || /^(0|60)1/.test(digits);
-  const show = digits.length >= 10 ? 3 : digits.length >= 8 ? 2 : 1;
+  const show = digits.length >= 10 ? 3 : digits.length >= 8 ? 2 : digits.length >= 6 ? 1 : 0;
+  if (show === 0) return "****";
   const head = digits.slice(0, show);
   const tail = digits.slice(-show);
   return phoneLike ? `${head}-XXX-${tail}` : `${head}****${tail}`;
@@ -80,74 +101,111 @@ export function maskEmailInText(email: string): string {
   return maskIdentifier("email", email.toLowerCase());
 }
 
-// Zero-width and bidi formatting characters, which could split a number so
-// the digit pattern misses it. Stripped before anything else.
 // Unicode property escapes need the u flag, which TypeScript's ES5 target
 // refuses in a regex literal, so these use the constructor.
-const FORMAT_CHARS = new RegExp(String.raw`[\p{Cf}]`, "gu");
+const re = (source: string, flags: string) => new RegExp(source, flags);
+
+// Zero-width and bidi formatting characters, which could split a number so
+// the digit pattern misses it, and private-use characters (the placeholders
+// below), so input cannot plant one. Stripped before anything else.
+const FORMAT_CHARS = re(String.raw`[\p{Cf}\uE000-\uF8FF]`, "gu");
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
+const ANY_DIGIT = re(String.raw`\p{Nd}`, "gu");
+const IS_DIGIT = re(String.raw`^\p{Nd}$`, "u");
 // Script and style blocks with their content, whole tags, then any stray
 // angle bracket left by a broken one.
 const SCRIPT_BLOCKS = /<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
 const TAGS = /<[^>]*>/g;
 const ANGLES = /[<>]/g;
 const ENTITIES = /&(?:#\d+|#x[0-9a-f]+|[a-z]+);/gi;
-const EMAIL = new RegExp(String.raw`[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+`, "gu");
-// Links: with a scheme, starting www., or a domain followed by a path
-// (bit.ly/abc, wa.me/60123...). Emails are masked before this runs.
+const EMAIL = re(String.raw`[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+`, "gu");
+// "john at gmail dot com", "john[at]gmail[dot]com", "john @ gmail.com",
+// "john.doe at gmail.com". A plain "." only counts between two characters
+// with no space, so "met at Pavilion. Then" is not an address.
+const AT = String.raw`(?:\s*(?:@|\[\s*at\s*\]|\(\s*at\s*\)|\{\s*at\s*\})\s*|\s+at\s+)`;
+const DOT = String.raw`(?:\.(?=[\p{L}\p{N}])|\s*(?:\[\s*dot\s*\]|\(\s*dot\s*\)|\{\s*dot\s*\})\s*|\s+dot\s+)`;
+const LABEL = String.raw`[\p{L}\p{N}-]+`;
+const OBFUSCATED_EMAIL = re(String.raw`([\p{L}\p{N}._%+-]+)${AT}(${LABEL}(?:${DOT}${LABEL})+)`, "giu");
+const HANDLE = re(String.raw`(^|[^\p{L}\p{N}_.])@([\p{L}\p{N}_.]{2,64})`, "gu");
+// Links: with a scheme, starting www., a domain followed by a path
+// (bit.ly/abc, wa.me/60123...), or a bare domain (scam-shop.com.my).
+// Emails are masked before this runs.
+const TLDS =
+  "com|net|org|info|biz|xyz|top|online|site|shop|store|app|io|co|me|cc|vip|club|live|link|click|website|tech|asia|gov|edu|win|bet|cloud|pro|[a-z]{2}";
 const URLS = [
   /\b[a-z][a-z0-9+.-]*:\/\/\S+/gi,
   /\bwww\.\S+/gi,
   /\b(?:[a-z0-9-]+\.)+[a-z]{2,}\/\S*/gi,
+  new RegExp(String.raw`\b(?:[a-z0-9-]+\.)+(?:${TLDS})\b`, "gi"),
 ];
-const DIGIT_RUN = new RegExp(
-  `\\+?\\d(?:[\\s\\-.()/_]*\\d){${MIN_MASKED_DIGITS - 1},}`,
-  "g"
-);
+// Digits with up to three non-alphanumeric characters between them (never a
+// placeholder character).
+const DIGIT_RUN = re(String.raw`\+?\d(?:[^\p{L}\p{N}\uE000-\uF8FF]{0,3}\d)*`, "gu");
 // [text](link) keeps its text; brackets emptied by link removal go.
 const MARKDOWN_LINK = /\[([^\]]*)\]\([^)]*\)/g;
 const EMPTY_BRACKETS = /\(\s*\)|\[\s*\]|\(\s*$/g;
+// A Chinese name after 叫 / 名叫 / 姓 / 我是 ("called", "surname", "I am").
+const HAN_NAME = re(String.raw`(名叫|叫|姓|我是)\s*\p{Script=Han}{1,3}`, "gu");
+
+/** Every decimal digit, in any script, as its ASCII digit. */
+export function toAsciiDigits(text: string): string {
+  return text.replace(ANY_DIGIT, (d) => {
+    if (d >= "0" && d <= "9") return d;
+    // Decimal digit blocks run 0-9 in order: count back to the block start.
+    let cp = d.codePointAt(0)!;
+    let value = 0;
+    while (value < 9 && IS_DIGIT.test(String.fromCodePoint(cp - 1))) {
+      cp--;
+      value++;
+    }
+    return String(value);
+  });
+}
+
+const CURRENCY_BEFORE = /(?:RM|MYR|USD|SGD|\$)\s?$/i;
+const AMOUNT = /^(?:\d{1,3}(?:,\d{3}){1,2}|\d{1,7})(?:\.\d{1,2})?$/;
 
 /**
- * "RM 12000.00" is an amount, not an account: a run written straight after a
- * currency, with at most MAX_AMOUNT_DIGITS digits, is left alone. Anything
- * longer is masked whatever comes before it.
+ * "RM 12000.00" is an amount, not an account: a run right after a currency,
+ * written like an amount, with at most MAX_AMOUNT_DIGITS whole digits.
+ * "RM123456789" or "$ 123456789" are masked like any other number.
  */
-const MAX_AMOUNT_DIGITS = 9;
 export function isMoneyAmount(run: string, before: string): boolean {
-  if (run.trim().startsWith("+")) return false;
-  if (run.replace(/\D/g, "").length > MAX_AMOUNT_DIGITS) return false;
-  if (/[\s\-/_()]\d/.test(run.trim())) return false; // grouped like a phone or account
-  return /(?:RM|MYR|USD|SGD|\$)\s?$/i.test(before);
+  if (!CURRENCY_BEFORE.test(before)) return false;
+  const r = run.trim();
+  if (!AMOUNT.test(r)) return false;
+  return r.split(".")[0].replace(/\D/g, "").length <= MAX_AMOUNT_DIGITS;
 }
 
 /**
- * Capitalised words that are not names: platforms, banks, wallets, couriers,
- * agencies, places, days and months (English and Malay), and pronouns.
- * Lower case; anything else capitalised mid-sentence is treated as a name.
+ * Words that are not names when capitalised: platforms, banks, wallets,
+ * couriers, agencies, places, days and months (English and Malay), known
+ * acronyms and pronouns. Lower case. Words that are also common names (Tan,
+ * Hong, May, Jun, Sri...) are deliberately left out, so "Tan Ah Kow" is
+ * masked even if "Hong Leong Bank" is masked with it.
  */
 const NOT_NAMES = new Set(
-  `i i'm i've i'd i'll rm myr usd sgd ok otp tac pin ic mykad id
+  `i i'm i've i'd i'll rm myr usd sgd ok otp tac pin ic mykad id atm cod pm dm url apk sdn bhd ltd hq hr ceo
   whatsapp telegram facebook fb messenger instagram ig tiktok shopee lazada carousell mudah mudah.my
-  wechat line twitter x google youtube gmail yahoo outlook hotmail email e-mail sms call phone iphone android
+  wechat twitter google youtube gmail yahoo outlook hotmail email e-mail sms call phone iphone android
   samsung apple huawei amazon netflix microsoft paypal visa mastercard
-  bank maybank maybank2u cimb rhb public hong leong hlb ambank bsn affin alliance ocbc uob hsbc islam rakyat
-  muamalat agrobank standard chartered bank negara bnm
-  tng touch 'n n go touch'n ewallet e-wallet boost grab grabpay shopeepay duitnow bigpay setel mae fpx jompay
+  bank maybank maybank2u cimb rhb hlb ambank bsn affin alliance ocbc uob hsbc rakyat
+  muamalat agrobank chartered negara bnm
+  tng touch 'n go touch'n ewallet e-wallet boost grabpay shopeepay duitnow bigpay setel mae fpx jompay
   bitcoin btc usdt crypto binance luno ethereum
-  pos laju poslaju dhl j&t jnt ninja van gdex citylink fedex ups lalamove
+  pos laju poslaju dhl j&t jnt gdex citylink fedex ups lalamove
   pdrm polis police lhdn kwsp epf socso perkeso mcmc jpj nsrc sprm macc kastam customs mahkamah court
-  kementerian ministry kerajaan government tnb telekom unifi celcom digi maxis umobile yes
+  kementerian ministry kerajaan government tnb telekom unifi celcom digi maxis umobile
   malaysia malaysian singapore thailand china chinese indonesia cambodia myanmar vietnam philippines
-  hong kong taiwan dubai uk us usa kl kuala lumpur selangor johor penang pulau pinang perak kedah kelantan
+  taiwan dubai uk us usa kl kuala lumpur selangor johor penang pulau pinang perak kedah kelantan
   terengganu pahang melaka negeri sembilan sabah sarawak putrajaya labuan
   monday tuesday wednesday thursday friday saturday sunday isnin selasa rabu khamis jumaat sabtu ahad
-  january february march april may june july august september october november december
-  januari februari mac mei jun julai ogos oktober disember
-  macau scam love parcel ai
+  january february march april june july august september october november december
+  januari februari mac julai ogos oktober disember
+  macau scam parcel ai
   he she they we you it this that then after before when so but and or the a an my his her their our
   dia saya aku kami kita mereka anda awak beliau lepas selepas sebelum bila kemudian tapi dan atau
-  encik en puan pn cik tuan dato datuk datin tan sri dr mr mrs ms miss sir madam`
+  encik en puan pn cik tuan dato datuk datin dr mr mrs ms miss sir madam`
     .split(/\s+/)
     .filter(Boolean)
 );
@@ -165,21 +223,15 @@ const NAME_INTROS = [
 ];
 const HONORIFICS = new Set(["encik", "en", "puan", "pn", "cik", "tuan", "dato", "datuk", "datin", "dr", "mr", "mrs", "ms", "miss", "madam"]);
 
-const EDGE_PUNCTUATION = new RegExp(String.raw`^[^\p{L}\p{N}]+|[^\p{L}\p{N}/&']+$`, "gu");
-const STARTS_UPPER = new RegExp(String.raw`^\p{Lu}`, "u");
-const ACRONYM = new RegExp(String.raw`^\p{Lu}{2,5}$`, "u");
-const HAS_LETTER = new RegExp(String.raw`\p{L}`, "u");
-const ALL_LETTERS = new RegExp(String.raw`\p{L}`, "gu");
-const LETTERS_ONLY = new RegExp(String.raw`^[\p{L}'’.-]+$`, "u");
+const EDGE_PUNCTUATION = re(String.raw`^[^\p{L}\p{N}]+|[^\p{L}\p{N}/&']+$`, "gu");
+const STARTS_UPPER = re(String.raw`^\p{Lu}`, "u");
+const ALL_CAPS = re(String.raw`^\p{Lu}[\p{Lu}'’.-]+$`, "u");
+const HAS_LETTER = re(String.raw`\p{L}`, "u");
+const ALL_LETTERS = re(String.raw`\p{L}`, "gu");
+const LETTERS_ONLY = re(String.raw`^[\p{L}'’.-]+$`, "u");
 
 function core(token: string): string {
   return token.replace(EDGE_PUNCTUATION, "");
-}
-function isCapitalised(word: string): boolean {
-  return STARTS_UPPER.test(word);
-}
-function isAcronym(word: string): boolean {
-  return ACRONYM.test(word);
 }
 function maskWord(token: string): string {
   const w = core(token);
@@ -190,6 +242,7 @@ function maskWord(token: string): string {
 
 /** Mask words that are probably people's names or street addresses. See the file comment for what it misses. */
 export function maskLikelyNames(text: string): string {
+  text = text.replace(HAN_NAME, "$1***");
   const tokens = text.split(" ");
   const words = tokens.map(core);
   const lower = words.map((w) => w.toLowerCase());
@@ -197,21 +250,15 @@ export function maskLikelyNames(text: string): string {
 
   const candidate = (i: number) => {
     const w = words[i];
-    return (
-      !!w &&
-      LETTERS_ONLY.test(w) &&
-      isCapitalised(w) &&
-      !isAcronym(w) &&
-      !NOT_NAMES.has(w.toLowerCase())
-    );
+    return !!w && LETTERS_ONLY.test(w) && STARTS_UPPER.test(w) && !NOT_NAMES.has(w.toLowerCase());
   };
   const sentenceStart = (i: number) => i === 0 || /[.!?:;]$/.test(tokens[i - 1]);
 
   for (let i = 0; i < tokens.length; i++) {
     if (!candidate(i)) continue;
     // Opening a sentence a capital is expected: mask only when the next word
-    // is a name too ("Siti Aminah called"), or the word follows a title.
-    if (sentenceStart(i) && !candidate(i + 1)) continue;
+    // is a name too ("Siti Aminah called") or the word is in capitals (ALI).
+    if (sentenceStart(i) && !candidate(i + 1) && !ALL_CAPS.test(words[i])) continue;
     mask[i] = true;
   }
   for (let i = 0; i < tokens.length; i++) {
@@ -248,6 +295,20 @@ export function cutAtWord(text: string, max: number): string {
   return cut.replace(/[\s.,;:!?\-–—(]+$/, "") + "…";
 }
 
+/** Share of the words (with letters or masks) that are masked. */
+export function maskedShare(text: string): number {
+  const words = text.split(" ").filter((w) => HAS_LETTER.test(w) || w.includes("***") || w.includes("XXX"));
+  if (words.length === 0) return 0;
+  return words.filter((w) => w.includes("***") || w.includes("XXX")).length / words.length;
+}
+
+/** Share of the letter words that start with a capital (Title Case or CAPITALS). */
+export function capitalisedShare(text: string): number {
+  const words = text.split(" ").map(core).filter((w) => LETTERS_ONLY.test(w));
+  if (words.length < 4) return 0;
+  return words.filter((w) => STARTS_UPPER.test(w)).length / words.length;
+}
+
 /**
  * The one-line hint for the strip, or null when there is nothing safe and
  * useful to show.
@@ -258,37 +319,67 @@ export function buildReportSnippet(
 ): string | null {
   if (typeof description !== "string" || description.trim() === "") return null;
 
-  // Fullwidth and other compatibility digits become ASCII, so ０１２… is a
-  // digit run too.
+  // Fullwidth and other compatibility characters become plain ones, then
+  // digits of every script become ASCII, so ０１２… and ٠١٢… are digits too.
   let text = description.normalize("NFKC");
   text = text.replace(FORMAT_CHARS, "").replace(CONTROL_CHARS, " ");
+  text = toAsciiDigits(text);
   text = text.replace(SCRIPT_BLOCKS, " ").replace(TAGS, " ").replace(ANGLES, " ").replace(ENTITIES, " ");
 
-  // Emails first, so the URL patterns cannot eat half an address. The masked
-  // form is protected from the later passes by a placeholder.
+  // Each mask is parked behind a private-use placeholder, so later passes
+  // (digits, names) cannot touch or merge it.
   const masked: string[] = [];
   const keep = (s: string) => {
     masked.push(s);
-    return ` \u0001${masked.length - 1}\u0001 `;
+    return ` \uE000${String.fromCharCode(0xe100 + masked.length - 1)}\uE000 `;
   };
+  // Emails first, so the link patterns cannot eat half an address.
   text = text.replace(EMAIL, (m) => keep(maskEmailInText(m)));
+  text = text.replace(OBFUSCATED_EMAIL, (m: string, local: string, domain: string) => {
+    const labels = domain.split(re(DOT, "iu")).filter(Boolean);
+    const tld = labels[labels.length - 1] ?? "";
+    if (labels.length < 2 || !/^[a-z]{2,63}$/i.test(tld)) return m;
+    return keep(maskEmailInText(`${local}@${labels.join(".")}`));
+  });
+  text = text.replace(HANDLE, (_m: string, lead: string, handle: string) => `${lead}${keep(maskIdentifier("telegram", `@${handle}`))}`);
   text = text.replace(MARKDOWN_LINK, " $1 ");
-  for (const re of URLS) text = text.replace(re, " ");
-  text = text.replace(DIGIT_RUN, (m: string, offset: number, whole: string) =>
-    isMoneyAmount(m, whole.slice(Math.max(0, offset - 5), offset)) ? m : keep(maskDigitRun(m))
-  );
+  for (const pattern of URLS) text = text.replace(pattern, " ");
+
+  // Digits. Amounts after a currency stay; every other run of six or more
+  // is masked; with eight or more such digits in the text, runs of four or
+  // more are masked too.
+  const runs: { money: boolean; digits: number }[] = [];
+  text.replace(DIGIT_RUN, (m: string, offset: number, whole: string) => {
+    runs.push({
+      money: isMoneyAmount(m, whole.slice(Math.max(0, offset - 5), offset)),
+      digits: m.replace(/\D/g, "").length,
+    });
+    return m;
+  });
+  const total = runs.filter((r) => !r.money).reduce((n, r) => n + r.digits, 0);
+  const minDigits = total >= CHUNKED_TOTAL_DIGITS ? MIN_CHUNK_DIGITS : MIN_MASKED_DIGITS;
+  let k = 0;
+  text = text.replace(DIGIT_RUN, (m: string) => {
+    const run = runs[k++];
+    return !run.money && run.digits >= minDigits ? keep(maskDigitRun(m)) : m;
+  });
+
   text = text.replace(EMPTY_BRACKETS, " ");
   text = text.replace(/\s+/g, " ").trim();
+  const capitalised = capitalisedShare(text);
   text = maskLikelyNames(text);
   // Re-insert the masks, then drop the padding around them before punctuation.
   text = text
-    .replace(/ ?\u0001(\d+)\u0001 ?/g, (_, i) => ` ${masked[Number(i)]} `)
+    .replace(/ ?\uE000([\uE100-\uF8FF])\uE000 ?/g, (_, c: string) => ` ${masked[c.charCodeAt(0) - 0xe100]} `)
     .replace(/\s+/g, " ")
     .replace(/ ([.,;:!?])/g, "$1")
     .trim();
 
   const letters = (text.match(ALL_LETTERS) || []).length;
   if (letters < MIN_SNIPPET_LETTERS) return null;
+  if (capitalised > MAX_CAPITALISED_SHARE) return null;
 
-  return cutAtWord(text, max);
+  const snippet = cutAtWord(text, max);
+  if (maskedShare(snippet) > MAX_MASKED_SHARE) return null;
+  return snippet;
 }
