@@ -13,6 +13,8 @@ interface RecentReport {
   createdAt: string;
   dataPointType: string | null;
   maskedValue: string | null;
+  /** One masked line of what happened (lib/report-snippet.ts), or null. */
+  snippet?: string | null;
 }
 
 const DP_ICONS: Record<string, typeof Phone> = {
@@ -82,6 +84,14 @@ export function RecentReportsFeed() {
                   {r.maskedValue && (
                     <span className="text-muted-foreground font-mono text-xs">
                       {r.maskedValue}
+                    </span>
+                  )}
+                  {r.snippet && (
+                    <span
+                      className="max-w-[16rem] sm:max-w-[24rem] truncate text-muted-foreground text-xs italic"
+                      title={r.snippet}
+                    >
+                      &ldquo;{r.snippet}&rdquo;
                     </span>
                   )}
                   <span className="text-muted-foreground/60 text-xs">
