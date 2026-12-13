@@ -17,6 +17,12 @@ export const MIN_DISPUTED_INFO_CHARS = 2;
  * two-letter name is never attached to every report that happens to use it.
  */
 export const MIN_DISPUTE_MATCH_LENGTH = 6;
+/**
+ * What file_dispute() (migration 011) returns instead of a match count when
+ * the filing network already has 10 pending dispute rows from the last 24
+ * hours; nothing is stored and /api/dispute answers 429.
+ */
+export const DISPUTE_SOURCE_CAPPED = -1;
 
 /**
  * A practical email check: one @, a local part of allowed characters with no

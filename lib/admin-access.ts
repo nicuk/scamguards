@@ -15,19 +15,20 @@ export type SessionUser =
   | {
       email?: string | null;
       email_confirmed_at?: string | null;
-      confirmed_at?: string | null;
     }
   | null
   | undefined;
 
 /**
- * The user's email (lowercased) if it is confirmed and on the list, else
- * null. An unconfirmed address proves nothing: with email confirmation off,
- * anyone could sign up as an admin's address.
+ * The user's email (lowercased) if email_confirmed_at is set and the address
+ * is on the list, else null. An unconfirmed address proves nothing: with
+ * email confirmation off, anyone could sign up as an admin's address. Only
+ * email_confirmed_at counts (not confirmed_at, which a phone confirmation
+ * also sets).
  */
 export function adminEmailFor(user: SessionUser, adminEmails: string[]): string | null {
   if (!user?.email) return null;
-  if (!user.email_confirmed_at && !user.confirmed_at) return null;
+  if (!user.email_confirmed_at) return null;
   const email = user.email.trim().toLowerCase();
   return adminEmails.includes(email) ? email : null;
 }

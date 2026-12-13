@@ -108,12 +108,18 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "Report not found" }, { status: 404 });
     }
 
-    const { data: after, error: updateError } = await adminClient
-      .from("reports")
-      .update(change.update)
-      .eq("id", change.id)
-      .select(columns)
-      .maybeSingle();
+    // clear_disputed goes through admin_clear_disputed (migration 011), which
+    // also rejects the report's upheld disputes in the same transaction, so
+    // the flag and the dispute records cannot disagree.
+    const { data: after, error: updateError } =
+      change.action === "clear_disputed"
+        ? await adminClient.rpc("admin_clear_disputed", { p_report_id: change.id, p_admin: email })
+        : await adminClient
+            .from("reports")
+            .update(change.update)
+            .eq("id", change.id)
+            .select(columns)
+            .maybeSingle();
     if (updateError || !after) {
       console.error("Moderation update error:", updateError ?? "no row updated");
       return NextResponse.json({ error: "Could not update the report" }, { status: 500 });
@@ -164,9 +170,15 @@ export async function DELETE(request: NextRequest) {
     const report = deleted as { evidence_url?: string | null };
     let evidenceRemoved: boolean | null = null;
     if (report.evidence_url) {
-      const path = evidenceObjectPath(report.evidence_url);
+      // This project's public URL for the bucket, built the way /api/submit
+      // built the stored URL, so only our own objects can match.
+      const bucketPrefix = adminClient.storage
+        .from("evidence")
+        .getPublicUrl("x")
+        .data.publicUrl.replace(/x$/, "");
+      const path = evidenceObjectPath(report.evidence_url, bucketPrefix);
       if (!path) {
-        console.error("Deleted report's evidence URL is not a plain evidence object; left in storage:", {
+        console.error("Deleted report's evidence URL is not a plain object in this project's evidence bucket; nothing removed:", {
           id,
           evidence_url: report.evidence_url,
         });

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
-import { disputeMatchCandidates, validateDispute } from "@/lib/dispute";
+import { DISPUTE_SOURCE_CAPPED, disputeMatchCandidates, validateDispute } from "@/lib/dispute";
 import { ipBucket } from "@/lib/ip";
 import { checkRateLimit, getClientIp, hashIdentifier } from "@/lib/rate-limit";
 
@@ -51,7 +51,9 @@ export async function POST(request: NextRequest) {
     // file_dispute (migration 011, service role only) attaches one pending
     // dispute to every report with an exactly matching identifier, or stores
     // one unmatched dispute (short text is never matched), in one
-    // transaction, with the filer's network hash in dispute_sources.
+    // transaction, with the filer's network hash in dispute_sources. It
+    // stores nothing and returns DISPUTE_SOURCE_CAPPED when this network
+    // already has 10 pending dispute rows from the last 24 hours.
     const admin = createAdminClient();
     const { data: attached, error } = await admin.rpc("file_dispute", {
       p_disputed_info: disputedInfo,
@@ -63,6 +65,14 @@ export async function POST(request: NextRequest) {
     if (error || typeof attached !== "number") {
       console.error("file_dispute error:", error ?? { attached });
       return NextResponse.json({ error: "Could not record the dispute" }, { status: 500 });
+    }
+    if (attached === DISPUTE_SOURCE_CAPPED) {
+      // 10+ pending dispute rows from this network in the last 24 hours;
+      // nothing was stored.
+      return NextResponse.json(
+        { error: "Too many disputes from here are waiting for review. Please try again later." },
+        { status: 429, headers: { "Retry-After": String(24 * HOUR) } }
+      );
     }
 
     const { error: logError } = await admin.from("audit_logs").insert({

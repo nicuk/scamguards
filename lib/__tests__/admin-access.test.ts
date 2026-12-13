@@ -16,12 +16,19 @@ describe("adminEmailFor", () => {
     expect(adminEmailFor({ email: "BOSS@example.COM", email_confirmed_at: confirmed }, admins)).toBe(
       "boss@example.com"
     );
-    expect(adminEmailFor({ email: "ops@example.com", confirmed_at: confirmed }, admins)).toBe("ops@example.com");
+    expect(adminEmailFor({ email: "ops@example.com", email_confirmed_at: confirmed }, admins)).toBe(
+      "ops@example.com"
+    );
   });
 
   it("rejects an unconfirmed email even if it is listed", () => {
     expect(adminEmailFor({ email: "boss@example.com" }, admins)).toBeNull();
-    expect(adminEmailFor({ email: "boss@example.com", email_confirmed_at: null, confirmed_at: null }, admins)).toBeNull();
+    expect(adminEmailFor({ email: "boss@example.com", email_confirmed_at: null }, admins)).toBeNull();
+  });
+
+  it("does not accept confirmed_at alone (a phone confirmation sets it too)", () => {
+    const user = { email: "boss@example.com", confirmed_at: confirmed } as Parameters<typeof adminEmailFor>[0];
+    expect(adminEmailFor(user, admins)).toBeNull();
   });
 
   it("rejects unlisted emails, no email and no user", () => {

@@ -175,21 +175,36 @@ describe("evidence files", () => {
 });
 
 describe("evidenceObjectPath", () => {
-  const base = "https://abc.supabase.co/storage/v1/object/public/evidence/";
+  const prefix = "https://abc.supabase.co/storage/v1/object/public/evidence/";
 
-  it("returns the flat object name of an evidence URL", () => {
-    expect(evidenceObjectPath(`${base}1700000000000-3f2b8c1e-9a4d-4c6b-8e2f-1a2b3c4d5e6f.png`)).toBe(
-      "1700000000000-3f2b8c1e-9a4d-4c6b-8e2f-1a2b3c4d5e6f.png"
-    );
-    expect(evidenceObjectPath(`${base}1700000000000-k3j2h1.jpg`)).toBe("1700000000000-k3j2h1.jpg");
+  it("returns the flat object name of one of our evidence URLs", () => {
+    expect(
+      evidenceObjectPath(`${prefix}1700000000000-3f2b8c1e-9a4d-4c6b-8e2f-1a2b3c4d5e6f.png`, prefix)
+    ).toBe("1700000000000-3f2b8c1e-9a4d-4c6b-8e2f-1a2b3c4d5e6f.png");
+    expect(evidenceObjectPath(`${prefix}1700000000000-k3j2h1.jpg`, prefix)).toBe("1700000000000-k3j2h1.jpg");
+    // a prefix given without the trailing slash works the same
+    expect(evidenceObjectPath(`${prefix}a.png`, prefix.slice(0, -1))).toBe("a.png");
+  });
+
+  it("refuses the same path on a foreign host or a look-alike host", () => {
+    const path = "/storage/v1/object/public/evidence/1700000000000-k3j2h1.jpg";
+    expect(evidenceObjectPath(`https://evil.test${path}`, prefix)).toBeNull();
+    expect(evidenceObjectPath(`https://abc.supabase.co.evil.test${path}`, prefix)).toBeNull();
+    expect(evidenceObjectPath(`https://xabc.supabase.co${path}`, prefix)).toBeNull();
+    expect(evidenceObjectPath(`http://abc.supabase.co${path}`, prefix)).toBeNull();
+    expect(evidenceObjectPath(`https://abc.supabase.co:8443${path}`, prefix)).toBeNull();
+    expect(evidenceObjectPath(`https://abc.supabase.co@evil.test${path}`, prefix)).toBeNull();
   });
 
   it("refuses anything that is not a plain name in the evidence bucket", () => {
-    expect(evidenceObjectPath(null)).toBeNull();
-    expect(evidenceObjectPath("https://abc.supabase.co/storage/v1/object/public/other/x.png")).toBeNull();
-    expect(evidenceObjectPath(`${base}folder/x.png`)).toBeNull();
-    expect(evidenceObjectPath(`${base}..%2Fsecret.png`)).toBeNull();
-    expect(evidenceObjectPath(`${base}%E0%A4%A`)).toBeNull();
-    expect(evidenceObjectPath("not a url")).toBeNull();
+    expect(evidenceObjectPath(null, prefix)).toBeNull();
+    expect(evidenceObjectPath("https://abc.supabase.co/storage/v1/object/public/other/x.png", prefix)).toBeNull();
+    expect(evidenceObjectPath("https://abc.supabase.co/storage/v1/object/public/evidence-x/x.png", prefix)).toBeNull();
+    expect(evidenceObjectPath(`${prefix}folder/x.png`, prefix)).toBeNull();
+    expect(evidenceObjectPath(`${prefix}..%2Fsecret.png`, prefix)).toBeNull();
+    expect(evidenceObjectPath(`${prefix}%E0%A4%A`, prefix)).toBeNull();
+    expect(evidenceObjectPath(`${prefix}x.png?download=1`, prefix)).toBeNull();
+    expect(evidenceObjectPath("not a url", prefix)).toBeNull();
+    expect(evidenceObjectPath(`${prefix}x.png`, "not a url")).toBeNull();
   });
 });

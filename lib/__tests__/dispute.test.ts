@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   MAX_DISPUTED_INFO_LENGTH,
   MAX_REASON_LENGTH,
+  DISPUTE_SOURCE_CAPPED,
   MIN_DISPUTE_MATCH_LENGTH,
   disputeMatchCandidates,
   exactMatchCandidates,
@@ -112,5 +113,12 @@ describe("disputeMatchCandidates", () => {
       exactMatchCandidates("1".repeat(MIN_DISPUTE_MATCH_LENGTH))
     );
     expect(disputeMatchCandidates("012-345 6789")).toContain("60123456789");
+  });
+});
+
+describe("DISPUTE_SOURCE_CAPPED", () => {
+  it("is -1, the value file_dispute returns when a source is capped", () => {
+    // supabase/tests/report_trust.sql asserts the SQL side ("... capped: -1")
+    expect(DISPUTE_SOURCE_CAPPED).toBe(-1);
   });
 });

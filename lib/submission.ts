@@ -195,18 +195,33 @@ export function checkEvidenceFile(file: {
 }
 
 /**
- * The object name inside the evidence bucket for a stored evidence_url
- * (".../storage/v1/object/public/evidence/<name>"), or null. Uploads are
- * flat file names (old and new naming), so anything with a slash, "..", or
- * an unexpected character is refused rather than passed to storage.remove.
+ * The object name inside the evidence bucket for a stored evidence_url, or
+ * null. `bucketPrefix` is this project's public URL for the bucket, as
+ * getPublicUrl builds it (".../storage/v1/object/public/evidence/"): the URL
+ * must have exactly that origin and path prefix, so a URL on any other host
+ * can never name an object in our bucket. Uploads are flat file names (old
+ * and new naming), so anything with a slash, "..", a query, or an unexpected
+ * character is refused rather than passed to storage.remove.
  */
-export function evidenceObjectPath(url: string | null | undefined): string | null {
+export function evidenceObjectPath(
+  url: string | null | undefined,
+  bucketPrefix: string
+): string | null {
   if (!url) return null;
-  const m = url.match(/\/storage\/v1\/object\/public\/evidence\/([^?#]+)$/);
-  if (!m) return null;
+  let target: URL;
+  let prefix: URL;
+  try {
+    target = new URL(url);
+    prefix = new URL(bucketPrefix);
+  } catch {
+    return null;
+  }
+  if (target.origin !== prefix.origin || target.search || target.hash) return null;
+  const base = prefix.pathname.endsWith("/") ? prefix.pathname : `${prefix.pathname}/`;
+  if (!target.pathname.startsWith(base)) return null;
   let name: string;
   try {
-    name = decodeURIComponent(m[1]);
+    name = decodeURIComponent(target.pathname.slice(base.length));
   } catch {
     return null;
   }
