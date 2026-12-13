@@ -25,6 +25,22 @@ export interface CheckPageFacts {
   platforms: (string | null)[];
   firstReported: string;
   lastReported: string;
+  /**
+   * A moderator upheld a dispute on at least one report naming this
+   * identifier (reports.is_disputed, any status). The page then says so,
+   * and is not indexed.
+   */
+  disputeUpheld?: boolean;
+}
+
+const DISPUTE_UPHELD: Record<Lang, string> = {
+  ms: "Moderator telah menerima pertikaian (dispute) terhadap sekurang-kurangnya satu laporan mengenai",
+  en: "A moderator has upheld a dispute on at least one report about",
+};
+
+/** "A moderator has upheld a dispute on at least one report about this phone number." */
+function disputeSentence(facts: CheckPageFacts, lang: Lang): string {
+  return `${DISPUTE_UPHELD[lang]} ${lang === "ms" ? `${typeNoun(facts.type, "ms")} ini` : `this ${typeNoun(facts.type, "en")}`}.`;
 }
 
 const MONTHS: Record<Lang, string[]> = {
@@ -140,15 +156,19 @@ export function reportCountPhrase(facts: CheckPageFacts, lang: Lang): string {
     : `reported ${n} times`;
 }
 
+/**
+ * Malay question first, English check second, about 60 characters for a
+ * typical identifier so search results show it whole. Accounts use the bare
+ * digits, which is how people paste them into a search box.
+ */
 export function checkPageTitle(type: CheckType, canonical: string): string {
-  const id = identifierHeadline(type, canonical);
   switch (type) {
     case "phone":
-      return `Adakah ${id} Scammer? Is This Number a Scam? | ScamGuards`;
+      return `Adakah ${identifierHeadline(type, canonical)} Scammer? Is This Number a Scam? | ScamGuards`;
     case "account":
-      return `Akaun ${id} Scammer? Bank Account Scam Check | ScamGuards`;
+      return `Akaun ${canonical} Scammer? Bank Account Check | ScamGuards`;
     case "email":
-      return `Adakah ${id} Scammer? Email Scam Check | ScamGuards`;
+      return `Adakah ${canonical} Scammer? Email Check | ScamGuards`;
   }
 }
 
@@ -174,6 +194,9 @@ export function checkPageDescription(facts: CheckPageFacts): string {
   const latestEn = formatMonthYear(facts.lastReported, "en");
   const ms = `${id} ${reportCountPhrase(facts, "ms")} di ScamGuards${typesAndPlatforms(facts, "ms")}${latestMs ? `, terkini ${latestMs}` : ""}.`;
   const en = `${capitalise(reportCountPhrase(facts, "en"))}${latestEn ? `, latest ${latestEn}` : ""}. User-submitted, not individually verified.`;
+  if (facts.disputeUpheld) {
+    return `${ms} ${disputeSentence(facts, "ms")} ${en} ${disputeSentence(facts, "en")}`;
+  }
   return `${ms} ${en}`;
 }
 
@@ -203,6 +226,7 @@ export function checkPageSummary(facts: CheckPageFacts, lang: Lang): string {
       );
     }
     sentences.push("Laporan ini dihantar oleh pengguna dan tidak disahkan satu per satu.");
+    if (facts.disputeUpheld) sentences.push(disputeSentence(facts, "ms"));
   } else {
     sentences.push(`The ${noun} ${id} has been ${reportCountPhrase(facts, "en")} on ScamGuards.`);
     if (types.length > 0) sentences.push(`Scam types reported: ${listJoin(types, "en")}.`);
@@ -215,6 +239,7 @@ export function checkPageSummary(facts: CheckPageFacts, lang: Lang): string {
       );
     }
     sentences.push("Reports are user-submitted and not individually verified.");
+    if (facts.disputeUpheld) sentences.push(disputeSentence(facts, "en"));
   }
   return sentences.join(" ");
 }
@@ -244,7 +269,9 @@ export function checkPageFaqs(facts: CheckPageFacts): CheckPageFaq[] {
       answer:
         `${capitalise(nounMs)} ini telah ${reportCountPhrase(facts, "ms")} di ScamGuards` +
         (typesMs.length > 0 ? `, berkaitan ${listJoin(typesMs, "ms").toLowerCase()}` : "") +
-        ". Laporan dihantar oleh pengguna dan tidak disahkan satu per satu, jadi ia tanda amaran, bukan bukti. Jangan buat sebarang bayaran sehingga anda pasti.",
+        ". Laporan dihantar oleh pengguna dan tidak disahkan satu per satu, jadi ia tanda amaran, bukan bukti." +
+        (facts.disputeUpheld ? ` ${disputeSentence(facts, "ms")}` : "") +
+        " Jangan buat sebarang bayaran sehingga anda pasti.",
     },
     {
       lang: "en",
@@ -252,7 +279,9 @@ export function checkPageFaqs(facts: CheckPageFacts): CheckPageFaq[] {
       answer:
         `This ${nounEn} has been ${reportCountPhrase(facts, "en")} on ScamGuards` +
         (typesEn.length > 0 ? `, in connection with ${listJoin(typesEn, "en").toLowerCase()}` : "") +
-        ". Reports are user-submitted and not individually verified, so treat them as a warning sign, not proof. Do not send money until you are sure.",
+        ". Reports are user-submitted and not individually verified, so treat them as a warning sign, not proof." +
+        (facts.disputeUpheld ? ` ${disputeSentence(facts, "en")}` : "") +
+        " Do not send money until you are sure.",
     },
     {
       lang: "en",
@@ -275,7 +304,8 @@ export function checkPageFaqs(facts: CheckPageFacts): CheckPageFaq[] {
     lang: "en",
     question: `I own this ${nounEn}. What if a report is wrong?`,
     answer:
-      "Anyone who believes a report about them is mistaken can file a dispute on ScamGuards. A moderator reviews it, and a dispute that is upheld is shown on this page.",
+      "Anyone who believes a report about them is mistaken can file a dispute on ScamGuards. A moderator reviews it, and a dispute that is upheld is shown on this page." +
+      (facts.disputeUpheld ? ` ${disputeSentence(facts, "en")}` : ""),
   });
 
   return faqs;

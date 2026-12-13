@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { getAdminEmail, notAuthorized } from "@/lib/admin-session";
 import { parseDisputeAction } from "@/lib/moderation";
 import { refreshLeaderboard } from "@/lib/leaderboard-data";
+import { refreshAllCheckPages } from "@/lib/check-page-cache";
 
 export const dynamic = "force-dynamic";
 
@@ -92,6 +93,7 @@ export async function PATCH(request: NextRequest) {
     // an upheld dispute takes an identifier off the most-reported list, a
     // rejected one can put it back
     refreshLeaderboard(decision.auditAction);
+    refreshAllCheckPages(decision.auditAction);
 
     return NextResponse.json({ result });
   } catch (error) {

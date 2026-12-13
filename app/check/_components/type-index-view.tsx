@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Search } from "lucide-react";
-import { paginateCheckIndex, type CheckIndexPage } from "@/lib/check-pages";
-import { isCheckType, type CheckType } from "@/lib/utils/check-url";
+import { indexPageRobots, resolveTypeIndex, type CheckIndexPage } from "@/lib/check-pages";
+import type { CheckType } from "@/lib/utils/check-url";
 import { SITE_URL, generateBreadcrumbSchema, generatePageGraphSchema } from "@/lib/seo-config";
 import { jsonLdScript } from "@/lib/json-ld";
 import {
@@ -21,28 +21,19 @@ const LANDING_FOR_TYPE: Record<CheckType, { href: string; label: string } | null
   email: null,
 };
 
-/**
- * Resolve one index page. "missing" means the URL should 404 (unknown type,
- * page number out of range); a known type with no reports yet is page 1 with
- * no items, rendered but not indexed.
- */
+/** See resolveTypeIndex: a failed read renders, short-lived, instead of a 404. */
 async function resolve(
   type: string,
   pageNumber: number
 ): Promise<{ page: CheckIndexPage; readFailed: boolean } | "missing"> {
-  if (!isCheckType(type) || !Number.isInteger(pageNumber) || pageNumber < 1) return "missing";
-  const pages = await loadIndexableCheckPages();
-  const all = paginateCheckIndex(pages ?? [], type);
-  const page = all[pageNumber - 1];
-  if (!page) return "missing";
-  if (pageNumber > 1 && page.items.length === 0) return "missing";
-  return { page, readFailed: pages === null };
+  return resolveTypeIndex(await loadIndexableCheckPages(), type, pageNumber);
 }
 
 export async function typeIndexMetadata(type: string, pageNumber: number): Promise<Metadata> {
   const resolved = await resolve(type, pageNumber);
   if (resolved === "missing") return { robots: { index: false, follow: false } };
-  const { page } = resolved;
+  const { page, readFailed } = resolved;
+  const robots = indexPageRobots(page.items.length, readFailed);
   const copy = TYPE_INDEX_COPY[page.type];
   const url = `${SITE_URL}${page.path}`;
   const title = pageNumber > 1 ? copy.title.replace(" | ", ` (page ${pageNumber}) | `) : copy.title;
@@ -50,7 +41,7 @@ export async function typeIndexMetadata(type: string, pageNumber: number): Promi
     title,
     description: copy.description,
     alternates: { canonical: url },
-    ...(page.items.length > 0 ? {} : { robots: { index: false, follow: true } }),
+    ...(robots ? { robots } : {}),
     openGraph: { title, description: copy.description, url, type: "website" },
   };
 }
@@ -87,7 +78,7 @@ export async function TypeIndexView({ type, pageNumber }: { type: string; pageNu
           {copy.ms}
           <span className="block text-2xl md:text-3xl text-muted-foreground font-semibold mt-1" lang="en-MY">
             {copy.en}
-            {page.totalPages > 1 ? ` (page ${page.pageNumber} of ${page.totalPages})` : ""}
+            {page.totalPages > 1 && !readFailed ? ` (page ${page.pageNumber} of ${page.totalPages})` : ""}
           </span>
         </h1>
         <p className="text-muted-foreground mb-6">

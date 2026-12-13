@@ -86,8 +86,18 @@ describe("title, description, summary and FAQs", () => {
     expect(checkPageTitle("phone", "60123456789")).toBe(
       "Adakah 012-345 6789 Scammer? Is This Number a Scam? | ScamGuards"
     );
-    expect(checkPageTitle("account", "1234567890")).toContain("1234 5678 90");
+    expect(checkPageTitle("account", "1234567890")).toBe(
+      "Akaun 1234567890 Scammer? Bank Account Check | ScamGuards"
+    );
+    expect(checkPageTitle("email", "a@b.co")).toBe("Adakah a@b.co Scammer? Email Check | ScamGuards");
     expect(checkPageTitle("phone", "60123456789")).not.toBe(checkPageTitle("phone", "60123456780"));
+  });
+
+  it("keeps titles near 60 characters for a long account number or a typical email", () => {
+    // 16 digits, like the bank accounts already ranking in Search Console
+    expect(checkPageTitle("account", "1013041100083926").length).toBeLessThanOrEqual(63);
+    expect(checkPageTitle("email", "scammer.job@gmail.com").length).toBeLessThanOrEqual(63);
+    expect(checkPageTitle("phone", "601112345678").length).toBeLessThanOrEqual(66);
   });
 
   it("builds the description only from the page's data", () => {
@@ -129,5 +139,26 @@ describe("title, description, summary and FAQs", () => {
       .join(" ");
     expect(phoneFaqs).toContain("Semak Mule");
     expect(emailFaqs).not.toContain("Semak Mule");
+  });
+
+  it("says when a moderator has upheld a dispute, in the summary, description and FAQ", () => {
+    const disputed = { ...base, disputeUpheld: true };
+    const en = "A moderator has upheld a dispute on at least one report about this phone number.";
+    const ms = "Moderator telah menerima pertikaian (dispute) terhadap sekurang-kurangnya satu laporan mengenai nombor telefon ini.";
+    expect(checkPageSummary(disputed, "en")).toContain(en);
+    expect(checkPageSummary(disputed, "ms")).toContain(ms);
+    expect(checkPageDescription(disputed)).toContain(en);
+    expect(checkPageDescription(disputed)).toContain(ms);
+    const faqText = checkPageFaqs(disputed).map((f) => f.answer).join(" ");
+    expect(faqText).toContain(en);
+    expect(faqText).toContain(ms);
+    // and not when there is none
+    const clean = [
+      checkPageSummary(base, "en"),
+      checkPageSummary(base, "ms"),
+      checkPageDescription(base),
+      ...checkPageFaqs(base).map((f) => f.answer),
+    ].join(" ");
+    expect(clean).not.toMatch(/upheld a dispute|menerima pertikaian/);
   });
 });

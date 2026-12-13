@@ -5,6 +5,7 @@ import { CHECK_TYPES } from "@/lib/utils/check-url";
 import { SITE_URL, generateBreadcrumbSchema, generatePageGraphSchema } from "@/lib/seo-config";
 import { jsonLdScript } from "@/lib/json-ld";
 import { LANDING_PAGES } from "@/lib/landing-pages";
+import { indexPageRobots } from "@/lib/check-pages";
 import {
   CheckIndexList,
   IndexDisclaimer,
@@ -12,12 +13,19 @@ import {
   loadIndexableCheckPages,
 } from "@/app/check/_components/check-index";
 
-export const revalidate = 3600;
+// At most 5 minutes old; moderator changes clear it at once
+// (refreshAllCheckPages). Pinned by lib/__tests__/check-page-routes.test.ts.
+export const revalidate = 300;
 
 const TITLE = "Semak Nombor & Akaun Yang Dilaporkan (Reported Numbers) | ScamGuards";
 const DESCRIPTION =
-  "Indeks semua nombor telefon, akaun bank dan e-mel yang ada laporan aktif di ScamGuards. Index of every phone number, bank account and email with an active report. User-submitted, not individually verified.";
+  "Indeks nombor telefon, akaun bank dan e-mel yang ada laporan aktif di ScamGuards, terkini dahulu. Index of phone numbers, bank accounts and emails with an active report, most recently reported first. User-submitted, not individually verified.";
 const LATEST_COUNT = 30;
+
+function robotsFor(pages: unknown[] | null): Pick<Metadata, "robots"> {
+  const robots = indexPageRobots(pages?.length ?? 0, pages === null);
+  return robots ? { robots } : {};
+}
 
 export async function generateMetadata(): Promise<Metadata> {
   const pages = await loadIndexableCheckPages();
@@ -26,8 +34,9 @@ export async function generateMetadata(): Promise<Metadata> {
     title: TITLE,
     description: DESCRIPTION,
     alternates: { canonical: url },
-    // Nothing to list (or the list could not be read): keep it out of the index
-    ...(pages && pages.length > 0 ? {} : { robots: { index: false, follow: true } }),
+    // noindex only when genuinely empty; a failed read never sets it (the
+    // page is kept short-lived instead, see loadIndexableCheckPages)
+    ...robotsFor(pages),
     openGraph: { title: TITLE, description: DESCRIPTION, url, type: "website" },
   };
 }
@@ -62,8 +71,8 @@ export default async function CheckHubPage() {
           </span>
         </h1>
         <p className="text-lg text-muted-foreground mb-3" lang="ms-MY">
-          Setiap nombor telefon, akaun bank dan e-mel yang pernah dilaporkan di ScamGuards
-          ada halaman sendiri. Cari nombor tertentu di halaman semak, atau lihat senarai di bawah.
+          Setiap nombor telefon, akaun bank dan e-mel yang dilaporkan di ScamGuards ada
+          halaman sendiri. Cari nombor tertentu di halaman semak, atau lihat senarai di bawah.
         </p>
         <p className="text-muted-foreground mb-6">
           Every phone number, bank account and email reported on ScamGuards has its own page.

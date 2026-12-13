@@ -34,6 +34,39 @@ vi.mock("@/lib/supabase/read", () => ({
   }),
 }));
 
+// Upheld disputes are read with the service role (hidden reports keep the
+// flag): a second fake serving `disputedRows`.
+let disputedRows: { type: string; normalized_value: string }[] = [];
+let disputeFailWith: string | null = null;
+const disputeFilters: unknown[][] = [];
+
+vi.mock("@/lib/supabase/server", () => ({
+  createAdminClient: () => ({
+    from: () => {
+      const builder = {
+        select: (...args: unknown[]) => (disputeFilters.push(["select", ...args]), builder),
+        in: (...args: unknown[]) => (disputeFilters.push(["in", ...args]), builder),
+        eq: (...args: unknown[]) => (disputeFilters.push(["eq", ...args]), builder),
+        order: () => builder,
+        range: async (from: number, to: number) => {
+          if (disputeFailWith) return { data: null, error: { message: disputeFailWith } };
+          return { data: disputedRows.slice(from, to + 1), error: null };
+        },
+      };
+      return builder;
+    },
+  }),
+}));
+
+// A failed read keeps the sitemap short-lived through an unstable_cache marker
+const shortLivedCalls: string[] = [];
+vi.mock("next/cache", () => ({
+  unstable_cache: (fn: () => Promise<unknown>) => async () => {
+    shortLivedCalls.push("marker");
+    return fn();
+  },
+  revalidatePath: vi.fn(),
+}));
 
 const active = (created_at: string) => ({ status: "active", created_at });
 
@@ -42,6 +75,10 @@ beforeEach(() => {
   failWith = null;
   rangeCalls.length = 0;
   filters.length = 0;
+  disputedRows = [];
+  disputeFailWith = null;
+  disputeFilters.length = 0;
+  shortLivedCalls.length = 0;
 });
 
 function entry(map: Awaited<ReturnType<typeof sitemap>>, path: string) {
@@ -118,6 +155,45 @@ describe("app/sitemap.ts", () => {
     const map = await sitemap();
     expect(entry(map, "/blog")).toBeDefined();
     expect(map.some((e) => e.url.includes("/check/"))).toBe(false);
+    expect(errors).toHaveBeenCalled();
+    // and that version is kept for a minute, not the hour
+    expect(shortLivedCalls.length).toBe(1);
+    errors.mockRestore();
+  });
+
+  it("is not kept short-lived after a good read", async () => {
+    rows = [{ type: "phone", normalized_value: "60123456789", reports: active("2026-12-01T00:00:00Z") }];
+    await sitemap();
+    expect(shortLivedCalls.length).toBe(0);
+  });
+
+  it("leaves out identifiers with an upheld dispute on any report, read with the service role", async () => {
+    rows = [
+      { type: "phone", normalized_value: "60111111111", reports: active("2026-12-01T00:00:00Z") },
+      { type: "phone", normalized_value: "60122222222", reports: active("2026-12-01T00:00:00Z") },
+      { type: "bank_account", normalized_value: "1234567890", reports: active("2026-12-01T00:00:00Z") },
+    ];
+    disputedRows = [
+      { type: "phone", normalized_value: "60111111111" },
+      { type: "bank_account", normalized_value: "1234567890" },
+    ];
+    const urls = (await sitemap()).map((e) => e.url);
+    expect(urls).not.toContain(`${SITE_URL}/check/phone/60111111111`);
+    expect(urls).not.toContain(`${SITE_URL}/check/account/1234567890`);
+    expect(urls).not.toContain(`${SITE_URL}/check/account`); // its index is now empty
+    expect(urls).toContain(`${SITE_URL}/check/phone/60122222222`);
+    expect(disputeFilters).toContainEqual(["eq", "reports.is_disputed", true]);
+    // no status filter: a hidden or removed report keeps its flag
+    expect(disputeFilters.some((f) => f[1] === "reports.status")).toBe(false);
+  });
+
+  it("lists no check page when the upheld-dispute list cannot be read", async () => {
+    rows = [{ type: "phone", normalized_value: "60122222222", reports: active("2026-12-01T00:00:00Z") }];
+    disputeFailWith = "no service key";
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const map = await sitemap();
+    expect(map.some((e) => e.url.includes("/check"))).toBe(false);
+    expect(entry(map, "/blog")).toBeDefined();
     expect(errors).toHaveBeenCalled();
     errors.mockRestore();
   });

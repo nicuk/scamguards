@@ -13,8 +13,7 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from "lucide-react";
-import { createReadClient } from "@/lib/supabase/read";
-import { fetchIdentifierTrust, heatLevelFor } from "@/lib/trust";
+import { loadCheckAggregate, type CheckAggregate } from "@/lib/check-page-data";
 import { SITE_URL, SITE_NAME, generateFAQSchema } from "@/lib/seo-config";
 import { buildReportPrefillPath } from "@/lib/report-prefill";
 import {
@@ -41,11 +40,16 @@ import {
 } from "@/lib/check-page-seo";
 import { CHECK_INDEX_LINKS, guidePathForScamTypeKey } from "@/lib/internal-links";
 
-export const revalidate = 3600;
+// Rendered on first request, then cached for at most 5 minutes (ISR).
+// Moderator changes clear the cache at once (refreshAllCheckPages in the
+// admin routes). Shapes that can never be a phone, email or account are
+// answered 404 by middleware.ts before this renders, so they are never
+// cached. Pinned by lib/__tests__/check-page-routes.test.ts.
+export const revalidate = 300;
 
-// No page is built ahead of time; each is rendered on its first request and
-// then served from the cache for up to an hour (ISR). Listing this function,
-// even empty, is what marks the route as cacheable rather than per-request.
+// No page is built ahead of time. Listing this function, even empty, is what
+// marks the route as cacheable rather than rendered per request. NOT
+// dynamicParams = false (on Next 14.2 a revalidation then 404s the route).
 export function generateStaticParams(): { type: string; id: string }[] {
   return [];
 }
@@ -55,97 +59,15 @@ interface CheckPageParams {
   id: string;
 }
 
-interface ReportRow {
-  id: string;
-  scam_type: string | null;
-  description: string | null;
-  platform: string | null;
-  created_at: string;
-  evidence_url: string | null;
-  is_verified: boolean;
-  is_disputed: boolean;
-  status: string;
-}
-
-// Cookie-free client: the page is the same for every visitor, so it can be
-// rendered once and cached (ISR, revalidate above) instead of on every hit.
-// cache() shares one load between generateMetadata and the page.
-const loadAggregate = cache(async (type: CheckType, canonical: string) => {
-  const supabase = createReadClient();
-  const dbType = checkTypeToDataType(type);
-
-  const [{ data, error }, trust] = await Promise.all([
-    supabase
-      .from("data_points")
-      .select("id, type, value, normalized_value, reports(*)")
-      .eq("type", dbType)
-      .eq("normalized_value", canonical),
-    fetchIdentifierTrust(supabase, dbType, canonical),
-  ]);
-
-  if (error) {
-    console.error("Check page query error:", error);
-    return null;
-  }
-
-  const reports: ReportRow[] = [];
-  const seen = new Set<string>();
-  for (const row of (data || []) as Array<{ reports: ReportRow | ReportRow[] | null }>) {
-    const r = row.reports;
-    const list = Array.isArray(r) ? r : r ? [r] : [];
-    for (const report of list) {
-      if (!report || report.status !== "active") continue;
-      if (seen.has(report.id)) continue;
-      seen.add(report.id);
-      reports.push(report);
-    }
-  }
-
-  if (reports.length === 0) return null;
-
-  reports.sort(
-    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-  );
-
-  // Counts come from get_identifier_trust, the single source of truth for
-  // separate reporters and heat. If that lookup fails (logged), fall back to
-  // the rows we loaded and claim no more than one reporter.
-  const totalReports = trust?.totalReports ?? reports.length;
-  const distinctSources = trust?.distinctSources ?? Math.min(1, reports.length);
-  const evidenceCount =
-    trust?.evidenceReports ?? reports.filter((r) => r.evidence_url).length;
-  const moderatorVerifiedCount =
-    trust?.moderatorVerifiedReports ?? reports.filter((r) => r.is_verified).length;
-  const disputedCount =
-    trust?.disputedReports ?? reports.filter((r) => r.is_disputed).length;
-  const heatLevel = heatLevelFor(distinctSources);
-
-  const scamTypes = Array.from(
-    new Set(reports.map((r) => r.scam_type).filter(Boolean) as string[])
-  );
-
-  const earliest = reports[reports.length - 1].created_at;
-  const latest = reports[0].created_at;
-
-  return {
-    totalReports,
-    distinctSources,
-    sourcesKnown: trust !== null,
-    evidenceCount,
-    moderatorVerifiedCount,
-    disputedCount,
-    heatLevel,
-    scamTypes,
-    earliest,
-    latest,
-    reports,
-  };
-});
+// One load shared by generateMetadata and the page. Throws when the
+// database cannot be read, so a failed read is never cached as a 404
+// (lib/check-page-data.ts).
+const loadAggregate = cache(loadCheckAggregate);
 
 function factsFor(
   type: CheckType,
   canonical: string,
-  aggregate: NonNullable<Awaited<ReturnType<typeof loadAggregate>>>
+  aggregate: CheckAggregate
 ): CheckPageFacts {
   return {
     type,
@@ -157,6 +79,7 @@ function factsFor(
     platforms: aggregate.reports.map((r) => r.platform),
     firstReported: aggregate.earliest,
     lastReported: aggregate.latest,
+    disputeUpheld: aggregate.disputeUpheld,
   };
 }
 
@@ -214,6 +137,9 @@ export async function generateMetadata({
       modifiedTime: aggregate.latest,
     },
     twitter: { card: "summary_large_image", title, description },
+    // A moderator upheld a dispute on one of its reports: keep it reachable
+    // for whoever has the link, out of search results
+    ...(aggregate.disputeUpheld ? { robots: { index: false, follow: true } } : {}),
   };
 }
 

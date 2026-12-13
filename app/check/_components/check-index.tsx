@@ -2,16 +2,26 @@ import { cache } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import {
+  CHECK_PAGE_LIMIT,
   checkIndexPath,
   fetchIndexableCheckPages,
   type CheckIndexPage,
   type IndexableCheckPage,
 } from "@/lib/check-pages";
 import { formatMonthYear, identifierHeadline } from "@/lib/check-page-seo";
+import { keepCheckPageShortLived } from "@/lib/check-page-cache";
 import type { CheckType } from "@/lib/utils/check-url";
 
-/** One read per render, shared by generateMetadata and the page. */
-export const loadIndexableCheckPages = cache(() => fetchIndexableCheckPages());
+/**
+ * One read per render, shared by generateMetadata and the page. A failed read
+ * (null) keeps the page short-lived, so the next request reads again instead
+ * of serving "could not be loaded" for the whole revalidate window.
+ */
+export const loadIndexableCheckPages = cache(async () => {
+  const pages = await fetchIndexableCheckPages();
+  if (pages === null) await keepCheckPageShortLived("a failed check index read");
+  return pages;
+});
 
 export const TYPE_INDEX_COPY: Record<
   CheckType,
@@ -22,36 +32,40 @@ export const TYPE_INDEX_COPY: Record<
     ms: "Nombor telefon yang dilaporkan",
     title: "Reported Phone Numbers (Nombor Telefon Dilaporkan) | ScamGuards",
     description:
-      "Semua nombor telefon yang ada laporan aktif di ScamGuards, terkini dahulu. Every phone number with an active report, newest first. User-submitted, not individually verified.",
+      "Nombor telefon yang ada laporan aktif di ScamGuards, terkini dahulu. Phone numbers with an active report, most recently reported first. User-submitted, not individually verified.",
   },
   account: {
     en: "Reported bank accounts",
     ms: "Akaun bank yang dilaporkan",
     title: "Reported Bank Accounts (Akaun Bank Dilaporkan) | ScamGuards",
     description:
-      "Semua akaun bank yang ada laporan aktif di ScamGuards, terkini dahulu. Every bank account with an active report, newest first. User-submitted, not individually verified.",
+      "Akaun bank yang ada laporan aktif di ScamGuards, terkini dahulu. Bank accounts with an active report, most recently reported first. User-submitted, not individually verified.",
   },
   email: {
     en: "Reported email addresses",
     ms: "Alamat e-mel yang dilaporkan",
     title: "Reported Email Addresses (E-mel Dilaporkan) | ScamGuards",
     description:
-      "Semua alamat e-mel yang ada laporan aktif di ScamGuards, terkini dahulu. Every email address with an active report, newest first. User-submitted, not individually verified.",
+      "Alamat e-mel yang ada laporan aktif di ScamGuards, terkini dahulu. Email addresses with an active report, most recently reported first. User-submitted, not individually verified.",
   },
 };
+
+const CHECK_PAGE_LIMIT_TEXT = CHECK_PAGE_LIMIT.toLocaleString("en-MY");
 
 export function IndexDisclaimer() {
   return (
     <div className="rounded-lg border bg-muted/30 p-4 text-sm text-muted-foreground space-y-2">
       <p lang="ms-MY">
-        Senarai ini memaut ke setiap halaman semakan yang ada sekurang-kurangnya satu
-        laporan aktif. Laporan dihantar oleh pengguna dan tidak disahkan satu per satu;
-        ia bukan senarai scammer yang disahkan.
+        Senarai ini memaut ke halaman semakan yang ada sekurang-kurangnya satu laporan
+        aktif, sehingga {CHECK_PAGE_LIMIT_TEXT} yang terkini dilaporkan. Halaman yang
+        pertikaiannya diterima moderator tidak disenaraikan. Laporan dihantar oleh
+        pengguna dan tidak disahkan satu per satu; ia bukan senarai scammer yang disahkan.
       </p>
       <p>
-        This index links to every check page with at least one active report. Reports
-        are user-submitted and not individually verified; this is not a list of
-        confirmed scammers. Think a report is wrong?{" "}
+        This index links to check pages with at least one active report, up to the{" "}
+        {CHECK_PAGE_LIMIT_TEXT} most recently reported. Pages where a moderator upheld a
+        dispute are not listed. Reports are user-submitted and not individually
+        verified; this is not a list of confirmed scammers. Think a report is wrong?{" "}
         <Link href="/dispute" className="underline hover:text-primary">
           File a dispute
         </Link>
