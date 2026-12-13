@@ -25,6 +25,8 @@ export interface SubmittedDataPoint {
   sourceCount?: number;
   sourcesKnown?: boolean;
   isNew?: boolean;
+  /** True only when the server confirmed no other report, of any status, names this detail. */
+  firstReport?: boolean;
 }
 
 export interface ReportImpact {
@@ -34,7 +36,7 @@ export interface ReportImpact {
   separateReporters: number | null;
   /** The report is held for review and not counted yet. */
   pending: boolean;
-  /** This report is the first active report about the detail. */
+  /** No other report of any status names the detail (server-confirmed). */
   first: boolean;
   /** Where the share link points: the check page when it has a report to show, else the search page. */
   shareUrl: string;
@@ -61,7 +63,7 @@ export function buildReportImpact(
   });
   const chosen =
     usable.find((dp) => opts.preferCanonical && dp.normalizedValue === opts.preferCanonical) ?? usable[0];
-  if (!chosen) return null;
+  if (!chosen) return whatsappImpact(dataPoints ?? [], opts.pending);
 
   const checkType = DATA_TO_CHECK_TYPE[chosen.type];
   const known =
@@ -78,10 +80,34 @@ export function buildReportImpact(
     display: formatIdentifierDisplay(checkType, chosen.normalizedValue),
     separateReporters,
     pending: opts.pending,
-    first: !opts.pending && isNew && separateReporters === 1,
+    first: !opts.pending && chosen.firstReport === true,
     shareUrl: pageHasReports
       ? `${SITE_URL}${buildCheckPath(checkType, chosen.normalizedValue)}`
       : `${SITE_URL}/search`,
+  };
+}
+
+/**
+ * A WhatsApp number has no check page of its own (check pages are for
+ * phone, email and account details), so it gets the neutral thank-you, no
+ * counts, and a share link to the search page.
+ */
+function whatsappImpact(dataPoints: ReadonlyArray<SubmittedDataPoint>, pending: boolean): ReportImpact | null {
+  const wa = dataPoints.find(
+    (dp) =>
+      dp &&
+      dp.type === "whatsapp" &&
+      typeof dp.normalizedValue === "string" &&
+      isValidCanonicalIdentifier("phone", dp.normalizedValue)
+  );
+  if (!wa) return null;
+  return {
+    checkType: "phone",
+    display: formatIdentifierDisplay("phone", wa.normalizedValue!),
+    separateReporters: null,
+    pending,
+    first: false,
+    shareUrl: `${SITE_URL}/search`,
   };
 }
 

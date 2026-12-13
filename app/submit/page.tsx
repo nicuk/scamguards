@@ -43,7 +43,7 @@ import { buildReportImpact, type ReportImpact as Impact } from "@/lib/report-imp
 import { reportEntryFrom, trackEvent, type ReportEntry } from "@/lib/analytics";
 import { ReportDetailMeter } from "@/components/submit/report-detail-meter";
 import { ReportImpact } from "@/components/submit/report-impact";
-import { ReportDetailBadge } from "@/components/results/report-detail-badge";
+import { ReportDetailBadge } from "@/components/submit/report-detail-badge";
 
 type InputMode = "smart" | "manual";
 

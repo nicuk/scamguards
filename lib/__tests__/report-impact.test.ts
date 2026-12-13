@@ -27,14 +27,30 @@ describe("buildReportImpact", () => {
     expect(impactMessage(impact, "ms")).toContain("3 pelapor berasingan");
   });
 
-  it("says first only for a new detail with one reporter", () => {
-    const impact = buildReportImpact([phone({ sourceCount: 1, isNew: true })], { pending: false })!;
+  it("says first only when the server confirmed no other report of any status", () => {
+    const impact = buildReportImpact([phone({ sourceCount: 1, isNew: true, firstReport: true })], { pending: false })!;
     expect(impact.first).toBe(true);
     expect(impactMessage(impact, "en")).toContain("You are the first to report this number");
-    // One reporter, but this network reported it before: not "first".
-    const again = buildReportImpact([phone({ sourceCount: 1, isNew: false })], { pending: false })!;
-    expect(again.first).toBe(false);
-    expect(impactMessage(again, "en")).toContain("reported by 1 separate reporter.");
+    // No other ACTIVE report, but a pending or removed one exists (or the
+    // lookup failed): not "first".
+    for (const firstReport of [false, undefined]) {
+      const other = buildReportImpact([phone({ sourceCount: 1, isNew: true, firstReport })], { pending: false })!;
+      expect(other.first).toBe(false);
+      expect(impactMessage(other, "en")).not.toContain("first");
+      expect(impactMessage(other, "en")).toContain("reported by 1 separate reporter.");
+    }
+    // Pending reports are never "first".
+    expect(buildReportImpact([phone({ firstReport: true })], { pending: true })!.first).toBe(false);
+  });
+
+  it("gives a WhatsApp number the neutral thank-you and a search link", () => {
+    const impact = buildReportImpact(
+      [{ type: "whatsapp", normalizedValue: "60123456789", sourceCount: 4, sourcesKnown: true, firstReport: true }],
+      { pending: false }
+    )!;
+    expect(impact).toMatchObject({ separateReporters: null, first: false, shareUrl: `${SITE_URL}/search` });
+    expect(impactMessage(impact, "en")).toBe("Thank you. Your report will warn anyone who checks this number.");
+    expect(buildReportImpact([{ type: "whatsapp", normalizedValue: "abc" }], { pending: false })).toBeNull();
   });
 
   it("states no count when the trust lookup failed", () => {

@@ -27,6 +27,7 @@ import {
 } from "@/lib/trust";
 import { SCAM_TYPES } from "@/lib/constants";
 import { scoreReportDetail } from "@/lib/report-detail";
+import { refreshLeaderboard } from "@/lib/leaderboard-data";
 
 export const dynamic = "force-dynamic";
 
@@ -91,6 +92,29 @@ async function trustFor(
 }
 
 const orEmpty = (trusts: (IdentifierTrust | null)[]) => trusts.map((t) => t ?? EMPTY_TRUST);
+
+/**
+ * Whether any OTHER report, of any status (pending, removed...), names this
+ * detail: true / false, or null when the lookup failed (logged). Only a
+ * definite false lets the thank-you say "you are the first".
+ */
+async function otherReportsExist(
+  admin: AdminClient,
+  dp: { type: string; normalizedValue: string },
+  reportId: string
+): Promise<boolean | null> {
+  const { count, error } = await admin
+    .from("data_points")
+    .select("id", { count: "exact", head: true })
+    .eq("type", dp.type)
+    .eq("normalized_value", dp.normalizedValue)
+    .neq("report_id", reportId);
+  if (error || typeof count !== "number") {
+    console.error("Other-reports lookup failed:", { type: dp.type, error });
+    return null;
+  }
+  return count > 0;
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -290,11 +314,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // The public most-reported list counts active reports from one reporter
+    // up, so a new active report should show there promptly. A pending one
+    // is not counted until a moderator makes it active (that path refreshes
+    // too). Never throws.
+    if (reportStatus === "active") refreshLeaderboard("report_submitted");
+
     // Separate sources before this report, and after it (a pending report is
     // not counted until a moderator makes it active). A repeat from the same
     // source leaves the count where it was.
-    const trustAfterRaw =
-      reportStatus === "active" ? await trustFor(admin, dataPoints) : trustBeforeRaw;
+    const [trustAfterRaw, othersExist] = await Promise.all([
+      reportStatus === "active" ? trustFor(admin, dataPoints) : Promise.resolve(trustBeforeRaw),
+      Promise.all(dataPoints.map((dp) => otherReportsExist(admin, dp, reportId))),
+    ]);
     const trustBefore = orEmpty(trustBeforeRaw);
     const trustAfter = orEmpty(trustAfterRaw);
     const before = strongestTrust(trustBefore);
@@ -375,6 +407,8 @@ export async function POST(request: NextRequest) {
           sourceCount: trustAfter[i].distinctSources,
           sourcesKnown: trustAfterRaw[i] !== null && trustBeforeRaw[i] !== null,
           isNew: trustBefore[i].totalReports === 0,
+          // True only when a lookup confirmed no other report of any status.
+          firstReport: othersExist[i] === false,
         })),
       },
     });

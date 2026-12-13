@@ -47,16 +47,16 @@ export function ReportDetailMeter({ detail }: { detail: ReportDetail }) {
   const tip = detail.next ? copy.items[detail.next].tip : null;
 
   return (
-    <div className="rounded-lg border bg-muted/30 p-4" aria-live="polite">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-medium whitespace-nowrap">
+    <div className="rounded-lg border bg-muted/30 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <p className="text-sm font-medium whitespace-nowrap" aria-live="polite" aria-atomic="true">
           {copy.title} {detail.score}/{detail.max}
         </p>
-        <div className="flex gap-1 flex-shrink-0" aria-hidden="true">
+        <div className="flex gap-1" aria-hidden="true">
           {REPORT_DETAIL_ITEMS.map((item) => (
             <span
               key={item}
-              className={`h-2 w-4 rounded-full ${detail.items[item] ? "bg-primary" : "bg-muted-foreground/25"}`}
+              className={`h-2 w-3 rounded-full ${detail.items[item] ? "bg-primary" : "bg-muted-foreground/25"}`}
             />
           ))}
         </div>
@@ -78,11 +78,16 @@ export function ReportDetailMeter({ detail }: { detail: ReportDetail }) {
           {REPORT_DETAIL_ITEMS.map((item) => (
             <li key={item} className="flex items-start gap-2">
               {detail.items[item] ? (
-                <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary" aria-label={lang === "ms" ? "Ada" : "Done"} />
+                <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary" aria-hidden="true" />
               ) : (
-                <Circle className="mt-0.5 h-4 w-4 flex-shrink-0 text-muted-foreground/50" aria-label={lang === "ms" ? "Belum" : "Not yet"} />
+                <Circle className="mt-0.5 h-4 w-4 flex-shrink-0 text-muted-foreground/50" aria-hidden="true" />
               )}
-              <span className={detail.items[item] ? "" : "text-muted-foreground"}>{copy.items[item].done}</span>
+              <span className={detail.items[item] ? "" : "text-muted-foreground"}>
+                {copy.items[item].done}
+                <span className="sr-only">
+                  {detail.items[item] ? (lang === "ms" ? " (ada)" : " (done)") : (lang === "ms" ? " (belum)" : " (not yet)")}
+                </span>
+              </span>
             </li>
           ))}
         </ul>

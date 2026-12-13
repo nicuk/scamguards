@@ -1,7 +1,8 @@
 /**
  * How DETAILED a report is: a checklist of the facts it includes, scored out
- * of REPORT_DETAIL_MAX. The submit form shows it live ("Report detail 4/7")
- * and a report can show it as "Detail: 5/7".
+ * of REPORT_DETAIL_MAX. The submit form shows it live ("Report detail 4/7"),
+ * the thank-you shows the submitted report's score ("Detail: 5/7"), and
+ * report_submitted carries it to GA4. No published report shows it yet.
  *
  * Completeness, never truth. A full score says the reporter filled things
  * in, not that anything they wrote is correct or was checked. So this score
@@ -94,7 +95,11 @@ export function scoreReportDetail(input: ReportDetailInput): ReportDetail {
   return { score, max: REPORT_DETAIL_MAX, items, next };
 }
 
-/** Score a stored report row (reports + its data_points). */
+/**
+ * Score a stored report row (reports + its data_points). Not used by a page
+ * yet: it is for the planned "Detail: N/7" on check page report cards
+ * (app/check/**), which needs amount_lost and data_points in that query.
+ */
 export function scoreStoredReport(report: {
   scam_type?: string | null;
   platform?: string | null;
