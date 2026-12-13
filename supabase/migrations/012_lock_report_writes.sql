@@ -15,9 +15,9 @@
 -- Applying this BEFORE the new code is deployed breaks report submission and
 -- disputes: the old routes write with the anon key. The file refuses to run
 -- if the current 011 is missing (submit_report, file_dispute,
--- report_trust_legacy) or if check_rate_limit is not SECURITY
--- DEFINER (locking rate_limits would then make every durable rate limit
--- fail open).
+-- admin_clear_disputed, report_trust_legacy_snapshot) or if
+-- check_rate_limit is not SECURITY DEFINER (locking rate_limits would then
+-- make every durable rate limit fail open).
 --
 -- Why: the anon key ships to every browser. 001 let it INSERT into reports
 -- and data_points WITH CHECK (true), so anyone could skip /api/submit (rate
@@ -117,8 +117,9 @@ BEGIN
     RAISE EXCEPTION '012: public.submit_report is missing. Apply 011 and deploy the new app code first.';
   END IF;
   IF to_regprocedure('public.file_dispute(text, text[], text, text, text)') IS NULL
-     OR to_regclass('public.report_trust_legacy') IS NULL THEN
-    RAISE EXCEPTION '012: an older 011 is applied (file_dispute or report_trust_legacy is missing). Apply the current 011 and deploy the new app code first.';
+     OR to_regprocedure('public.admin_clear_disputed(uuid, text)') IS NULL
+     OR to_regclass('public.report_trust_legacy_snapshot') IS NULL THEN
+    RAISE EXCEPTION '012: an older 011 is applied (file_dispute, admin_clear_disputed or report_trust_legacy_snapshot is missing). Apply the current 011 and deploy the new app code first.';
   END IF;
 
   IF NOT COALESCE((
@@ -202,7 +203,7 @@ END $$;
 --   get_scammer_stats, search_similar, normalize_phone, search_reports,
 --   get_report_details, find_duplicate_reports. Already service-role only:
 --   record_visit (008/009), submit_report, file_dispute,
---   admin_resolve_dispute, admin_delete_report (011).
+--   admin_resolve_dispute, admin_clear_disputed, admin_delete_report (011).
 --   Trigger functions (update_updated_at_column,
 --   auto_flag_suspicious_report, update_reporter_reputation, and
 --   update_report_disputed_status, whose trigger 011 dropped) cannot be

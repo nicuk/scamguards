@@ -8,7 +8,8 @@
 --   1. 011_report_trust.sql            (this file; safe while the current
 --                                       production code still runs)
 --   2. deploy the app code that calls submit_report, file_dispute,
---      admin_resolve_dispute, admin_delete_report and reads
+--      admin_resolve_dispute, admin_clear_disputed, admin_delete_report
+--      and reads
 --      get_identifier_trust
 --   3. 012_lock_report_writes.sql      (removes the anon key's write access)
 --   4. optional_reset_auto_verified.sql (optional, owner's call)
@@ -16,6 +17,21 @@
 -- Do steps 1-3 close together: a report the OLD code writes after this file
 -- is applied has no report_sources row and is not in the legacy snapshot, so
 -- it counts only as the single shared source 'unsourced' (see 2 and 3).
+--
+-- BEFORE — read-only, run on its own and keep the output: the triggers on
+-- reports and disputes (6 drops every disputes trigger that runs
+-- update_report_disputed_status; anything else that flags reports is yours
+-- to review).
+--
+--   SELECT c.relname AS table_name, t.tgname AS trigger_name,
+--          t.tgfoid::regprocedure AS function_name, t.tgenabled AS enabled,
+--          pg_get_triggerdef(t.oid) AS definition
+--     FROM pg_trigger t
+--     JOIN pg_class c ON c.oid = t.tgrelid
+--    WHERE c.relnamespace = 'public'::regnamespace
+--      AND c.relname IN ('reports', 'disputes')
+--      AND NOT t.tgisinternal
+--    ORDER BY 1, 2;
 --
 -- What it adds or changes:
 --
@@ -29,10 +45,12 @@
 --
 -- 2. Legacy snapshot. The FIRST time this file runs, it copies the id of
 --    every report that exists into report_trust_legacy and writes the
---    one-row marker report_trust_cutoff, both in one statement. Later runs
---    see the marker and add nothing, so a report written after the first
---    run never becomes legacy, whatever its created_at says. Both tables
---    are service role only; a legacy row goes when its report is deleted.
+--    one-row marker report_trust_legacy_snapshot, both in one statement.
+--    Later runs see the marker and add nothing, so a report written after
+--    the first run never becomes legacy, whatever its created_at says. The
+--    marker lives next to the snapshot it describes; report_trust_cutoff
+--    (an earlier draft's timestamp marker) is dropped if present. All are
+--    service role only; a legacy row goes when its report is deleted.
 --
 -- 3. get_identifier_trust(type, normalized_value): the single source of truth
 --    for "how many separate sources reported this exact identifier", plus
@@ -58,36 +76,45 @@
 --    reports_status_allowed: active, pending, under_review, removed. Any
 --    OTHER check that mentions status is left alone and named in a NOTICE.
 --    If a row holds a status outside the four, the block raises an error
---    before touching any constraint.
+--    before touching any constraint. Afterwards it writes one 'active' and
+--    one 'pending' test report and rolls both back; if a remaining CHECK
+--    rejects 'pending' but not 'active', the whole block fails and names it.
 --
 -- 5. submit_report(...): writes a report, its report_sources row and its
 --    data points in one transaction and returns the report id. Service role
 --    only (/api/submit).
 --
 -- 6. Disputes are pending records until a moderator decides.
---    - The on_dispute_created trigger is dropped (its function stays): a new
+--    - Every trigger on disputes that runs update_report_disputed_status
+--      (on_dispute_created in 001) is dropped; the function stays. A new
 --      dispute no longer sets reports.is_disputed. Flags already set are
 --      left as they are; a moderator can clear them in the dashboard.
 --    - disputes gets disputed_info, resolved_at, resolved_by; report_id may
 --      be NULL (a dispute that matched no report). The existing status
 --      column is reused: pending, resolved (= upheld), rejected.
---    - The disputes -> reports foreign key becomes ON DELETE SET NULL, so
---      deleting a report keeps its disputes.
+--    - The disputes.report_id -> reports foreign key becomes ON DELETE SET
+--      NULL, so deleting a report keeps its disputes. If some disputes
+--      already point at missing reports, the block stops and says how to
+--      list them.
 --    - dispute_sources: the network hash of whoever filed each dispute, for
 --      tracing abuse. Service role only.
 --    - file_dispute(...): stores a dispute against every report with an
---      exactly matching identifier, or one unmatched dispute. Service role
---      only (/api/dispute).
+--      exactly matching identifier, or one unmatched dispute; stores nothing
+--      when the same network already has 10 pending dispute rows from the
+--      last 24 hours. Service role only (/api/dispute).
 --    - admin_resolve_dispute(...): uphold (report is_disputed = true) or
 --      reject (is_disputed = false unless another upheld dispute remains).
---      Service role only (/api/admin/disputes).
+--      admin_clear_disputed(...): is_disputed = false and the report's
+--      upheld disputes become rejected, together. Service role only
+--      (/api/admin/disputes, /api/admin/reports).
 --
 -- 7. admin_delete_report(id): deletes a report and its data points in one
 --    transaction, keeping its disputes (report_id set to NULL). Service role
 --    only (/api/admin/reports).
 --
--- Nothing existing is dropped other than the status allow-list CHECK in 4,
--- the trigger in 6 and the re-created foreign key in 6.
+-- Nothing existing is dropped other than the status allow-list CHECKs in 4,
+-- the triggers and the re-created foreign key in 6, and the earlier draft's
+-- report_trust_cutoff table in 2.
 -- data_points.report_count stays in place but is no longer written or read
 -- by the app.
 
@@ -118,31 +145,42 @@ GRANT SELECT, INSERT, DELETE ON public.report_sources TO service_role;
 -- 2. LEGACY SNAPSHOT (reports that existed when this file first ran)
 -- ============================================
 
-CREATE TABLE IF NOT EXISTS public.report_trust_cutoff (
-  id BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (id),   -- at most one row
-  applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
+-- An earlier draft of this file marked "already applied" with this table
+-- and no snapshot. Dropping it means a database that ran that draft gets
+-- a snapshot now instead of being treated as done.
+DROP TABLE IF EXISTS public.report_trust_cutoff;
 
 CREATE TABLE IF NOT EXISTS public.report_trust_legacy (
   report_id UUID PRIMARY KEY REFERENCES public.reports(id) ON DELETE CASCADE
 );
 
-ALTER TABLE public.report_trust_cutoff ENABLE ROW LEVEL SECURITY;
+-- One row once the snapshot above has been taken.
+CREATE TABLE IF NOT EXISTS public.report_trust_legacy_snapshot (
+  id BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (id),   -- at most one row
+  taken_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  report_count INTEGER NOT NULL
+);
+
 ALTER TABLE public.report_trust_legacy ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.report_trust_cutoff FROM PUBLIC, anon, authenticated;
+ALTER TABLE public.report_trust_legacy_snapshot ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.report_trust_legacy FROM PUBLIC, anon, authenticated;
-GRANT SELECT ON public.report_trust_cutoff TO service_role;
+REVOKE ALL ON public.report_trust_legacy_snapshot FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.report_trust_legacy TO service_role;
+GRANT SELECT ON public.report_trust_legacy_snapshot TO service_role;
 
 -- One statement, so the marker and the snapshot are written together or
 -- not at all. The marker row makes every later run a no-op.
 DO $$
+DECLARE
+  v_count INTEGER;
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM public.report_trust_cutoff) THEN
+  IF NOT EXISTS (SELECT 1 FROM public.report_trust_legacy_snapshot) THEN
     INSERT INTO public.report_trust_legacy (report_id)
     SELECT id FROM public.reports
     ON CONFLICT (report_id) DO NOTHING;
-    INSERT INTO public.report_trust_cutoff (id) VALUES (TRUE);
+    SELECT COUNT(*) INTO v_count FROM public.report_trust_legacy;
+    INSERT INTO public.report_trust_legacy_snapshot (id, report_count) VALUES (TRUE, v_count);
+    RAISE NOTICE '011: legacy snapshot taken: % reports', v_count;
   END IF;
 END $$;
 
@@ -240,6 +278,12 @@ DO $$
 DECLARE
   v_con RECORD;
   v_bad TEXT;
+  v_status TEXT;
+  v_result TEXT;
+  v_active TEXT;
+  v_pending TEXT;
+  v_name TEXT;
+  v_msg TEXT;
   v_allow_list CONSTANT TEXT :=
     '^CHECK \(\(\(?status\)?(::text)? = ANY \(\(?ARRAY\[(''[^'']*''::[a-z ]+(, )?)+\]\)?(::text\[\])?\)\)\)( NOT VALID)?$';
   v_single CONSTANT TEXT :=
@@ -278,6 +322,38 @@ BEGIN
     ALTER TABLE public.reports
       ADD CONSTRAINT reports_status_allowed
       CHECK (status IN ('active', 'pending', 'under_review', 'removed'));
+  END IF;
+
+  -- Probe: write one 'active' and one 'pending' test report, each in a
+  -- sub-block that always ends in an error, so the row and anything its
+  -- triggers wrote are rolled back. Comparing the two keeps NOT NULL
+  -- columns, triggers or other checks that reject both out of the verdict.
+  FOREACH v_status IN ARRAY ARRAY['active', 'pending'] LOOP
+    BEGIN
+      INSERT INTO public.reports (scam_type, status, description)
+      VALUES ('other', v_status, '011 status probe (rolled back)');
+      RAISE EXCEPTION '011 status probe' USING ERRCODE = 'P0011';
+    EXCEPTION
+      WHEN SQLSTATE 'P0011' THEN
+        v_result := 'ok';
+      WHEN check_violation THEN
+        GET STACKED DIAGNOSTICS v_name = CONSTRAINT_NAME;
+        v_result := 'check:' || v_name;
+      WHEN OTHERS THEN
+        GET STACKED DIAGNOSTICS v_msg = MESSAGE_TEXT;
+        v_result := 'error:' || v_msg;
+    END;
+    IF v_status = 'active' THEN v_active := v_result; ELSE v_pending := v_result; END IF;
+  END LOOP;
+
+  IF v_pending = 'ok' THEN
+    RAISE NOTICE '011: probe: reports accepts status pending';
+  ELSIF v_pending LIKE 'check:%' AND v_pending IS DISTINCT FROM v_active THEN
+    RAISE EXCEPTION '011: CHECK constraint % on reports still rejects status ''pending'' (a test row with status ''active'' passes). Nothing was changed. Rewrite that constraint so it allows active, pending, under_review and removed, then run 011 again.',
+      substr(v_pending, 7);
+  ELSE
+    RAISE WARNING '011: could not tell whether reports accepts status pending (active test row: %, pending test row: %). Check by hand that a pending report can be inserted.',
+      v_active, v_pending;
   END IF;
 END $$;
 
@@ -363,9 +439,26 @@ GRANT EXECUTE ON FUNCTION public.submit_report(
 -- 6. DISPUTES: pending until a moderator decides
 -- ============================================
 
--- A new dispute no longer flags the report by itself. The function
--- update_report_disputed_status() is left in place, unused.
-DROP TRIGGER IF EXISTS on_dispute_created ON public.disputes;
+-- A new dispute no longer flags the report by itself: drop every trigger
+-- on disputes that runs update_report_disputed_status(), whatever it is
+-- called. The function is left in place, unused.
+DO $$
+DECLARE
+  v_trg RECORD;
+BEGIN
+  IF to_regprocedure('public.update_report_disputed_status()') IS NOT NULL THEN
+    FOR v_trg IN
+      SELECT t.tgname
+        FROM pg_trigger t
+       WHERE t.tgrelid = 'public.disputes'::regclass
+         AND NOT t.tgisinternal
+         AND t.tgfoid = 'public.update_report_disputed_status()'::regprocedure
+    LOOP
+      EXECUTE format('DROP TRIGGER %I ON public.disputes', v_trg.tgname);
+      RAISE NOTICE '011: dropped trigger % on disputes (it flagged reports on every new dispute)', v_trg.tgname;
+    END LOOP;
+  END IF;
+END $$;
 
 -- Lifecycle columns. status already exists (001: pending / resolved /
 -- rejected); resolved is used for "upheld". No-ops where already present.
@@ -375,19 +468,28 @@ ALTER TABLE public.disputes ADD COLUMN IF NOT EXISTS disputed_info TEXT;
 ALTER TABLE public.disputes ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMPTZ;
 ALTER TABLE public.disputes ADD COLUMN IF NOT EXISTS resolved_by TEXT;
 
--- Deleting a report keeps its disputes: re-create the foreign key to
--- reports as ON DELETE SET NULL (001 made it ON DELETE CASCADE; the
--- constraint name is looked up, not assumed).
+-- Deleting a report keeps its disputes: re-create the foreign key on
+-- disputes.report_id as ON DELETE SET NULL (001 made it ON DELETE CASCADE;
+-- the constraint name is looked up, not assumed). Keys on other columns
+-- are left alone. The new key is added NOT VALID and then validated, after
+-- a check for disputes that point at reports that no longer exist.
 DO $$
 DECLARE
   v_con RECORD;
+  v_col SMALLINT;
+  v_orphans BIGINT;
 BEGIN
+  SELECT attnum INTO v_col
+    FROM pg_attribute
+   WHERE attrelid = 'public.disputes'::regclass AND attname = 'report_id' AND NOT attisdropped;
+
   FOR v_con IN
     SELECT conname
       FROM pg_constraint
      WHERE conrelid = 'public.disputes'::regclass
        AND contype = 'f'
        AND confrelid = 'public.reports'::regclass
+       AND conkey = ARRAY[v_col]
        AND confdeltype <> 'n'
   LOOP
     EXECUTE format('ALTER TABLE public.disputes DROP CONSTRAINT %I', v_con.conname);
@@ -399,10 +501,20 @@ BEGIN
      WHERE conrelid = 'public.disputes'::regclass
        AND contype = 'f'
        AND confrelid = 'public.reports'::regclass
+       AND conkey = ARRAY[v_col]
   ) THEN
+    SELECT COUNT(*) INTO v_orphans
+      FROM public.disputes d
+     WHERE d.report_id IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM public.reports r WHERE r.id = d.report_id);
+    IF v_orphans > 0 THEN
+      RAISE EXCEPTION '011: % disputes point at reports that no longer exist, so the disputes.report_id foreign key cannot be added. Nothing was changed. List them with: SELECT id, report_id, created_at, disputed_info FROM public.disputes d WHERE report_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.reports r WHERE r.id = d.report_id); then keep them unattached with UPDATE public.disputes d SET report_id = NULL WHERE <same condition>; and run 011 again.',
+        v_orphans;
+    END IF;
     ALTER TABLE public.disputes
       ADD CONSTRAINT disputes_report_id_fkey
-      FOREIGN KEY (report_id) REFERENCES public.reports(id) ON DELETE SET NULL;
+      FOREIGN KEY (report_id) REFERENCES public.reports(id) ON DELETE SET NULL NOT VALID;
+    ALTER TABLE public.disputes VALIDATE CONSTRAINT disputes_report_id_fkey;
   END IF;
 END $$;
 
@@ -412,6 +524,10 @@ CREATE TABLE IF NOT EXISTS public.dispute_sources (
   source_hash TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+-- file_dispute's per-source cap
+CREATE INDEX IF NOT EXISTS idx_dispute_sources_source_recent
+  ON public.dispute_sources (source_hash, created_at DESC);
+
 ALTER TABLE public.dispute_sources ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.dispute_sources FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, DELETE ON public.dispute_sources TO service_role;
@@ -420,7 +536,9 @@ GRANT SELECT, INSERT, DELETE ON public.dispute_sources TO service_role;
 -- would have as an identifier (lib/dispute.ts exactMatchCandidates); an
 -- empty array stores one unmatched dispute. Exact matches only, on any
 -- data point type, at most 50 reports. Returns how many reports the
--- dispute was attached to (0 = unmatched). Touches no report.
+-- dispute was attached to (0 = unmatched), or -1 when this source already
+-- has 10 or more PENDING dispute rows from the last 24 hours, in which case
+-- nothing is stored (the route answers 429). Touches no report.
 CREATE OR REPLACE FUNCTION public.file_dispute(
   p_disputed_info TEXT,
   p_candidates TEXT[],
@@ -443,6 +561,15 @@ BEGIN
   END IF;
   IF p_disputed_info IS NULL OR p_disputed_info !~ '[^[:space:]]' THEN
     RAISE EXCEPTION 'file_dispute: disputed info is required' USING ERRCODE = '22023';
+  END IF;
+
+  IF (SELECT COUNT(*)
+        FROM public.dispute_sources s
+        JOIN public.disputes d ON d.id = s.dispute_id
+       WHERE s.source_hash = p_source_hash
+         AND s.created_at > NOW() - INTERVAL '24 hours'
+         AND d.status = 'pending') >= 10 THEN
+    RETURN -1;
   END IF;
 
   SELECT COALESCE(array_agg(m.report_id), '{}')
@@ -535,6 +662,45 @@ $$;
 REVOKE ALL ON FUNCTION public.admin_resolve_dispute(UUID, BOOLEAN, TEXT)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_resolve_dispute(UUID, BOOLEAN, TEXT)
+  TO service_role;
+
+-- "Clear disputed" on a report: is_disputed = false and every upheld
+-- ('resolved') dispute on it becomes rejected, in one transaction, so the
+-- flag and the dispute records agree. Returns the report's moderation
+-- columns afterwards, or NULL for an unknown id.
+CREATE OR REPLACE FUNCTION public.admin_clear_disputed(
+  p_report_id UUID,
+  p_admin TEXT
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+DECLARE
+  v_after JSONB;
+BEGIN
+  UPDATE public.reports
+     SET is_disputed = FALSE
+   WHERE id = p_report_id
+  RETURNING jsonb_build_object('id', id, 'is_verified', is_verified,
+                               'status', status, 'is_disputed', is_disputed)
+    INTO v_after;
+  IF v_after IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  UPDATE public.disputes
+     SET status = 'rejected', resolved_at = NOW(), resolved_by = p_admin
+   WHERE report_id = p_report_id AND status = 'resolved';
+
+  RETURN v_after;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_clear_disputed(UUID, TEXT)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_clear_disputed(UUID, TEXT)
   TO service_role;
 
 -- ============================================

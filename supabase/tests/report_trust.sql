@@ -10,6 +10,10 @@
 --
 -- Every check raises an exception on failure, so the run stops at the first
 -- failing check; each passing check prints "NOTICE:  PASS: ...".
+-- Two re-runs of 011 are EXPECTED to fail (a CHECK that still rejects
+-- 'pending', and disputes pointing at missing reports): they run between
+-- \set ON_ERROR_STOP off / on, and the next check reads psql's
+-- :'LAST_ERROR_MESSAGE', so a re-run that does not fail fails the check.
 --
 -- What it stands in for:
 --   - roles anon / authenticated / service_role (service_role BYPASSRLS) and
@@ -120,20 +124,60 @@ SELECT pg_temp.check('before 011: anon can insert a report + data point (old pat
   (SELECT COUNT(*) FROM old_path_ids WHERE phase = 'before_011') = 1);
 CREATE TEMP TABLE reports_before_011 AS SELECT id FROM public.reports;
 
+-- F1 fixture: an earlier draft of 011 left a filled one-row marker table
+-- report_trust_cutoff and no snapshot. The current 011 must still take the
+-- snapshot.
+CREATE TABLE public.report_trust_cutoff (
+  id BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (id),
+  applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+INSERT INTO public.report_trust_cutoff (id) VALUES (TRUE);
+
+-- F3 fixture: a second trigger, under another name, that also flags
+-- reports on a new dispute
+CREATE TRIGGER zz_dashboard_made_dispute_flag
+  AFTER INSERT ON public.disputes
+  FOR EACH ROW EXECUTE FUNCTION public.update_report_disputed_status();
+
+-- F6 fixture: another foreign key from disputes to reports, on a different
+-- column; 011 must leave it alone
+ALTER TABLE public.disputes
+  ADD COLUMN related_report_id UUID REFERENCES public.reports(id) ON DELETE CASCADE;
+
+-- 011's BEFORE query (copied from its header) parses and runs
+CREATE TEMP TABLE triggers_before AS
+SELECT c.relname AS table_name, t.tgname AS trigger_name,
+       t.tgfoid::regprocedure AS function_name, t.tgenabled AS enabled,
+       pg_get_triggerdef(t.oid) AS definition
+  FROM pg_trigger t
+  JOIN pg_class c ON c.oid = t.tgrelid
+ WHERE c.relnamespace = 'public'::regnamespace
+   AND c.relname IN ('reports', 'disputes')
+   AND NOT t.tgisinternal
+ ORDER BY 1, 2;
+SELECT pg_temp.check('011 BEFORE query lists both disputes triggers that flag reports',
+  (SELECT array_agg(trigger_name::TEXT ORDER BY trigger_name) FROM triggers_before
+    WHERE table_name = 'disputes' AND function_name::TEXT = 'update_report_disputed_status()')
+  = ARRAY['on_dispute_created', 'zz_dashboard_made_dispute_flag']);
+
 -- ---------------------------------------------------------------------------
 -- 3. Apply 011 twice (idempotency); the snapshot does not grow
 -- ---------------------------------------------------------------------------
 \ir ../migrations/011_report_trust.sql
-CREATE TEMP TABLE cutoff_first AS SELECT applied_at FROM public.report_trust_cutoff;
+CREATE TEMP TABLE marker_first AS SELECT taken_at, report_count FROM public.report_trust_legacy_snapshot;
 \ir ../migrations/011_report_trust.sql
 SELECT pg_temp.check('011 applied twice', to_regclass('public.report_sources') IS NOT NULL);
-SELECT pg_temp.check('re-applying 011 keeps one cutoff row and does not move it',
-  (SELECT COUNT(*) FROM public.report_trust_cutoff) = 1
-  AND (SELECT applied_at FROM public.report_trust_cutoff) = (SELECT applied_at FROM cutoff_first));
-SELECT pg_temp.check('legacy snapshot = exactly the reports that existed before 011',
+SELECT pg_temp.check('re-applying 011 keeps one snapshot marker and does not move it',
+  (SELECT COUNT(*) FROM public.report_trust_legacy_snapshot) = 1
+  AND (SELECT (taken_at, report_count) FROM public.report_trust_legacy_snapshot)
+      = (SELECT (taken_at, report_count) FROM marker_first));
+SELECT pg_temp.check('legacy snapshot = exactly the reports that existed before 011, despite the old draft marker',
   (SELECT array_agg(report_id ORDER BY report_id) FROM public.report_trust_legacy)
   = (SELECT array_agg(id ORDER BY id) FROM reports_before_011)
-  AND (SELECT COUNT(*) FROM reports_before_011) > 0);
+  AND (SELECT COUNT(*) FROM reports_before_011) > 0
+  AND (SELECT report_count FROM public.report_trust_legacy_snapshot) = (SELECT COUNT(*) FROM reports_before_011));
+SELECT pg_temp.check('the earlier draft marker table report_trust_cutoff is gone',
+  to_regclass('public.report_trust_cutoff') IS NULL);
 
 -- reports.status (N3): pure allow-lists replaced by reports_status_allowed,
 -- the unrelated check left alone
@@ -174,6 +218,44 @@ BEGIN
     RAISE NOTICE 'PASS: status CHECK rejects other values';
   END;
 END $$;
+SELECT pg_temp.check('the status probe left no test report behind',
+  NOT EXISTS (SELECT 1 FROM public.reports WHERE description LIKE '011 status probe%'));
+
+-- F2: a CHECK that is not a plain allow-list but still rejects 'pending'
+-- (the reviewer's case) makes 011 fail and name it. Run with
+-- ON_ERROR_STOP off and read the error back.
+ALTER TABLE public.reports
+  ADD CONSTRAINT reports_status_and_type
+  CHECK (status IN ('active', 'under_review', 'removed') AND scam_type IS NOT NULL) NOT VALID;
+CREATE TEMP TABLE probe_reports_before AS SELECT COUNT(*) AS n FROM public.reports;
+\set ON_ERROR_STOP off
+\ir ../migrations/011_report_trust.sql
+\set ON_ERROR_STOP on
+SELECT pg_temp.check('011 fails, naming the remaining CHECK that rejects pending',
+  :'LAST_ERROR_MESSAGE' LIKE '%CHECK constraint reports_status_and_type on reports still rejects status ''pending''%');
+SELECT pg_temp.check('the failed probe left no test report behind and kept reports_status_allowed',
+  (SELECT COUNT(*) FROM public.reports) = (SELECT n FROM probe_reports_before)
+  AND EXISTS (SELECT 1 FROM pg_constraint
+               WHERE conrelid = 'public.reports'::regclass AND conname = 'reports_status_allowed'));
+ALTER TABLE public.reports DROP CONSTRAINT reports_status_and_type;
+
+-- F6: disputes pointing at missing reports stop 011 with a message that
+-- says how to list them (instead of a raw foreign key error)
+ALTER TABLE public.disputes DROP CONSTRAINT disputes_report_id_fkey;
+INSERT INTO public.disputes (report_id, reason, contact_email, disputed_info)
+VALUES (gen_random_uuid(), 'orphan', 'orphan@x.test', 'orphan');
+\set ON_ERROR_STOP off
+\ir ../migrations/011_report_trust.sql
+\set ON_ERROR_STOP on
+SELECT pg_temp.check('orphaned disputes: 011 stops and says how to list them',
+  :'LAST_ERROR_MESSAGE' LIKE '%1 disputes point at reports that no longer exist%'
+  AND :'LAST_ERROR_MESSAGE' LIKE '%SELECT id, report_id, created_at, disputed_info FROM public.disputes d%');
+UPDATE public.disputes SET report_id = NULL WHERE reason = 'orphan';
+\ir ../migrations/011_report_trust.sql
+SELECT pg_temp.check('after unlinking the orphan, 011 re-adds the key, validated, ON DELETE SET NULL',
+  (SELECT convalidated AND confdeltype = 'n' FROM pg_constraint
+    WHERE conrelid = 'public.disputes'::regclass AND conname = 'disputes_report_id_fkey'));
+DELETE FROM public.disputes WHERE reason = 'orphan';
 
 -- 011 must be safe while the OLD code still runs: the old path still works
 SET ROLE anon;
@@ -491,9 +573,10 @@ BEGIN
 END $$;
 
 -- disputes (011, N1): pending records; filing never flags a report
-SELECT pg_temp.check('the on_dispute_created trigger is gone; its function is kept',
+SELECT pg_temp.check('every disputes trigger running update_report_disputed_status is gone; the function is kept',
   NOT EXISTS (SELECT 1 FROM pg_trigger
-               WHERE tgrelid = 'public.disputes'::regclass AND tgname = 'on_dispute_created')
+               WHERE tgrelid = 'public.disputes'::regclass
+                 AND tgfoid = 'public.update_report_disputed_status()'::regprocedure)
   AND to_regprocedure('public.update_report_disputed_status()') IS NOT NULL);
 SELECT pg_temp.check('disputes has the lifecycle columns (status default pending, resolved_at, resolved_by, disputed_info)',
   (SELECT array_agg(column_name::TEXT ORDER BY column_name) FROM information_schema.columns
@@ -504,10 +587,14 @@ SELECT pg_temp.check('disputes has the lifecycle columns (status default pending
         WHERE table_schema = 'public' AND table_name = 'disputes' AND column_name = 'status') LIKE '%pending%'
   AND (SELECT is_nullable FROM information_schema.columns
         WHERE table_schema = 'public' AND table_name = 'disputes' AND column_name = 'report_id') = 'YES');
-SELECT pg_temp.check('disputes -> reports foreign key is ON DELETE SET NULL',
-  (SELECT array_agg(confdeltype::TEXT) FROM pg_constraint
-    WHERE conrelid = 'public.disputes'::regclass AND contype = 'f'
-      AND confrelid = 'public.reports'::regclass) = ARRAY['n']);
+SELECT pg_temp.check('disputes.report_id key is ON DELETE SET NULL and validated; the key on another column is untouched',
+  (SELECT array_agg(a.attname::TEXT || '=' || c.confdeltype::TEXT || CASE WHEN c.convalidated THEN '+v' ELSE '' END
+                    ORDER BY a.attname)
+     FROM pg_constraint c
+     JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+    WHERE c.conrelid = 'public.disputes'::regclass AND c.contype = 'f'
+      AND c.confrelid = 'public.reports'::regclass)
+  = ARRAY['related_report_id=c+v', 'report_id=n+v']);
 
 CREATE TEMP TABLE dispute_case (label TEXT, id UUID);
 GRANT ALL ON dispute_case TO service_role;
@@ -606,6 +693,81 @@ BEGIN
 END $$;
 RESET ROLE;
 
+-- F8: one network may have at most 10 pending dispute rows from the last
+-- 24 hours; past that, file_dispute stores nothing and returns -1
+SET ROLE service_role;
+DO $$
+DECLARE
+  n INTEGER;
+  rows_before BIGINT;
+BEGIN
+  -- 4 reports carry 60130000001 (3 active, 1 pending): 4 rows per filing
+  n := public.file_dispute('0130000001', ARRAY['60130000001'], 'cap', 'cap@x.test', 'dsrc_cap');
+  n := public.file_dispute('0130000001', ARRAY['60130000001'], 'cap', 'cap@x.test', 'dsrc_cap');
+  PERFORM pg_temp.check('fixture: 8 pending rows for one source, still under the cap',
+    n > 0 AND (SELECT COUNT(*) FROM public.dispute_sources WHERE source_hash = 'dsrc_cap') = 8);
+  n := public.file_dispute('0130000001', ARRAY['60130000001'], 'cap', 'cap@x.test', 'dsrc_cap');
+  PERFORM pg_temp.check('a filing that crosses 10 is still stored (the cap is checked before)',
+    n > 0 AND (SELECT COUNT(*) FROM public.dispute_sources WHERE source_hash = 'dsrc_cap') = 12);
+  SELECT COUNT(*) INTO rows_before FROM public.disputes;
+  n := public.file_dispute('0130000001', ARRAY['60130000001'], 'cap', 'cap@x.test', 'dsrc_cap');
+  PERFORM pg_temp.check('at 10+ pending rows in 24h the source is capped: -1, nothing stored',
+    n = -1 AND (SELECT COUNT(*) FROM public.disputes) = rows_before);
+  n := public.file_dispute('nothing matches', '{}', 'cap', 'cap@x.test', 'dsrc_cap');
+  PERFORM pg_temp.check('the cap also applies to unmatched disputes',
+    n = -1 AND (SELECT COUNT(*) FROM public.disputes) = rows_before);
+  n := public.file_dispute('nothing matches', '{}', 'other', 'o@x.test', 'dsrc_other');
+  PERFORM pg_temp.check('another source is not capped', n = 0);
+  -- decided disputes do not count towards the cap
+  UPDATE public.disputes SET status = 'rejected'
+   WHERE id IN (SELECT dispute_id FROM public.dispute_sources WHERE source_hash = 'dsrc_cap');
+  n := public.file_dispute('nothing matches', '{}', 'cap', 'cap@x.test', 'dsrc_cap');
+  PERFORM pg_temp.check('once its disputes are decided the source can file again', n = 0);
+  -- older than 24 hours does not count either
+  UPDATE public.disputes SET status = 'pending'
+   WHERE id IN (SELECT dispute_id FROM public.dispute_sources WHERE source_hash = 'dsrc_cap');
+  UPDATE public.dispute_sources SET created_at = NOW() - INTERVAL '25 hours' WHERE source_hash = 'dsrc_cap';
+  n := public.file_dispute('nothing matches', '{}', 'cap', 'cap@x.test', 'dsrc_cap');
+  PERFORM pg_temp.check('pending rows older than 24 hours do not count', n = 0);
+END $$;
+RESET ROLE;
+
+-- F7: clearing a report's disputed flag also rejects its upheld disputes
+SET ROLE service_role;
+DO $$
+DECLARE
+  v UUID;
+  d1 UUID;
+  d2 UUID;
+  r JSONB;
+BEGIN
+  SELECT report_id INTO v FROM public.report_sources WHERE source_hash = 'src_sr2' LIMIT 1;
+  PERFORM public.file_dispute('0130000001', ARRAY['60130000001'], 'clear-1', 'c@x.test', 'dsrc_clear1');
+  PERFORM public.file_dispute('0130000001', ARRAY['60130000001'], 'clear-2', 'c@x.test', 'dsrc_clear2');
+  SELECT d.id INTO d1 FROM public.disputes d JOIN public.dispute_sources s ON s.dispute_id = d.id
+   WHERE s.source_hash = 'dsrc_clear1' AND d.report_id = v;
+  SELECT d.id INTO d2 FROM public.disputes d JOIN public.dispute_sources s ON s.dispute_id = d.id
+   WHERE s.source_hash = 'dsrc_clear2' AND d.report_id = v;
+  PERFORM public.admin_resolve_dispute(d1, TRUE, 'mod@x.test');
+  PERFORM pg_temp.check('fixture: report flagged by an upheld dispute, a second one pending',
+    (SELECT is_disputed FROM public.reports WHERE id = v)
+    AND (SELECT status FROM public.disputes WHERE id = d2) = 'pending');
+  r := public.admin_clear_disputed(v, 'mod2@x.test');
+  PERFORM pg_temp.check('admin_clear_disputed: flag false, upheld dispute rejected by the moderator, pending one untouched',
+    NOT (SELECT is_disputed FROM public.reports WHERE id = v)
+    AND NOT (r ->> 'is_disputed')::BOOLEAN AND r ->> 'id' = v::TEXT
+    AND (SELECT status = 'rejected' AND resolved_by = 'mod2@x.test' FROM public.disputes WHERE id = d1)
+    AND (SELECT status FROM public.disputes WHERE id = d2) = 'pending'
+    AND NOT EXISTS (SELECT 1 FROM public.disputes WHERE report_id = v AND status = 'resolved'));
+  -- rejecting the pending one later cannot bring the flag back
+  PERFORM public.admin_resolve_dispute(d2, FALSE, 'mod@x.test');
+  PERFORM pg_temp.check('a later reject leaves the cleared flag false',
+    NOT (SELECT is_disputed FROM public.reports WHERE id = v));
+  PERFORM pg_temp.check('admin_clear_disputed on an unknown id -> NULL',
+    public.admin_clear_disputed(gen_random_uuid(), 'mod@x.test') IS NULL);
+END $$;
+RESET ROLE;
+
 -- New tables and functions: service role only
 DO $$
 DECLARE
@@ -615,7 +777,8 @@ BEGIN
   FOREACH v_fn IN ARRAY ARRAY[
     'public.file_dispute(text, text[], text, text, text)',
     'public.admin_resolve_dispute(uuid, boolean, text)',
-    'public.admin_delete_report(uuid)'
+    'public.admin_delete_report(uuid)',
+    'public.admin_clear_disputed(uuid, text)'
   ] LOOP
     PERFORM pg_temp.check(format('%s: SECURITY INVOKER, empty search_path, service_role only', v_fn),
       (SELECT NOT prosecdef AND proconfig = ARRAY['search_path=""'] FROM pg_proc WHERE oid = v_fn::regprocedure)
@@ -624,7 +787,7 @@ BEGIN
       AND NOT has_function_privilege('authenticated', v_fn, 'EXECUTE'));
   END LOOP;
   FOREACH v_tbl IN ARRAY ARRAY['public.dispute_sources', 'public.report_trust_legacy',
-                               'public.report_trust_cutoff', 'public.report_sources'] LOOP
+                               'public.report_trust_legacy_snapshot', 'public.report_sources'] LOOP
     PERFORM pg_temp.check(format('%s: no privilege at all for anon / authenticated, SELECT for service_role', v_tbl),
       NOT has_table_privilege('anon', v_tbl, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
       AND NOT has_table_privilege('authenticated', v_tbl, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
@@ -674,10 +837,10 @@ BEGIN
     RAISE NOTICE 'PASS: anon cannot write report_sources';
   END;
   BEGIN
-    PERFORM 1 FROM public.report_trust_cutoff;
-    RAISE EXCEPTION 'FAIL: anon can read report_trust_cutoff';
+    PERFORM 1 FROM public.report_trust_legacy_snapshot;
+    RAISE EXCEPTION 'FAIL: anon can read report_trust_legacy_snapshot';
   EXCEPTION WHEN insufficient_privilege THEN
-    RAISE NOTICE 'PASS: anon cannot read or move report_trust_cutoff';
+    RAISE NOTICE 'PASS: anon cannot read or move the snapshot marker';
   END;
   BEGIN
     INSERT INTO public.report_trust_legacy (report_id) SELECT id FROM public.reports LIMIT 1;
