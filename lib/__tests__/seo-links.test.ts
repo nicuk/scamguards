@@ -100,3 +100,28 @@ describe("landing page content", () => {
     }
   });
 });
+
+describe("facts a reviewer could not confirm stay out", () => {
+  const corpus = JSON.stringify([SCAM_TYPES, BLOG_POSTS, LANDING_PAGES]);
+
+  it("has no unconfirmed figures, numbers or dead links", () => {
+    for (const phrase of [
+      "66,507",
+      "209,990",
+      "1-800-888-030",
+      "sfrv2.rmp.gov.my",
+      "2610 1559",
+      "Local Government Development",
+      "Pembangunan Kerajaan Tempatan",
+      "unlawful transactions",
+      "transaksi haram",
+    ]) {
+      expect(corpus, phrase).not.toContain(phrase);
+    }
+  });
+
+  it("gives the NSRC 997 line the same hours everywhere (24 hours, per MyGOV)", () => {
+    expect(corpus).not.toMatch(/8am to 8pm|8 pagi hingga 8 malam/);
+    expect(corpus).toContain("Ministry of Housing and Local Government");
+  });
+});

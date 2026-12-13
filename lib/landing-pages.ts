@@ -84,7 +84,7 @@ export const LANDING_PAGES: LandingPage[] = [
         {
           heading: "Apa itu akaun keldai?",
           content:
-            "Akaun keldai (mule account) ialah akaun bank yang digunakan sindiket untuk menerima dan memindahkan wang hasil penipuan. Akaun itu selalunya milik orang lain yang menyewakan atau menjual akaun mereka, jadi **nama pada akaun selalunya bukan nama scammer sebenar**. Sebab itu, semak nombor akaun, bukan nama.\n\nKanun Keseksaan dipinda pada 2024 untuk menangani akaun keldai. Membenarkan orang lain menggunakan atau mengawal akaun bank anda kini satu kesalahan di bawah seksyen 424B, dan menjalankan transaksi haram melalui akaun ialah kesalahan di bawah seksyen 424C.\n\n**Jangan sewa, jual atau pinjamkan akaun bank, kad ATM atau perbankan internet anda kepada sesiapa**, walaupun ditawarkan bayaran atau 'kerja sambilan'. Tawaran seperti ini biasa dalam [scam kerja Telegram](/scams/telegram-job-scam).",
+            "Akaun keldai (mule account) ialah akaun bank yang digunakan sindiket untuk menerima dan memindahkan wang hasil penipuan. Akaun itu selalunya milik orang lain yang menyewakan atau menjual akaun mereka, jadi **nama pada akaun selalunya bukan nama scammer sebenar**. Sebab itu, semak nombor akaun, bukan nama.\n\nKanun Keseksaan dipinda pada 2024 untuk menangani akaun keldai. Membenarkan orang lain menggunakan atau mengawal akaun bank anda kini satu kesalahan di bawah seksyen 424B, dan menjalankan transaksi melalui akaun tanpa tujuan yang sah ialah kesalahan di bawah seksyen 424C.\n\n**Jangan sewa, jual atau pinjamkan akaun bank, kad ATM atau perbankan internet anda kepada sesiapa**, walaupun ditawarkan bayaran atau 'kerja sambilan'. Tawaran seperti ini biasa dalam [scam kerja Telegram](/scams/telegram-job-scam).",
         },
         {
           heading: "Tanda akaun bank yang mencurigakan",
@@ -138,7 +138,7 @@ export const LANDING_PAGES: LandingPage[] = [
         {
           heading: "What is a mule account (akaun keldai)?",
           content:
-            "A mule account is a bank account that a syndicate uses to receive and move scam money. It usually belongs to someone else who rented or sold it, so **the name on the account is often not the scammer's**. Check the account number, not the name.\n\nThe Penal Code was amended in 2024 to target mule accounts. Letting someone else use or control your bank account is now an offence under section 424B, and carrying out unlawful transactions through an account is an offence under section 424C.\n\n**Never rent, sell or lend your bank account, ATM card or online banking to anyone**, even for pay or a 'part-time job'. Offers like that are common in [Telegram job scams](/scams/telegram-job-scam).",
+            "A mule account is a bank account that a syndicate uses to receive and move scam money. It usually belongs to someone else who rented or sold it, so **the name on the account is often not the scammer's**. Check the account number, not the name.\n\nThe Penal Code was amended in 2024 to target mule accounts. Letting someone else use or control your bank account is now an offence under section 424B, and carrying out transactions through an account with no legitimate purpose is an offence under section 424C.\n\n**Never rent, sell or lend your bank account, ATM card or online banking to anyone**, even for pay or a 'part-time job'. Offers like that are common in [Telegram job scams](/scams/telegram-job-scam).",
         },
         {
           heading: "Signs a bank account is suspicious",

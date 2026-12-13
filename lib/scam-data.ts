@@ -91,7 +91,7 @@ export const SCAM_TYPES: ScamType[] = [
       {
         question: "Can I get my money back after a Macau scam?",
         answer:
-          "It's very difficult but act fast. Report to your bank immediately to freeze the receiving account. File a police report. Contact CCID (Commercial Crime Investigation Department) at 03-2610 1559.",
+          "It's very difficult but act fast. Report to your bank immediately to freeze the receiving account. File a police report, and call the National Scam Response Centre on 997.",
       },
     ],
     updatedAt: ORIGINAL_GUIDES_UPDATED,
@@ -345,7 +345,7 @@ export const SCAM_TYPES: ScamType[] = [
       "A university student in Johor Bahru found a PS5 on Carousell for RM1,800 (normal price RM2,500). The seller convinced him to pay via bank transfer \"to avoid platform fees\". After transferring the money, the seller blocked him. The same seller had scammed 12 other people using different names but the same bank account.",
     sources: [
       { label: "CCID E-commerce Fraud Data 2024", url: "https://www.scoop.my/news/276554/malaysia-suffers-rm2-7bil-losses-from-online-scams-in-11-months-reveals-ccid/" },
-      { label: "MCMC Removed 66,507 Scam Posts in 2024", url: "https://freemalaysiatoday.com/category/nation/2024/09/03/32600-fraud-scam-posts-removed-by-mcmc-this-year" },
+      { label: "Free Malaysia Today: MCMC removals of fraud and scam posts (Sep 2024)", url: "https://freemalaysiatoday.com/category/nation/2024/09/03/32600-fraud-scam-posts-removed-by-mcmc-this-year" },
     ],
     faqs: [
       {
@@ -451,7 +451,7 @@ export const SCAM_TYPES: ScamType[] = [
     metaDescription:
       "Scammer pinjaman ask for a 'processing fee' or deposit before the loan is paid out, then vanish. How loan scams work in Malaysia, the red flags, and how to check a moneylender with KPKT.",
     heroEmoji: "💸",
-    tldr: "A loan scam is a fake offer of a fast personal loan, usually advertised on Facebook, TikTok, WhatsApp or Telegram. Once you apply, you are told the loan is approved but that you must first pay a fee, insurance or a deposit. You pay, more fees follow, and the loan never arrives. Moneylenders in Malaysia are licensed by the Ministry of Local Government Development (KPKT), so check a lender's licence before you pay anyone anything.",
+    tldr: "A loan scam is a fake offer of a fast personal loan, usually advertised on Facebook, TikTok, WhatsApp or Telegram. Once you apply, you are told the loan is approved but that you must first pay a fee, insurance or a deposit. You pay, more fees follow, and the loan never arrives. Moneylenders in Malaysia are licensed by the Ministry of Housing and Local Government (Kementerian Perumahan dan Kerajaan Tempatan, KPKT), so check a lender's licence before you pay anyone anything.",
     what: "In a loan scam, someone poses as a moneylender, a bank agent or a 'loan consultant' and promises quick approval, often 'no CTOS, no CCRIS, blacklist also can'. They collect your IC, payslip and bank details, announce that the loan is approved, and then ask you to pay something before the money is released: a processing fee, stamp duty, insurance, a 'deposit to prove you can repay', or a payment to 'unfreeze' the loan. Every payment is followed by another reason to pay. The loan does not exist.",
     howItWorks: [
       "You see an ad or get a message offering a fast loan with easy approval, even for people with a poor credit record",
@@ -489,7 +489,7 @@ export const SCAM_TYPES: ScamType[] = [
       {
         question: "Can a licensed moneylender charge me a fee before I get the loan?",
         answer:
-          "KPKT's moneylender FAQ says that under section 23 of the Moneylenders Act 1951, the loan costs a licensed moneylender may charge are the stamp duty and the legal costs of the loan agreement; any other charge can be claimed back by the borrower or set off against the debt. A 'processing fee' or 'deposit' demanded before the money is paid out is the classic sign of a loan scam.",
+          "KPKT's moneylender FAQ says that under section 23 of the Moneylenders Act 1951, the only loan costs a licensed moneylender may charge are stamp duty and the legal costs allowed by the Act; any other charge can be claimed back by the borrower or set off against the debt. A 'processing fee' or 'deposit' demanded before the money is paid out is the classic sign of a loan scam.",
       },
       {
         question: "How do I check if a moneylender is licensed?",
@@ -519,7 +519,7 @@ export const SCAM_TYPES: ScamType[] = [
     ],
     ms: {
       title: "Scam Pinjaman",
-      tldr: "Scam pinjaman ialah tawaran pinjaman peribadi palsu yang biasanya diiklankan di Facebook, TikTok, WhatsApp atau Telegram. Selepas anda memohon, anda diberitahu pinjaman sudah lulus, tetapi perlu bayar yuran, insurans atau deposit dahulu. Anda bayar, yuran lain pula diminta, dan pinjaman tidak pernah masuk. Pemberi pinjam wang di Malaysia dilesenkan oleh Kementerian Pembangunan Kerajaan Tempatan (KPKT), jadi semak lesen mereka sebelum membayar apa-apa.",
+      tldr: "Scam pinjaman ialah tawaran pinjaman peribadi palsu yang biasanya diiklankan di Facebook, TikTok, WhatsApp atau Telegram. Selepas anda memohon, anda diberitahu pinjaman sudah lulus, tetapi perlu bayar yuran, insurans atau deposit dahulu. Anda bayar, yuran lain pula diminta, dan pinjaman tidak pernah masuk. Pemberi pinjam wang di Malaysia dilesenkan oleh Kementerian Perumahan dan Kerajaan Tempatan (KPKT), jadi semak lesen mereka sebelum membayar apa-apa.",
       howItWorks: [
         "Anda nampak iklan atau terima mesej menawarkan pinjaman segera, lulus mudah, walaupun rekod kredit anda teruk",
         "'Ejen' itu pindahkan perbualan ke WhatsApp atau Telegram dan minta salinan IC, slip gaji dan butiran akaun bank anda",
@@ -548,7 +548,7 @@ export const SCAM_TYPES: ScamType[] = [
         {
           question: "Bolehkah pemberi pinjam wang berlesen minta bayaran sebelum pinjaman diberi?",
           answer:
-            "Menurut Soalan Lazim pemberi pinjam wang KPKT, di bawah seksyen 23 Akta Pemberi Pinjam Wang 1951, kos pinjaman yang boleh dikenakan ialah duti setem dan kos guaman perjanjian pinjaman; caj lain boleh dituntut semula oleh peminjam atau ditolak daripada hutang. 'Yuran proses' atau 'deposit' yang diminta sebelum duit dilepaskan ialah tanda biasa scam pinjaman.",
+            "Menurut Soalan Lazim pemberi pinjam wang KPKT, di bawah seksyen 23 Akta Pemberi Pinjam Wang 1951, kos pinjaman yang boleh dikenakan hanyalah duti setem dan kos guaman yang dibenarkan oleh Akta; caj lain boleh dituntut semula oleh peminjam atau ditolak daripada hutang. 'Yuran proses' atau 'deposit' yang diminta sebelum duit dilepaskan ialah tanda biasa scam pinjaman.",
         },
         {
           question: "Bagaimana nak semak pemberi pinjam wang berlesen?",
