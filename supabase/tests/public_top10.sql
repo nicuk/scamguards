@@ -84,6 +84,21 @@ VALUES ('00000000-0000-0000-0000-00000000a001', 'macau_scam', 'active', 'rh_pre_
        ('00000000-0000-0000-0000-00000000a003', 'macau_scam', 'active', 'rh_pre_3');
 INSERT INTO public.data_points (report_id, type, value, normalized_value)
 SELECT id, 'phone', '0120000034', '60120000034' FROM public.reports;
+-- Pre-011 reports WITHOUT a fingerprint (013 keys each by its own id):
+-- LNF3, three of them naming one number; LNF2, two of them (two post-011
+-- sources are added in section 2)
+INSERT INTO public.reports (id, scam_type, status, reporter_hash)
+VALUES ('00000000-0000-0000-0000-00000000a011', 'macau_scam', 'active', NULL),
+       ('00000000-0000-0000-0000-00000000a012', 'macau_scam', 'active', NULL),
+       ('00000000-0000-0000-0000-00000000a013', 'macau_scam', 'active', NULL),
+       ('00000000-0000-0000-0000-00000000a021', 'macau_scam', 'active', NULL),
+       ('00000000-0000-0000-0000-00000000a022', 'macau_scam', 'active', NULL);
+INSERT INTO public.data_points (report_id, type, value, normalized_value)
+SELECT id, 'phone', '0120000035', '60120000035' FROM public.reports
+ WHERE id::TEXT LIKE '%a01_';
+INSERT INTO public.data_points (report_id, type, value, normalized_value)
+SELECT id, 'phone', '0120000036', '60120000036' FROM public.reports
+ WHERE id::TEXT LIKE '%a02_';
 
 \ir ../migrations/011_report_trust.sql
 
@@ -164,6 +179,8 @@ SELECT pg_temp.add(t, v, 'bad_' || t || v || i)
                ('email', '</script><script>alert(1)</script>@x.co')) AS x(t, v);
 -- ONCE: one report only (a moderator may still remove it pre-emptively)
 SELECT pg_temp.add('bank_account', '5550009999', 'once_1');
+-- LNF2: two post-011 sources on top of its two fingerprint-less legacy reports
+SELECT pg_temp.add('phone', '60120000036', 'lnf2_' || i) FROM generate_series(1, 2) i;
 
 \ir ../migrations/012_lock_report_writes.sql
 \ir ../migrations/013_leaderboard.sql
@@ -265,8 +282,49 @@ SELECT pg_temp.check('unsourced reports count for nothing (6 unsourced + 2 sourc
          FROM public.public_leaderboard_counts(NULL) WHERE normalized_value = '60130000011'));
 SELECT pg_temp.check('only active reports count (2 active + 3 not active = not listed)',
   NOT pg_temp.public_on('60130000012'));
-SELECT pg_temp.check('legacy reports keep their fingerprint as source (3 legacy reports = listed)',
-  pg_temp.public_on('60120000034'));
+SELECT pg_temp.check('legacy reports with 3 distinct fingerprints count as 3 sources (listed, no post-011 source)',
+  pg_temp.public_on('60120000034')
+  AND (SELECT distinct_sources = 3 FROM public.public_leaderboard_counts(NULL) WHERE normalized_value = '60120000034'));
+SELECT pg_temp.check('the legacy fixtures are what they claim: all five are in the legacy snapshot, none has a fingerprint, 013 keyed each by its own id',
+  (SELECT COUNT(*) FROM public.report_trust_legacy l JOIN public.reports r ON r.id = l.report_id
+    WHERE r.id::TEXT LIKE '%a0__' AND r.id::TEXT NOT LIKE '%a00_' AND r.reporter_hash IS NULL) = 5
+  AND (SELECT COUNT(DISTINCT source_key) FROM public.report_source_keys k
+         JOIN public.data_points dp ON dp.report_id = k.report_id
+        WHERE dp.normalized_value = '60120000035') = 3);
+SELECT pg_temp.check('3 fingerprint-less legacy reports = ONE source: not public, not on the dashboard, in any window',
+  NOT pg_temp.public_on('60120000035') AND NOT pg_temp.public_on('60120000035', 30)
+  AND NOT pg_temp.public_on('60120000035', 7)
+  AND (SELECT distinct_sources = 1 AND total_reports = 3
+         FROM public.public_leaderboard_counts(NULL) WHERE normalized_value = '60120000035')
+  AND (SELECT distinct_sources = 1 FROM public.public_leaderboard_counts(7) WHERE normalized_value = '60120000035')
+  AND NOT EXISTS (SELECT 1 FROM public.get_public_leaderboard_admin(500) WHERE normalized_value = '60120000035'));
+SELECT pg_temp.check('2 fingerprint-less legacy reports + 2 post-011 sources = 3 sources: public, and the dashboard agrees',
+  pg_temp.public_on('60120000036') AND pg_temp.public_on('60120000036', 7)
+  AND (SELECT distinct_sources = 3 AND total_reports = 4
+         FROM public.get_public_leaderboard(NULL, NULL, 100) WHERE normalized_value = '60120000036')
+  AND (SELECT state = 'public' AND distinct_sources = 3
+         FROM public.get_public_leaderboard_admin(500) WHERE normalized_value = '60120000036'));
+CREATE TEMP TABLE consistency_public AS
+  SELECT type, normalized_value, distinct_sources FROM public.get_public_leaderboard(NULL, NULL, 100);
+SELECT pg_temp.check('the dashboard''s "public" rows are exactly the public list, with the same counts',
+  pg_temp.same('consistency_public',
+               '(SELECT type, normalized_value, distinct_sources FROM public.get_public_leaderboard_admin(500) WHERE state = ''public'') a'));
+-- The day-one preview query in 014's header (copied verbatim)
+CREATE TEMP TABLE day_one AS
+  SELECT l.type, l.normalized_value, l.distinct_sources,
+         (SELECT COUNT(DISTINCT rs.source_hash)
+            FROM public.data_points dp
+            JOIN public.reports r ON r.id = dp.report_id AND r.status = 'active'
+            JOIN public.report_sources rs ON rs.report_id = r.id
+           WHERE dp.type = l.type
+             AND dp.normalized_value = l.normalized_value) AS post_011_sources
+    FROM public.get_public_leaderboard(NULL, NULL, 100) l
+   ORDER BY post_011_sources, l.distinct_sources DESC, l.type, l.normalized_value;
+SELECT pg_temp.check('day-one preview: one row per public identifier; legacy-only entries show 0 post-011 sources and sort first',
+  (SELECT COUNT(*) FROM day_one) = (SELECT COUNT(*) FROM public.get_public_leaderboard(NULL, NULL, 100))
+  AND (SELECT post_011_sources FROM day_one WHERE normalized_value = '60120000034') = 0
+  AND (SELECT post_011_sources FROM day_one WHERE normalized_value = '60120000036') = 2
+  AND (SELECT normalized_value FROM day_one LIMIT 1) = '60120000034');
 SELECT pg_temp.check('other types and values the check page rejects never appear',
   NOT EXISTS (SELECT 1 FROM public.get_public_leaderboard(NULL, NULL, 100)
                WHERE type NOT IN ('phone', 'email', 'bank_account')

@@ -33,6 +33,19 @@
 --     report_source_keys, 013), inside the window when one is given.
 --     Reports from one source count once; reports without a known source
 --     count for nothing (the same rule as 013);
+--   - pre-011 (legacy) reports: 013's report_source_keys gives a legacy
+--     report its browser fingerprint (reporter_hash) as its source, or, when
+--     it has none, its own report id, so under 013 every fingerprint-less
+--     legacy report was a separate source. 013's moderator listing step
+--     covered that; 014 has no such step, so here ALL fingerprint-less
+--     legacy reports of an identifier count as ONE source
+--     ('legacy-no-fingerprint', in public_leaderboard_counts, which every
+--     reader in 014 uses: the public list in every window, the dashboard and
+--     the counts a removal records). Legacy reports that do carry a
+--     reporter_hash keep counting once per hash (the planner's decision),
+--     even though that pre-011 fingerprint was supplied by the reporter's
+--     browser and is not something the server verified. 013's view and
+--     functions are not changed;
 --   - no report carrying it, of ANY status and in ANY window, has
 --     is_disputed = true (a moderator upheld a dispute). Same rule as 013;
 --   - a moderator has not removed it (removed_identifiers). A removed
@@ -85,6 +98,23 @@
 --
 -- Unchanged and not redefined: everything from 011, 012 and 013, including
 -- get_identifier_trust and get_scam_trends (and its privacy floor).
+--
+-- DAY-ONE PREVIEW (read only). Run right after applying 014, in the SQL
+-- editor: one row per identifier the new public list would show, with how
+-- many of its separate sources were recorded after 011 (report_sources).
+-- post_011_sources = 0 means the entry rests on pre-011 data alone
+-- (browser fingerprints the reporter's own browser supplied); look at those
+-- first and remove any that do not hold up before the new code goes live.
+--
+--   SELECT l.type, l.normalized_value, l.distinct_sources,
+--          (SELECT COUNT(DISTINCT rs.source_hash)
+--             FROM public.data_points dp
+--             JOIN public.reports r ON r.id = dp.report_id AND r.status = 'active'
+--             JOIN public.report_sources rs ON rs.report_id = r.id
+--            WHERE dp.type = l.type
+--              AND dp.normalized_value = l.normalized_value) AS post_011_sources
+--     FROM public.get_public_leaderboard(NULL, NULL, 100) l
+--    ORDER BY post_011_sources, l.distinct_sources DESC, l.type, l.normalized_value;
 
 -- ============================================
 -- PRECONDITION: 013 is applied
@@ -207,7 +237,10 @@ AS $$
       dp.type,
       dp.normalized_value,
       k.report_id,
-      k.source_key,
+      -- every fingerprint-less legacy report (013 keys it by its own id)
+      -- is one shared source per identifier; see the header
+      CASE WHEN k.source_key = k.report_id::TEXT THEN 'legacy-no-fingerprint'
+           ELSE k.source_key END AS source_key,
       k.created_at,
       k.has_evidence,
       public.public_scam_type(k.scam_type) AS scam_type
