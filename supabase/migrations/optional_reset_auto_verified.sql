@@ -12,58 +12,64 @@
 -- Until this change, /api/submit set reports.is_verified = true by itself
 -- whenever an evidence file uploaded or the heuristic credibility score was
 -- "high". Those rows say "verified" although nobody checked them. From now on
--- only the admin dashboard sets is_verified.
+-- only a moderator sets is_verified, through /api/admin/reports.
 --
--- This file resets is_verified to false on every verified report that has no
--- moderator-verify record in audit_logs. Evidence is untouched: evidence_url
--- stays, and the site shows it separately as "evidence attached".
+-- There is no reliable record of which verified rows a moderator set:
+-- audit_logs is not proof (the anon key could insert into it, and the old
+-- dashboard's audit inserts used columns that do not exist, so they failed).
+-- So the reset, if run, clears EVERY verified flag; a moderator re-verifies
+-- what deserves it. Evidence is untouched: evidence_url stays, and the site
+-- shows it separately as "evidence attached".
 --
--- How a moderator verification is recognised: the admin dashboard inserts an
--- audit_logs row with action = 'admin_verify'. Before this change it wrote the
--- report id to an entity_id column, which is NOT in this repo's audit_logs
--- schema (001/002): unless that column was added in the live database, those
--- inserts failed silently and left no record. From this change on, it writes
--- metadata.report_id. Both shapes are matched below (to_jsonb() avoids an
--- error when entity_id does not exist). daily_maintenance() from 003 also
--- deletes audit_logs older than 90 days, if it is scheduled.
---
--- So the trail may be empty or partial: look at STEP 1 before running STEP 2.
--- If moderator_verify_records is 0 but you know you verified reports by hand,
--- this would clear those too.
---
--- In the Supabase SQL editor, select STEP 1 alone and "Run selected" first.
+-- Running this file as a whole is harmless: it only runs the PREVIEW below.
+-- The reset itself is commented out. To run it, remove the leading "--| "
+-- from each line of the RESET block (find "--| ", replace with nothing) and
+-- run that block. It first copies every affected id and its old value into
+-- reports_verified_backup (service role only), then clears the flags, in one
+-- transaction. The UNDO block (lines starting "--undo| ") puts them back.
+-- Note: the updated_at trigger from 002 also bumps updated_at on each row.
 
 -- ---------------------------------------------------------------------------
--- STEP 1 (read-only): what would change
+-- PREVIEW (read-only): verified reports by month, with and without evidence.
+-- The row with month = NULL is the total.
 -- ---------------------------------------------------------------------------
-WITH moderator_verified AS (
-  SELECT DISTINCT COALESCE(a.metadata ->> 'report_id', to_jsonb(a) ->> 'entity_id') AS report_id
-    FROM public.audit_logs a
-   WHERE a.action = 'admin_verify'
-)
 SELECT
-  (SELECT COUNT(*) FROM public.audit_logs WHERE action = 'admin_verify')
-    AS moderator_verify_records,
-  COUNT(*) FILTER (WHERE r.is_verified)
-    AS verified_now,
-  COUNT(*) FILTER (WHERE r.is_verified AND mv.report_id IS NOT NULL)
-    AS verified_by_moderator_kept,
-  COUNT(*) FILTER (WHERE r.is_verified AND mv.report_id IS NULL)
-    AS would_be_reset,
-  COUNT(*) FILTER (WHERE r.is_verified AND mv.report_id IS NULL AND r.evidence_url IS NOT NULL)
-    AS would_be_reset_with_evidence
+  date_trunc('month', r.created_at)::DATE                   AS month,
+  COUNT(*)                                                  AS verified,
+  COUNT(*) FILTER (WHERE r.evidence_url IS NOT NULL)        AS verified_with_evidence,
+  COUNT(*) FILTER (WHERE r.evidence_url IS NULL)            AS verified_without_evidence
 FROM public.reports r
-LEFT JOIN moderator_verified mv ON mv.report_id = r.id::TEXT;
+WHERE r.is_verified
+GROUP BY ROLLUP (date_trunc('month', r.created_at)::DATE)
+ORDER BY month NULLS LAST;
 
 -- ---------------------------------------------------------------------------
--- STEP 2: reset
+-- RESET (commented out; see the header)
 -- ---------------------------------------------------------------------------
-UPDATE public.reports r
-   SET is_verified = FALSE
- WHERE r.is_verified
-   AND NOT EXISTS (
-     SELECT 1
-       FROM public.audit_logs a
-      WHERE a.action = 'admin_verify'
-        AND COALESCE(a.metadata ->> 'report_id', to_jsonb(a) ->> 'entity_id') = r.id::TEXT
-   );
+--| BEGIN;
+--|
+--| CREATE TABLE IF NOT EXISTS public.reports_verified_backup (
+--|   report_id UUID PRIMARY KEY,
+--|   is_verified BOOLEAN NOT NULL,
+--|   backed_up_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+--| );
+--| ALTER TABLE public.reports_verified_backup ENABLE ROW LEVEL SECURITY;
+--| REVOKE ALL ON public.reports_verified_backup FROM PUBLIC, anon, authenticated;
+--| GRANT SELECT, INSERT, DELETE ON public.reports_verified_backup TO service_role;
+--|
+--| -- A row already in the backup keeps its first-recorded value.
+--| INSERT INTO public.reports_verified_backup (report_id, is_verified)
+--| SELECT id, is_verified FROM public.reports WHERE is_verified
+--| ON CONFLICT (report_id) DO NOTHING;
+--|
+--| UPDATE public.reports SET is_verified = FALSE WHERE is_verified;
+--|
+--| COMMIT;
+
+-- ---------------------------------------------------------------------------
+-- UNDO (commented out): restore the flags from the backup
+-- ---------------------------------------------------------------------------
+--undo| UPDATE public.reports r
+--undo|    SET is_verified = b.is_verified
+--undo|   FROM public.reports_verified_backup b
+--undo|  WHERE b.report_id = r.id;

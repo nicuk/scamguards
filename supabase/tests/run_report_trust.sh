@@ -30,5 +30,20 @@ for _ in $(seq 1 60); do
 done
 
 docker cp supabase "$NAME":/supabase
+
+# The reset file keeps its destructive RESET / UNDO blocks commented out
+# (lines starting "--| " and "--undo| "). Uncomment them into files the test
+# includes, so the test runs exactly the text the owner would run.
+docker exec "$NAME" sh -c '
+  set -e
+  src=/supabase/migrations/optional_reset_auto_verified.sql
+  out=/supabase/tests/generated
+  mkdir -p "$out"
+  sed -n "s/^--| \{0,1\}//p" "$src" > "$out/reset_apply.sql"
+  sed -n "s/^--undo| \{0,1\}//p" "$src" > "$out/reset_undo.sql"
+  test -s "$out/reset_apply.sql"
+  test -s "$out/reset_undo.sql"
+'
+
 docker exec "$NAME" psql -U postgres -X -q -v ON_ERROR_STOP=1 \
   -f /supabase/tests/report_trust.sql

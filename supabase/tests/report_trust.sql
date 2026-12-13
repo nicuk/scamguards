@@ -3,7 +3,9 @@
 -- ============================================
 -- Runs against a THROWAWAY plain Postgres 17 database, never Supabase:
 --   bash supabase/tests/run_report_trust.sh
--- (starts postgres:17 in Docker, copies supabase/ in, runs this file with
+-- (starts postgres:17 in Docker, copies supabase/ in, writes the two files
+--  under tests/generated/ from the commented RESET / UNDO blocks of
+--  optional_reset_auto_verified.sql, runs this file with
 --  psql -v ON_ERROR_STOP=1, removes the container).
 --
 -- Every check raises an exception on failure, so the run stops at the first
@@ -12,16 +14,13 @@
 -- What it stands in for:
 --   - roles anon / authenticated / service_role (service_role BYPASSRLS) and
 --     Supabase's default privileges (new public tables and functions granted
---     to all three), so 011 must revoke report_sources explicitly
---   - base schema: FULL_SCHEMA.sql (001-003 consolidated) + 004..010.
---     Skipped: storage.* (FULL_SCHEMA has none; 002's storage policies are
---     not applied) and the 001-003 files themselves (003's
+--     to all three), so the migrations must revoke explicitly
+--   - base schema: FULL_SCHEMA.sql (001-003 consolidated) + 004..010 +
+--     FIX_LINTER_WARNINGS.sql. Skipped: the 001-003 files themselves (003's
 --     idx_data_points_active uses a subquery in an index predicate, which
---     Postgres rejects).
---   - reports.status: the repo's CHECK allows active/under_review/removed,
---     but /api/submit and the admin dashboard write 'pending'. The test
---     records what the repo constraint does with 'pending', then widens it
---     to include 'pending' (assumed to match the live database).
+--     Postgres rejects) and storage.* (no storage schema here, so 012's
+--     evidence-bucket policy drop is NOT exercised by this test; it only
+--     proves 012 applies cleanly without a storage schema).
 
 \set ON_ERROR_STOP on
 SET client_min_messages = notice;
@@ -70,20 +69,18 @@ END $$;
 \ir ../migrations/008_site_activity.sql
 \ir ../migrations/009_audience_window.sql
 \ir ../migrations/010_indexnow_submissions.sql
+\ir ../FIX_LINTER_WARNINGS.sql
 
--- What the repo's status constraint does with 'pending' (informational)
+-- Before 011 the repo's status CHECK rejects 'pending', which the app writes
 DO $$
 BEGIN
   BEGIN
     INSERT INTO public.reports (scam_type, status) VALUES ('other', 'pending');
-    RAISE NOTICE 'INFO: repo schema ACCEPTS status = pending';
+    RAISE EXCEPTION 'FAIL: repo schema already accepts pending (test premise changed)';
   EXCEPTION WHEN check_violation THEN
-    RAISE NOTICE 'INFO: repo schema REJECTS status = pending (reports_status_check); the app writes it';
+    RAISE NOTICE 'PASS: before 011 the status CHECK rejects pending';
   END;
 END $$;
-ALTER TABLE public.reports DROP CONSTRAINT IF EXISTS reports_status_check;
-ALTER TABLE public.reports ADD CONSTRAINT reports_status_check
-  CHECK (status IN ('active', 'under_review', 'removed', 'pending'));
 
 -- ---------------------------------------------------------------------------
 -- 2. The OLD insert path (anon key, as the current production /api/submit)
@@ -104,13 +101,42 @@ INSERT INTO old_path_ids SELECT 'before_011', id FROM r;
 RESET ROLE;
 SELECT pg_temp.check('before 011: anon can insert a report + data point (old path)',
   (SELECT COUNT(*) FROM old_path_ids WHERE phase = 'before_011') = 1);
+-- Clock-proof: make sure this row is strictly older than the 011 cutoff
+UPDATE public.reports SET created_at = created_at - INTERVAL '1 day'
+ WHERE id IN (SELECT report_id FROM old_path_ids WHERE phase = 'before_011');
 
 -- ---------------------------------------------------------------------------
--- 3. Apply 011 twice (idempotency)
+-- 3. Apply 011 twice (idempotency); the cutoff does not move
 -- ---------------------------------------------------------------------------
 \ir ../migrations/011_report_trust.sql
+CREATE TEMP TABLE cutoff_first AS SELECT applied_at FROM public.report_trust_cutoff;
 \ir ../migrations/011_report_trust.sql
 SELECT pg_temp.check('011 applied twice', to_regclass('public.report_sources') IS NOT NULL);
+SELECT pg_temp.check('re-applying 011 keeps one cutoff row and does not move it',
+  (SELECT COUNT(*) FROM public.report_trust_cutoff) = 1
+  AND (SELECT applied_at FROM public.report_trust_cutoff) = (SELECT applied_at FROM cutoff_first));
+
+-- reports.status: one named CHECK, the four statuses
+SELECT pg_temp.check('011 leaves exactly one status CHECK on reports, reports_status_allowed',
+  (SELECT array_agg(conname) FROM pg_constraint
+    WHERE conrelid = 'public.reports'::regclass AND contype = 'c'
+      AND pg_get_constraintdef(oid) ILIKE '%status%') = ARRAY['reports_status_allowed']::NAME[]);
+DO $$
+DECLARE s TEXT;
+BEGIN
+  FOREACH s IN ARRAY ARRAY['active', 'pending', 'under_review', 'removed'] LOOP
+    INSERT INTO public.reports (scam_type, status, description)
+    VALUES ('other', s, 'status probe');
+  END LOOP;
+  DELETE FROM public.reports WHERE description = 'status probe';
+  RAISE NOTICE 'PASS: status CHECK accepts active, pending, under_review, removed';
+  BEGIN
+    INSERT INTO public.reports (scam_type, status) VALUES ('other', 'bogus');
+    RAISE EXCEPTION 'FAIL: status CHECK accepts bogus';
+  EXCEPTION WHEN check_violation THEN
+    RAISE NOTICE 'PASS: status CHECK rejects other values';
+  END;
+END $$;
 
 -- 011 must be safe while the OLD code still runs: the old path still works
 SET ROLE anon;
@@ -127,18 +153,18 @@ UPDATE public.reports SET description = 'old code path update' WHERE FALSE;
 RESET ROLE;
 SELECT pg_temp.check('after 011, before 012: old anon insert path still works',
   (SELECT COUNT(*) FROM old_path_ids WHERE phase = 'after_011') = 1);
-SELECT pg_temp.check('old-path rows (no report_sources) count by reporter_hash: 2 sources',
+SELECT pg_temp.check('old-path rows: pre-cutoff counts by reporter_hash, post-cutoff as unsourced -> 2 sources',
   (SELECT distinct_sources FROM public.get_identifier_trust('phone', '60190000001')) = 2);
 
 -- ---------------------------------------------------------------------------
 -- 4. get_identifier_trust
 -- ---------------------------------------------------------------------------
 -- Test data is written as the superuser; the write path itself is checked
--- as service_role in section 5.
+-- as service_role in sections 5 and 7.
 CREATE FUNCTION pg_temp.add_report(
   p_type TEXT,
   p_value TEXT,
-  p_source TEXT,                       -- NULL = legacy row, no report_sources
+  p_source TEXT,                       -- NULL = no report_sources row
   p_status TEXT DEFAULT 'active',
   p_reporter_hash TEXT DEFAULT NULL,
   p_evidence TEXT DEFAULT NULL,
@@ -162,6 +188,11 @@ BEGIN
   END IF;
   RETURN v_id;
 END $$;
+
+CREATE TEMP TABLE t AS
+SELECT applied_at - INTERVAL '1 day' AS before_cutoff,
+       applied_at + INTERVAL '1 second' AS after_cutoff
+  FROM public.report_trust_cutoff;
 
 -- (1) five reports from ONE source
 SELECT pg_temp.add_report('phone', '60110000001', 'src_a') FROM generate_series(1, 5);
@@ -201,14 +232,14 @@ SELECT pg_temp.check('pending / under_review / removed reports excluded -> 2 rep
   t.total_reports = 2 AND t.distinct_sources = 2 AND t.heat_level = 'LOW')
 FROM public.get_identifier_trust('phone', '60110000003') t;
 
--- (4) legacy rows (no report_sources): reporter_hash, else the report id
-SELECT pg_temp.add_report('email', 'legacy@x.test', NULL, 'active', 'rh_legacy');
-SELECT pg_temp.add_report('email', 'legacy@x.test', NULL, 'active', 'rh_legacy');
-SELECT pg_temp.add_report('email', 'legacy@x.test', NULL);
-SELECT pg_temp.add_report('email', 'legacy@x.test', NULL);
-SELECT pg_temp.check('legacy: 2 same reporter_hash + 2 with none -> 3 sources, MEDIUM',
-  t.total_reports = 4 AND t.distinct_sources = 3 AND t.heat_level = 'MEDIUM')
-FROM public.get_identifier_trust('email', 'legacy@x.test') t;
+-- (4) no report_sources row: legacy fallback BEFORE the cutoff only
+SELECT pg_temp.add_report('email', 'legacy@x.test', NULL, 'active', 'rh_legacy', p_created_at => before_cutoff) FROM t;
+SELECT pg_temp.add_report('email', 'legacy@x.test', NULL, 'active', 'rh_legacy', p_created_at => before_cutoff) FROM t;
+SELECT pg_temp.add_report('email', 'legacy@x.test', NULL, p_created_at => before_cutoff) FROM t;
+SELECT pg_temp.add_report('email', 'legacy@x.test', NULL, p_created_at => before_cutoff) FROM t;
+SELECT pg_temp.check('before cutoff: 2 same reporter_hash + 2 with none -> 3 sources, MEDIUM',
+  g.total_reports = 4 AND g.distinct_sources = 3 AND g.heat_level = 'MEDIUM')
+FROM public.get_identifier_trust('email', 'legacy@x.test') g;
 -- a new report carrying a forged reporter_hash still counts by its source_hash
 SELECT pg_temp.add_report('email', 'legacy@x.test', 'src_new', 'active', 'rh_legacy');
 SELECT pg_temp.check('report_sources wins over reporter_hash -> 4 sources',
@@ -218,6 +249,23 @@ SELECT pg_temp.add_report('email', 'forged@x.test', 'src_one', 'active', 'rh_fak
   FROM generate_series(1, 6) i;
 SELECT pg_temp.check('6 forged fingerprints from one source -> 1 source',
   (SELECT distinct_sources FROM public.get_identifier_trust('email', 'forged@x.test')) = 1);
+-- AFTER the cutoff, a report without report_sources is the shared 'unsourced'
+SELECT pg_temp.add_report('email', 'late@x.test', NULL, 'active', 'rh_late_' || i, p_created_at => after_cutoff)
+  FROM t, generate_series(1, 4) i;
+SELECT pg_temp.add_report('email', 'late@x.test', NULL, p_created_at => after_cutoff) FROM t;
+SELECT pg_temp.check('after cutoff: 5 unsourced reports (4 fingerprints, 1 none) -> 1 source',
+  g.total_reports = 5 AND g.distinct_sources = 1)
+FROM public.get_identifier_trust('email', 'late@x.test') g;
+SELECT pg_temp.add_report('email', 'late@x.test', 'src_late');
+SELECT pg_temp.check('after cutoff: unsourced + one sourced report -> 2 sources',
+  (SELECT distinct_sources FROM public.get_identifier_trust('email', 'late@x.test')) = 2);
+-- both sides of the cutoff on one identifier
+SELECT pg_temp.add_report('email', 'edge@x.test', NULL, 'active', 'rh_edge_a', p_created_at => before_cutoff) FROM t;
+SELECT pg_temp.add_report('email', 'edge@x.test', NULL, 'active', 'rh_edge_b', p_created_at => before_cutoff) FROM t;
+SELECT pg_temp.add_report('email', 'edge@x.test', NULL, 'active', 'rh_edge_c', p_created_at => after_cutoff) FROM t;
+SELECT pg_temp.add_report('email', 'edge@x.test', NULL, 'active', 'rh_edge_d', p_created_at => after_cutoff) FROM t;
+SELECT pg_temp.check('2 legacy fingerprints + 2 post-cutoff fingerprints -> 3 sources',
+  (SELECT distinct_sources FROM public.get_identifier_trust('email', 'edge@x.test')) = 3);
 
 -- (5) evidence, moderator-verified, disputed are separate counts
 SELECT pg_temp.add_report('phone', '60110000005', 'src_e1', 'active', NULL,
@@ -227,9 +275,9 @@ SELECT pg_temp.add_report('phone', '60110000005', 'src_e2', 'active', NULL,
 SELECT pg_temp.add_report('phone', '60110000005', 'src_e3', 'active', NULL,
   NULL, FALSE, TRUE, '2026-03-01T00:00:00Z');
 SELECT pg_temp.check('evidence 1, moderator-verified 1, disputed 1, first/last dates',
-  t.evidence_reports = 1 AND t.moderator_verified_reports = 1 AND t.disputed_reports = 1
-  AND t.first_reported = '2026-01-01T00:00:00Z' AND t.last_reported = '2026-03-01T00:00:00Z')
-FROM public.get_identifier_trust('phone', '60110000005') t;
+  g.evidence_reports = 1 AND g.moderator_verified_reports = 1 AND g.disputed_reports = 1
+  AND g.first_reported = '2026-01-01T00:00:00Z' AND g.last_reported = '2026-03-01T00:00:00Z')
+FROM public.get_identifier_trust('phone', '60110000005') g;
 
 -- (6) exact type + value only; one report listing the identifier twice counts once
 DO $$
@@ -244,9 +292,9 @@ SELECT pg_temp.check('duplicate data point in one report -> 1 report',
 SELECT pg_temp.check('other type with the same value -> 0 reports',
   (SELECT total_reports FROM public.get_identifier_trust('whatsapp', '60110000006')) = 0);
 SELECT pg_temp.check('unknown identifier -> one row, zeros, LOW, NULL dates',
-  t.total_reports = 0 AND t.distinct_sources = 0 AND t.heat_level = 'LOW'
-  AND t.first_reported IS NULL)
-FROM public.get_identifier_trust('phone', '60999999999') t;
+  g.total_reports = 0 AND g.distinct_sources = 0 AND g.heat_level = 'LOW'
+  AND g.first_reported IS NULL)
+FROM public.get_identifier_trust('phone', '60999999999') g;
 
 -- (7) the function returns counts only, never hashes
 SELECT pg_temp.check('function output columns are counts/dates/level only',
@@ -261,7 +309,128 @@ SELECT pg_temp.check('function is SECURITY DEFINER with an empty search_path',
 FROM pg_proc p WHERE p.oid = 'public.get_identifier_trust(text, text)'::regprocedure;
 
 -- ---------------------------------------------------------------------------
--- 5. Who can touch what (after 011, before 012)
+-- 5. submit_report (011): one transaction, service role only
+-- ---------------------------------------------------------------------------
+CREATE FUNCTION pg_temp.submit(
+  p_status TEXT,
+  p_source TEXT,
+  p_points JSONB,
+  p_reporter_hash TEXT DEFAULT NULL
+) RETURNS UUID LANGUAGE sql AS $$
+  SELECT public.submit_report('other', 'WhatsApp', 'MY', 'test description',
+    NULL, NULL, NULL, p_status, p_reporter_hash, p_source, 'tmpl_' || p_source, p_points);
+$$;
+GRANT EXECUTE ON FUNCTION pg_temp.submit(TEXT, TEXT, JSONB, TEXT) TO anon, authenticated, service_role;
+
+SET ROLE service_role;
+DO $$
+DECLARE
+  v UUID;
+  n_reports BIGINT;
+BEGIN
+  v := pg_temp.submit('active', 'src_sr1',
+    '[{"type":"phone","value":"0130000001","normalized_value":"60130000001"},
+      {"type":"email","value":"a@x.test","normalized_value":"a@x.test"}]');
+  PERFORM pg_temp.check('submit_report writes report (not verified), source row and both data points',
+    (SELECT status = 'active' AND NOT is_verified AND NOT is_disputed FROM public.reports WHERE id = v)
+    AND (SELECT source_hash = 'src_sr1' AND template_hash = 'tmpl_src_sr1'
+           FROM public.report_sources WHERE report_id = v)
+    AND (SELECT COUNT(*) FROM public.data_points WHERE report_id = v) = 2);
+  PERFORM pg_temp.submit('active', 'src_sr2',
+    '[{"type":"phone","value":"0130000001","normalized_value":"60130000001"}]');
+  PERFORM pg_temp.submit('active', 'src_sr2',
+    '[{"type":"phone","value":"0130000001","normalized_value":"60130000001"}]');
+  PERFORM pg_temp.check('submit_report: 3 reports from 2 sources -> 2 sources',
+    (SELECT distinct_sources FROM public.get_identifier_trust('phone', '60130000001')) = 2);
+
+  -- low credibility -> 'pending' (the status the old CHECK rejected) and not counted
+  v := pg_temp.submit('pending', 'src_sr3',
+    '[{"type":"phone","value":"0130000001","normalized_value":"60130000001"}]');
+  PERFORM pg_temp.check('low-credibility submit lands as pending',
+    (SELECT status FROM public.reports WHERE id = v) = 'pending');
+  PERFORM pg_temp.check('pending submission is excluded from the counts',
+    (SELECT total_reports = 3 AND distinct_sources = 2
+       FROM public.get_identifier_trust('phone', '60130000001')));
+
+  -- all or nothing: a bad data point rolls back the report and its source row
+  SELECT COUNT(*) INTO n_reports FROM public.reports;
+  BEGIN
+    PERFORM pg_temp.submit('active', 'src_sr_bad',
+      '[{"type":"phone","value":"0130000009","normalized_value":"60130000009"},
+        {"type":"phone","value":"missing normalized value"}]');
+    RAISE EXCEPTION 'FAIL: submit_report accepted a data point without normalized_value';
+  EXCEPTION WHEN not_null_violation THEN
+    NULL;
+  END;
+  PERFORM pg_temp.check('failed submit_report leaves no report, source row or data point',
+    (SELECT COUNT(*) FROM public.reports) = n_reports
+    AND NOT EXISTS (SELECT 1 FROM public.report_sources WHERE source_hash = 'src_sr_bad')
+    AND NOT EXISTS (SELECT 1 FROM public.data_points WHERE normalized_value = '60130000009'));
+
+  BEGIN
+    PERFORM pg_temp.submit('removed', 'src_sr4',
+      '[{"type":"phone","value":"1","normalized_value":"1"}]');
+    RAISE EXCEPTION 'FAIL: submit_report accepted status removed';
+  EXCEPTION WHEN invalid_parameter_value THEN
+    RAISE NOTICE 'PASS: submit_report accepts only active or pending';
+  END;
+  BEGIN
+    PERFORM pg_temp.submit('active', 'src_sr5', '[]');
+    RAISE EXCEPTION 'FAIL: submit_report accepted no data points';
+  EXCEPTION WHEN invalid_parameter_value THEN
+    RAISE NOTICE 'PASS: submit_report needs at least one data point';
+  END;
+END $$;
+RESET ROLE;
+
+SELECT pg_temp.check('submit_report: SECURITY INVOKER, empty search_path, EXECUTE for service_role only',
+  NOT p.prosecdef AND p.proconfig = ARRAY['search_path=""']
+  AND has_function_privilege('service_role', p.oid, 'EXECUTE')
+  AND NOT has_function_privilege('anon', p.oid, 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', p.oid, 'EXECUTE'))
+FROM pg_proc p
+WHERE p.oid = 'public.submit_report(text, text, text, text, text, numeric, text, text, text, text, text, jsonb)'::regprocedure;
+
+DO $$
+DECLARE r TEXT;
+BEGIN
+  FOREACH r IN ARRAY ARRAY['anon', 'authenticated'] LOOP
+    EXECUTE format('SET ROLE %I', r);
+    BEGIN
+      PERFORM pg_temp.submit('active', 'src_' || r,
+        '[{"type":"phone","value":"1","normalized_value":"1"}]');
+      RAISE EXCEPTION 'FAIL: % can execute submit_report', r;
+    EXCEPTION WHEN insufficient_privilege THEN
+      RAISE NOTICE 'PASS: % cannot execute submit_report', r;
+    END;
+    RESET ROLE;
+  END LOOP;
+END $$;
+
+-- disputes (011): NULL report_id allowed, disputed_info stored, trigger is a no-op
+SET ROLE service_role;
+DO $$
+DECLARE
+  n_disputed BIGINT;
+  v UUID;
+BEGIN
+  SELECT COUNT(*) INTO n_disputed FROM public.reports WHERE is_disputed;
+  INSERT INTO public.disputes (report_id, reason, contact_email, disputed_info)
+  VALUES (NULL, 'not mine', 'owner@x.test', '0170000000');
+  PERFORM pg_temp.check('unmatched dispute stored with NULL report_id; trigger flags no report',
+    EXISTS (SELECT 1 FROM public.disputes WHERE report_id IS NULL AND disputed_info = '0170000000')
+    AND (SELECT COUNT(*) FROM public.reports WHERE is_disputed) = n_disputed);
+  SELECT report_id INTO v FROM public.report_sources WHERE source_hash = 'src_sr1';
+  INSERT INTO public.disputes (report_id, reason, contact_email, disputed_info)
+  VALUES (v, 'not mine', 'owner@x.test', '0130000001');
+  PERFORM pg_temp.check('matched dispute: trigger flags exactly that report',
+    (SELECT is_disputed FROM public.reports WHERE id = v)
+    AND (SELECT COUNT(*) FROM public.reports WHERE is_disputed) = n_disputed + 1);
+END $$;
+RESET ROLE;
+
+-- ---------------------------------------------------------------------------
+-- 6. Who can touch what (after 011, before 012)
 -- ---------------------------------------------------------------------------
 SET ROLE anon;
 DO $$
@@ -279,6 +448,12 @@ BEGIN
     RAISE EXCEPTION 'FAIL: anon can write report_sources';
   EXCEPTION WHEN insufficient_privilege THEN
     RAISE NOTICE 'PASS: anon cannot write report_sources';
+  END;
+  BEGIN
+    PERFORM 1 FROM public.report_trust_cutoff;
+    RAISE EXCEPTION 'FAIL: anon can read report_trust_cutoff';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: anon cannot read or move report_trust_cutoff';
   END;
   SELECT distinct_sources INTO n FROM public.get_identifier_trust('phone', '60110000001');
   PERFORM pg_temp.check('anon can execute get_identifier_trust', n = 1);
@@ -301,38 +476,144 @@ BEGIN
 END $$;
 RESET ROLE;
 
+-- The B1 attack, reproduced before 012: anon attaches one number to OTHER
+-- people's active reports (the six acct5 reports, five separate sources)
+-- with upsert_data_point, and the number goes to HIGH with no report of its
+-- own.
+SET ROLE anon;
+SELECT public.upsert_data_point(r.id, 'phone', '0199000001', '60199000001')
+  FROM public.reports r
+  JOIN public.data_points dp ON dp.report_id = r.id
+ WHERE dp.normalized_value = 'acct5';
+RESET ROLE;
+SELECT pg_temp.check('before 012: upsert_data_point attack pushes an unreported number to HIGH (premise)',
+  g.distinct_sources = 5 AND g.heat_level = 'HIGH')
+FROM public.get_identifier_trust('phone', '60199000001') g;
+
 -- ---------------------------------------------------------------------------
--- 6. Apply 012 twice, then the anon key cannot write reports
+-- 7. Apply 012 twice
 -- ---------------------------------------------------------------------------
+-- Stand-ins for 002/003 functions FULL_SCHEMA does not carry but the live
+-- database may: created like any public function (anon can execute them),
+-- so 012 has to revoke them.
+CREATE FUNCTION public.cleanup_rate_limits() RETURNS VOID LANGUAGE sql AS $$ SELECT $$;
+CREATE FUNCTION public.cleanup_old_rate_limits() RETURNS VOID LANGUAGE sql AS $$ SELECT $$;
+CREATE FUNCTION public.daily_maintenance() RETURNS VOID LANGUAGE sql AS $$ SELECT $$;
+SELECT pg_temp.check('stand-ins start out executable by anon',
+  has_function_privilege('anon', 'public.daily_maintenance()', 'EXECUTE'));
+
 \ir ../migrations/012_lock_report_writes.sql
 \ir ../migrations/012_lock_report_writes.sql
 
--- 012's STEP 0 query (copied from the file's header) parses and runs
+-- 012's STEP 0 queries (copied from the file's header) parse and run
 SELECT 'policy' AS kind, tablename AS table_name, policyname AS name,
        array_to_string(roles, ',') AS roles_or_grantee, cmd AS privilege,
        qual AS using_expr, with_check AS check_expr
   FROM pg_policies
- WHERE schemaname = 'public' AND tablename IN ('reports', 'data_points')
+ WHERE schemaname = 'public'
+   AND tablename IN ('reports', 'data_points', 'disputes', 'rate_limits',
+                     'report_submissions', 'reporter_reputation',
+                     'moderation_queue')
 UNION ALL
 SELECT 'grant', table_name::TEXT, NULL, grantee::TEXT,
        privilege_type::TEXT, NULL, NULL
   FROM information_schema.role_table_grants
- WHERE table_schema = 'public' AND table_name IN ('reports', 'data_points')
+ WHERE table_schema = 'public'
+   AND grantee IN ('anon', 'authenticated', 'PUBLIC')
+   AND table_name IN ('reports', 'data_points', 'disputes', 'rate_limits',
+                      'report_submissions', 'reporter_reputation',
+                      'moderation_queue')
 ORDER BY 1, 2, 4, 5;
 
-SELECT pg_temp.check('012 AFTER query: false, false, false, true, true',
+SELECT p.oid::regprocedure AS function_signature,
+       has_function_privilege('authenticated', p.oid, 'EXECUTE') AS authenticated_too
+  FROM pg_proc p
+  JOIN pg_namespace n ON n.oid = p.pronamespace
+ WHERE n.nspname = 'public'
+   AND p.prosecdef
+   AND has_function_privilege('anon', p.oid, 'EXECUTE')
+ ORDER BY 1::TEXT;
+
+SELECT policyname, cmd, array_to_string(roles, ',') AS roles,
+       qual, with_check
+  FROM pg_policies
+ WHERE schemaname = 'storage' AND tablename = 'objects'
+ ORDER BY policyname;
+
+-- 012's AFTER query
+SELECT pg_temp.check('012 AFTER query: all false except anon SELECT on reports / data_points',
   NOT has_table_privilege('anon', 'public.reports', 'INSERT')
   AND NOT has_table_privilege('anon', 'public.reports', 'UPDATE')
   AND NOT has_table_privilege('anon', 'public.data_points', 'INSERT')
+  AND NOT has_table_privilege('anon', 'public.disputes', 'INSERT')
+  AND NOT has_table_privilege('anon', 'public.rate_limits', 'SELECT')
+  AND NOT has_table_privilege('anon', 'public.reporter_reputation', 'SELECT')
+  AND NOT has_table_privilege('anon', 'public.moderation_queue', 'SELECT')
+  AND NOT has_function_privilege('anon', 'public.upsert_data_point(uuid, text, text, text)', 'EXECUTE')
   AND has_table_privilege('anon', 'public.reports', 'SELECT')
   AND has_table_privilege('anon', 'public.data_points', 'SELECT'));
-SELECT pg_temp.check('012 left authenticated grants alone',
+SELECT pg_temp.check('012 left authenticated grants on reports alone',
   has_table_privilege('authenticated', 'public.reports', 'INSERT')
   AND has_table_privilege('authenticated', 'public.reports', 'UPDATE'));
 
+-- B1: the attack no longer works
 SET ROLE anon;
 DO $$
-DECLARE n INTEGER;
+BEGIN
+  BEGIN
+    PERFORM public.upsert_data_point(r.id, 'phone', '0199000002', '60199000002')
+       FROM public.reports r
+       JOIN public.data_points dp ON dp.report_id = r.id
+      WHERE dp.normalized_value = 'acct5';
+    RAISE EXCEPTION 'FAIL: anon can still execute upsert_data_point';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: after 012 anon gets insufficient_privilege on upsert_data_point';
+  END;
+END $$;
+RESET ROLE;
+SELECT pg_temp.check('after 012 the attach-to-foreign-report attack leaves get_identifier_trust unchanged',
+  g.total_reports = 0 AND g.distinct_sources = 0 AND g.heat_level = 'LOW')
+FROM public.get_identifier_trust('phone', '60199000002') g;
+
+-- B1: every write/refresh function in the list is service-role only now
+DO $$
+DECLARE v_fn TEXT;
+BEGIN
+  FOREACH v_fn IN ARRAY ARRAY[
+    'public.upsert_data_point(uuid, text, text, text)',
+    'public.refresh_platform_stats()',
+    'public.refresh_scammer_search_stats()',
+    'public.cleanup_old_submissions()',
+    'public.cleanup_rate_limits()',
+    'public.cleanup_old_rate_limits()',
+    'public.daily_maintenance()'
+  ] LOOP
+    PERFORM pg_temp.check(format('%s: no EXECUTE for anon / authenticated, kept for service_role', v_fn),
+      NOT has_function_privilege('anon', v_fn, 'EXECUTE')
+      AND NOT has_function_privilege('authenticated', v_fn, 'EXECUTE')
+      AND has_function_privilege('service_role', v_fn, 'EXECUTE'));
+  END LOOP;
+END $$;
+
+-- B1: the SECURITY DEFINER functions anon can still execute are exactly the
+-- kept ones (app-called, read-only, trigger functions). A new definer
+-- function that anon can execute fails this until it is reviewed.
+SELECT pg_temp.check('anon-executable SECURITY DEFINER functions = the reviewed keep list',
+  (SELECT array_agg(p.proname::TEXT ORDER BY p.proname)
+     FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public' AND p.prosecdef
+      AND has_function_privilege('anon', p.oid, 'EXECUTE'))
+  = ARRAY['auto_flag_suspicious_report', 'check_duplicate_data_point',
+          'check_rate_limit', 'get_identifier_trust', 'get_scammer_stats',
+          'increment_sponsor_click', 'search_similar',
+          'update_report_disputed_status', 'update_reporter_reputation',
+          'update_updated_at_column']);
+
+SET ROLE anon;
+DO $$
+DECLARE
+  n INTEGER;
+  rl JSONB;
 BEGIN
   BEGIN
     INSERT INTO public.reports (scam_type, status, is_verified) VALUES ('other', 'active', TRUE);
@@ -353,6 +634,62 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN
     RAISE NOTICE 'PASS: after 012 anon cannot UPDATE reports';
   END;
+  -- S5: disputes cannot be filed (or reports flagged) straight through REST
+  BEGIN
+    INSERT INTO public.disputes (report_id, reason, contact_email)
+    SELECT id, 'x', 'x@x.test' FROM public.reports LIMIT 1;
+    RAISE EXCEPTION 'FAIL: anon can still insert disputes';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: after 012 anon cannot INSERT into disputes';
+  END;
+  -- S1: rate_limits, report_submissions, reporter_reputation, moderation_queue
+  BEGIN
+    PERFORM 1 FROM public.rate_limits LIMIT 1;
+    RAISE EXCEPTION 'FAIL: anon can read rate_limits';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: after 012 anon cannot read rate_limits';
+  END;
+  BEGIN
+    DELETE FROM public.rate_limits;
+    RAISE EXCEPTION 'FAIL: anon can delete rate_limits';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: after 012 anon cannot delete rate_limits';
+  END;
+  BEGIN
+    INSERT INTO public.rate_limits (identifier, identifier_type, action) VALUES ('x', 'ip_hash', 'x');
+    RAISE EXCEPTION 'FAIL: anon can insert rate_limits';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: after 012 anon cannot insert rate_limits';
+  END;
+  BEGIN
+    PERFORM 1 FROM public.report_submissions LIMIT 1;
+    RAISE EXCEPTION 'FAIL: anon can read report_submissions';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: after 012 anon cannot read report_submissions';
+  END;
+  BEGIN
+    INSERT INTO public.report_submissions (ip_hash, normalized_value) VALUES ('x', 'x');
+    RAISE EXCEPTION 'FAIL: anon can insert report_submissions';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: after 012 anon cannot insert report_submissions';
+  END;
+  BEGIN
+    PERFORM 1 FROM public.reporter_reputation LIMIT 1;
+    RAISE EXCEPTION 'FAIL: anon can read reporter_reputation';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: after 012 anon cannot read reporter_reputation';
+  END;
+  BEGIN
+    PERFORM 1 FROM public.moderation_queue LIMIT 1;
+    RAISE EXCEPTION 'FAIL: anon can read moderation_queue';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: after 012 anon cannot read moderation_queue';
+  END;
+  -- the rate limiter still works for anon: check_rate_limit is SECURITY DEFINER
+  rl := public.check_rate_limit('k_submit', 'ip_hash', 'report_submit', 5, 3600);
+  PERFORM pg_temp.check('after 012 anon can still call check_rate_limit (allowed, count 1)',
+    (rl ->> 'allowed')::BOOLEAN AND (rl ->> 'count')::INTEGER = 1);
+
   SELECT COUNT(*) INTO n FROM public.reports;
   PERFORM pg_temp.check('after 012 anon can still SELECT active reports', n > 0);
   SELECT COUNT(*) INTO n FROM public.data_points;
@@ -362,24 +699,61 @@ BEGIN
 END $$;
 RESET ROLE;
 
--- The new server path (service role) still writes everything
+SELECT pg_temp.check('check_rate_limit wrote its row (as its owner) despite the anon lock',
+  (SELECT COUNT(*) FROM public.rate_limits WHERE identifier = 'k_submit') = 1);
+
+SET ROLE authenticated;
+DO $$
+BEGIN
+  BEGIN
+    PERFORM 1 FROM public.rate_limits LIMIT 1;
+    RAISE EXCEPTION 'FAIL: authenticated can read rate_limits';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: after 012 authenticated cannot read rate_limits';
+  END;
+  BEGIN
+    PERFORM 1 FROM public.report_submissions LIMIT 1;
+    RAISE EXCEPTION 'FAIL: authenticated can read report_submissions';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: after 012 authenticated cannot read report_submissions';
+  END;
+END $$;
+RESET ROLE;
+SELECT pg_temp.check('012 left authenticated on reporter_reputation / moderation_queue alone',
+  has_table_privilege('authenticated', 'public.reporter_reputation', 'SELECT')
+  AND has_table_privilege('authenticated', 'public.moderation_queue', 'SELECT'));
+SELECT pg_temp.check('012 dropped the public-insert / allow-all policies it names',
+  NOT EXISTS (
+    SELECT 1 FROM pg_policies
+     WHERE schemaname = 'public'
+       AND policyname IN ('Allow public insert of reports', 'Allow public insert of data_points',
+                          'Allow public insert of disputes', 'Allow rate limit operations',
+                          'Allow all rate limit operations', 'Allow all report_submissions')));
+
+-- The new server path (service role) still writes everything, and the
+-- SECURITY DEFINER triggers still maintain reporter_reputation.
 SET ROLE service_role;
 DO $$
 DECLARE v UUID;
 BEGIN
-  INSERT INTO public.reports (scam_type, status, is_verified)
-  VALUES ('other', 'active', FALSE) RETURNING id INTO v;
-  INSERT INTO public.report_sources (report_id, source_hash, template_hash)
-  VALUES (v, 'src_service', 'tmpl');
-  INSERT INTO public.data_points (report_id, type, value, normalized_value)
-  VALUES (v, 'phone', '0110000009', '60110000009');
-  INSERT INTO public.audit_logs (action, ip_hash, metadata)
-  VALUES ('submit', 'src_service', '{}'::jsonb);
-  PERFORM pg_temp.check('service_role writes report + report_sources + data point + audit log',
-    (SELECT COUNT(*) FROM public.report_sources WHERE source_hash = 'src_service') = 1);
+  v := pg_temp.submit('active', 'src_service',
+    '[{"type":"phone","value":"0110000009","normalized_value":"60110000009"}]',
+    'rh_00000000000000000000000000000009');
+  INSERT INTO public.audit_logs (action, metadata)
+  VALUES ('submit', jsonb_build_object('report_id', v));
+  INSERT INTO public.disputes (report_id, reason, contact_email, disputed_info)
+  VALUES (NULL, 'x', 'x@x.test', 'x');
+  PERFORM pg_temp.check('after 012 service_role writes report + source + data point + audit log + dispute',
+    (SELECT COUNT(*) FROM public.report_sources WHERE source_hash = 'src_service') = 1
+    AND (SELECT COUNT(*) FROM public.data_points WHERE report_id = v) = 1);
   PERFORM pg_temp.check('service_role reads template history',
     (SELECT COUNT(*) FROM public.report_sources
-      WHERE template_hash = 'tmpl' AND created_at > NOW() - INTERVAL '1 hour') = 1);
+      WHERE template_hash = 'tmpl_src_service' AND created_at > NOW() - INTERVAL '1 hour') = 1);
+  PERFORM pg_temp.check('reputation trigger still runs for a service_role insert',
+    EXISTS (SELECT 1 FROM public.reporter_reputation
+             WHERE reporter_hash = 'rh_00000000000000000000000000000009'));
+  PERFORM public.refresh_platform_stats();
+  RAISE NOTICE 'PASS: service_role can still refresh platform stats';
 END $$;
 RESET ROLE;
 
@@ -394,44 +768,53 @@ BEGIN
 END $$;
 
 -- ---------------------------------------------------------------------------
--- 7. optional_reset_auto_verified.sql
+-- 8. optional_reset_auto_verified.sql
 -- ---------------------------------------------------------------------------
 UPDATE public.reports SET is_verified = FALSE;
 CREATE TEMP TABLE reset_case (label TEXT, report_id UUID);
 INSERT INTO reset_case VALUES
-  ('moderator_metadata', pg_temp.add_report('phone', '60120000001', 'src_r1', 'active', NULL, NULL, TRUE)),
-  ('auto_with_evidence', pg_temp.add_report('phone', '60120000002', 'src_r2', 'active', NULL, 'https://x.test/a.png', TRUE)),
-  ('auto_no_evidence',   pg_temp.add_report('phone', '60120000003', 'src_r3', 'active', NULL, NULL, TRUE));
-INSERT INTO public.audit_logs (action, metadata)
-SELECT 'admin_verify', jsonb_build_object('report_id', report_id, 'verified', TRUE)
-  FROM reset_case WHERE label = 'moderator_metadata';
--- an unverify record must not protect anything
-INSERT INTO public.audit_logs (action, metadata)
-SELECT 'admin_unverify', jsonb_build_object('report_id', report_id)
-  FROM reset_case WHERE label = 'auto_no_evidence';
+  ('verified_with_evidence', pg_temp.add_report('phone', '60120000001', 'src_r1', 'active', NULL, 'https://x.test/a.png', TRUE)),
+  ('verified_no_evidence',   pg_temp.add_report('phone', '60120000002', 'src_r2', 'active', NULL, NULL, TRUE)),
+  ('verified_pending',       pg_temp.add_report('phone', '60120000003', 'src_r3', 'pending', NULL, NULL, TRUE)),
+  ('not_verified',           pg_temp.add_report('phone', '60120000004', 'src_r4', 'active', NULL, NULL, FALSE));
 
+-- Running the whole file is harmless: preview only
 \ir ../migrations/optional_reset_auto_verified.sql
+SELECT pg_temp.check('running the reset file whole changes nothing (preview only)',
+  (SELECT COUNT(*) FROM public.reports WHERE is_verified) = 3
+  AND to_regclass('public.reports_verified_backup') IS NULL);
 
-SELECT pg_temp.check('reset keeps the moderator-verified report',
-  (SELECT is_verified FROM public.reports r JOIN reset_case c ON c.report_id = r.id
-    WHERE c.label = 'moderator_metadata'));
-SELECT pg_temp.check('reset clears auto-verified reports, keeps their evidence',
-  (SELECT bool_and(NOT r.is_verified) FROM public.reports r JOIN reset_case c ON c.report_id = r.id
-    WHERE c.label LIKE 'auto_%')
+-- The commented RESET block, uncommented (generated by the runner)
+\ir generated/reset_apply.sql
+SELECT pg_temp.check('reset clears every verified flag and keeps evidence',
+  NOT EXISTS (SELECT 1 FROM public.reports WHERE is_verified)
   AND (SELECT evidence_url FROM public.reports r JOIN reset_case c ON c.report_id = r.id
-    WHERE c.label = 'auto_with_evidence') IS NOT NULL);
+        WHERE c.label = 'verified_with_evidence') IS NOT NULL);
+SELECT pg_temp.check('reset backed up exactly the 3 verified ids with their old value',
+  (SELECT array_agg(c.label ORDER BY c.label)
+     FROM public.reports_verified_backup b JOIN reset_case c ON c.report_id = b.report_id
+    WHERE b.is_verified)
+  = ARRAY['verified_no_evidence', 'verified_pending', 'verified_with_evidence']
+  AND (SELECT COUNT(*) FROM public.reports_verified_backup) = 3);
+SELECT pg_temp.check('reset left status alone',
+  (SELECT status FROM public.reports r JOIN reset_case c ON c.report_id = r.id
+    WHERE c.label = 'verified_pending') = 'pending');
+SELECT pg_temp.check('backup table: service role only',
+  NOT has_table_privilege('anon', 'public.reports_verified_backup', 'SELECT')
+  AND NOT has_table_privilege('authenticated', 'public.reports_verified_backup', 'SELECT')
+  AND has_table_privilege('service_role', 'public.reports_verified_backup', 'SELECT'));
 
--- the old dashboard shape (entity_id column), if the live table has it
-ALTER TABLE public.audit_logs ADD COLUMN IF NOT EXISTS entity_id TEXT;
-INSERT INTO reset_case VALUES
-  ('moderator_entity_id', pg_temp.add_report('phone', '60120000004', 'src_r4', 'active', NULL, NULL, TRUE));
-INSERT INTO public.audit_logs (action, entity_id)
-SELECT 'admin_verify', report_id::TEXT FROM reset_case WHERE label = 'moderator_entity_id';
+-- Running the reset again changes nothing and keeps the backup
+\ir generated/reset_apply.sql
+SELECT pg_temp.check('reset run twice: backup unchanged',
+  (SELECT COUNT(*) FROM public.reports_verified_backup) = 3);
 
-\ir ../migrations/optional_reset_auto_verified.sql
-
-SELECT pg_temp.check('reset also recognises the old entity_id shape; earlier keep still kept',
-  (SELECT bool_and(r.is_verified) FROM public.reports r JOIN reset_case c ON c.report_id = r.id
-    WHERE c.label IN ('moderator_entity_id', 'moderator_metadata')));
+-- The commented UNDO block puts the flags back
+\ir generated/reset_undo.sql
+SELECT pg_temp.check('undo restores exactly the backed-up flags',
+  (SELECT array_agg(c.label ORDER BY c.label)
+     FROM public.reports r JOIN reset_case c ON c.report_id = r.id
+    WHERE r.is_verified)
+  = ARRAY['verified_no_evidence', 'verified_pending', 'verified_with_evidence']);
 
 SELECT 'ALL REPORT TRUST CHECKS PASSED' AS result;
