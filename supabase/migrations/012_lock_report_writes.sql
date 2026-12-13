@@ -6,14 +6,16 @@
 --
 -- Apply order:
 --   1. 011_report_trust.sql
---   2. deploy the app code from the same change (/api/submit, /api/dispute
---      and /api/admin/reports write with the service role)
+--   2. deploy the app code from the same change (/api/submit, /api/dispute,
+--      /api/admin/reports and /api/admin/disputes write with the service
+--      role)
 --   3. 012_lock_report_writes.sql      (this file)
 --   4. optional_reset_auto_verified.sql (optional, owner's call)
 --
 -- Applying this BEFORE the new code is deployed breaks report submission and
 -- disputes: the old routes write with the anon key. The file refuses to run
--- if 011 is missing (submit_report) or if check_rate_limit is not SECURITY
+-- if the current 011 is missing (submit_report, file_dispute,
+-- report_trust_legacy) or if check_rate_limit is not SECURITY
 -- DEFINER (locking rate_limits would then make every durable rate limit
 -- fail open).
 --
@@ -114,6 +116,10 @@ BEGIN
   IF to_regprocedure('public.submit_report(text, text, text, text, text, numeric, text, text, text, text, text, jsonb)') IS NULL THEN
     RAISE EXCEPTION '012: public.submit_report is missing. Apply 011 and deploy the new app code first.';
   END IF;
+  IF to_regprocedure('public.file_dispute(text, text[], text, text, text)') IS NULL
+     OR to_regclass('public.report_trust_legacy') IS NULL THEN
+    RAISE EXCEPTION '012: an older 011 is applied (file_dispute or report_trust_legacy is missing). Apply the current 011 and deploy the new app code first.';
+  END IF;
 
   IF NOT COALESCE((
     SELECT p.prosecdef FROM pg_proc p
@@ -195,10 +201,12 @@ END $$;
 --   read-only: check_duplicate_data_point,
 --   get_scammer_stats, search_similar, normalize_phone, search_reports,
 --   get_report_details, find_duplicate_reports. Already service-role only:
---   record_visit (008/009), submit_report (011).
---   Trigger functions (update_report_disputed_status,
---   update_updated_at_column, auto_flag_suspicious_report,
---   update_reporter_reputation) cannot be called outside a trigger.
+--   record_visit (008/009), submit_report, file_dispute,
+--   admin_resolve_dispute, admin_delete_report (011).
+--   Trigger functions (update_updated_at_column,
+--   auto_flag_suspicious_report, update_reporter_reputation, and
+--   update_report_disputed_status, whose trigger 011 dropped) cannot be
+--   called outside a trigger.
 
 DO $$
 DECLARE

@@ -82,6 +82,23 @@ BEGIN
   END;
 END $$;
 
+-- N3 fixtures: a second pure allow-list (must be replaced) and an unrelated
+-- check that mentions status (must survive). The printed form of each is
+-- kept, so the expectations below are about what Postgres actually prints
+-- (001 and FULL_SCHEMA declare the same inline CHECK).
+ALTER TABLE public.reports
+  ADD CONSTRAINT reports_status_extra_list
+  CHECK (status IN ('active', 'pending', 'under_review', 'removed', 'archived'));
+ALTER TABLE public.reports
+  ADD CONSTRAINT reports_removed_not_verified
+  CHECK (status <> 'removed' OR NOT is_verified);
+CREATE TEMP TABLE status_checks_before AS
+SELECT conname::TEXT AS conname, pg_get_constraintdef(oid) AS def
+  FROM pg_constraint
+ WHERE conrelid = 'public.reports'::regclass AND contype = 'c'
+   AND pg_get_constraintdef(oid) ILIKE '%status%';
+SELECT conname, def FROM status_checks_before ORDER BY conname;
+
 -- ---------------------------------------------------------------------------
 -- 2. The OLD insert path (anon key, as the current production /api/submit)
 -- ---------------------------------------------------------------------------
@@ -101,12 +118,10 @@ INSERT INTO old_path_ids SELECT 'before_011', id FROM r;
 RESET ROLE;
 SELECT pg_temp.check('before 011: anon can insert a report + data point (old path)',
   (SELECT COUNT(*) FROM old_path_ids WHERE phase = 'before_011') = 1);
--- Clock-proof: make sure this row is strictly older than the 011 cutoff
-UPDATE public.reports SET created_at = created_at - INTERVAL '1 day'
- WHERE id IN (SELECT report_id FROM old_path_ids WHERE phase = 'before_011');
+CREATE TEMP TABLE reports_before_011 AS SELECT id FROM public.reports;
 
 -- ---------------------------------------------------------------------------
--- 3. Apply 011 twice (idempotency); the cutoff does not move
+-- 3. Apply 011 twice (idempotency); the snapshot does not grow
 -- ---------------------------------------------------------------------------
 \ir ../migrations/011_report_trust.sql
 CREATE TEMP TABLE cutoff_first AS SELECT applied_at FROM public.report_trust_cutoff;
@@ -115,12 +130,34 @@ SELECT pg_temp.check('011 applied twice', to_regclass('public.report_sources') I
 SELECT pg_temp.check('re-applying 011 keeps one cutoff row and does not move it',
   (SELECT COUNT(*) FROM public.report_trust_cutoff) = 1
   AND (SELECT applied_at FROM public.report_trust_cutoff) = (SELECT applied_at FROM cutoff_first));
+SELECT pg_temp.check('legacy snapshot = exactly the reports that existed before 011',
+  (SELECT array_agg(report_id ORDER BY report_id) FROM public.report_trust_legacy)
+  = (SELECT array_agg(id ORDER BY id) FROM reports_before_011)
+  AND (SELECT COUNT(*) FROM reports_before_011) > 0);
 
--- reports.status: one named CHECK, the four statuses
-SELECT pg_temp.check('011 leaves exactly one status CHECK on reports, reports_status_allowed',
-  (SELECT array_agg(conname) FROM pg_constraint
+-- reports.status (N3): pure allow-lists replaced by reports_status_allowed,
+-- the unrelated check left alone
+SELECT pg_temp.check('fixture: the FULL_SCHEMA / 001 status CHECK prints as a plain allow-list',
+  (SELECT COUNT(*) FROM status_checks_before
+    WHERE def = 'CHECK ((status = ANY (ARRAY[''active''::text, ''under_review''::text, ''removed''::text])))') = 1);
+SELECT pg_temp.check('011 replaced both pure allow-lists and kept the unrelated status check',
+  (SELECT array_agg(conname::TEXT ORDER BY conname) FROM pg_constraint
     WHERE conrelid = 'public.reports'::regclass AND contype = 'c'
-      AND pg_get_constraintdef(oid) ILIKE '%status%') = ARRAY['reports_status_allowed']::NAME[]);
+      AND pg_get_constraintdef(oid) ILIKE '%status%')
+  = ARRAY['reports_removed_not_verified', 'reports_status_allowed']);
+SELECT pg_temp.check('the unrelated check is unchanged',
+  (SELECT pg_get_constraintdef(oid) FROM pg_constraint
+    WHERE conrelid = 'public.reports'::regclass AND conname = 'reports_removed_not_verified')
+  = (SELECT def FROM status_checks_before WHERE conname = 'reports_removed_not_verified'));
+DO $$
+BEGIN
+  BEGIN
+    INSERT INTO public.reports (scam_type, status, is_verified) VALUES ('other', 'removed', TRUE);
+    RAISE EXCEPTION 'FAIL: the unrelated status check no longer applies';
+  EXCEPTION WHEN check_violation THEN
+    RAISE NOTICE 'PASS: the unrelated status check still rejects removed + verified';
+  END;
+END $$;
 DO $$
 DECLARE s TEXT;
 BEGIN
@@ -153,8 +190,24 @@ UPDATE public.reports SET description = 'old code path update' WHERE FALSE;
 RESET ROLE;
 SELECT pg_temp.check('after 011, before 012: old anon insert path still works',
   (SELECT COUNT(*) FROM old_path_ids WHERE phase = 'after_011') = 1);
-SELECT pg_temp.check('old-path rows: pre-cutoff counts by reporter_hash, post-cutoff as unsourced -> 2 sources',
+SELECT pg_temp.check('old-path rows: legacy counts by reporter_hash, post-011 as unsourced -> 2 sources',
   (SELECT distinct_sources FROM public.get_identifier_trust('phone', '60190000001')) = 2);
+
+-- N2 repro: a direct writer backdates 10 reports with 10 fingerprints
+-- between 011 and 012. Not in the snapshot, so they are ONE source.
+SET ROLE anon;
+WITH r AS (
+  INSERT INTO public.reports (scam_type, status, reporter_hash, created_at)
+  SELECT 'other', 'active', 'rh_backdated_' || i, TIMESTAMPTZ '2020-01-01'
+    FROM generate_series(1, 10) i
+  RETURNING id
+)
+INSERT INTO public.data_points (report_id, type, value, normalized_value)
+SELECT id, 'phone', '0190000077', '60190000077' FROM r;
+RESET ROLE;
+SELECT pg_temp.check('10 backdated anon reports after 011 -> 10 reports, 1 source, LOW',
+  g.total_reports = 10 AND g.distinct_sources = 1 AND g.heat_level = 'LOW')
+FROM public.get_identifier_trust('phone', '60190000077') g;
 
 -- ---------------------------------------------------------------------------
 -- 4. get_identifier_trust
@@ -170,7 +223,8 @@ CREATE FUNCTION pg_temp.add_report(
   p_evidence TEXT DEFAULT NULL,
   p_verified BOOLEAN DEFAULT FALSE,
   p_disputed BOOLEAN DEFAULT FALSE,
-  p_created_at TIMESTAMPTZ DEFAULT NOW()
+  p_created_at TIMESTAMPTZ DEFAULT NOW(),
+  p_legacy BOOLEAN DEFAULT FALSE        -- stand in for a pre-011 report
 ) RETURNS UUID LANGUAGE plpgsql AS $$
 DECLARE
   v_id UUID;
@@ -186,13 +240,11 @@ BEGIN
     INSERT INTO public.report_sources (report_id, source_hash, template_hash)
     VALUES (v_id, p_source, NULL);
   END IF;
+  IF p_legacy THEN
+    INSERT INTO public.report_trust_legacy (report_id) VALUES (v_id);
+  END IF;
   RETURN v_id;
 END $$;
-
-CREATE TEMP TABLE t AS
-SELECT applied_at - INTERVAL '1 day' AS before_cutoff,
-       applied_at + INTERVAL '1 second' AS after_cutoff
-  FROM public.report_trust_cutoff;
 
 -- (1) five reports from ONE source
 SELECT pg_temp.add_report('phone', '60110000001', 'src_a') FROM generate_series(1, 5);
@@ -232,12 +284,13 @@ SELECT pg_temp.check('pending / under_review / removed reports excluded -> 2 rep
   t.total_reports = 2 AND t.distinct_sources = 2 AND t.heat_level = 'LOW')
 FROM public.get_identifier_trust('phone', '60110000003') t;
 
--- (4) no report_sources row: legacy fallback BEFORE the cutoff only
-SELECT pg_temp.add_report('email', 'legacy@x.test', NULL, 'active', 'rh_legacy', p_created_at => before_cutoff) FROM t;
-SELECT pg_temp.add_report('email', 'legacy@x.test', NULL, 'active', 'rh_legacy', p_created_at => before_cutoff) FROM t;
-SELECT pg_temp.add_report('email', 'legacy@x.test', NULL, p_created_at => before_cutoff) FROM t;
-SELECT pg_temp.add_report('email', 'legacy@x.test', NULL, p_created_at => before_cutoff) FROM t;
-SELECT pg_temp.check('before cutoff: 2 same reporter_hash + 2 with none -> 3 sources, MEDIUM',
+-- (4) no report_sources row: the reporter_hash / id fallback is for
+--     members of the legacy snapshot only; created_at plays no part
+SELECT pg_temp.add_report('email', 'legacy@x.test', NULL, 'active', 'rh_legacy', p_legacy => TRUE);
+SELECT pg_temp.add_report('email', 'legacy@x.test', NULL, 'active', 'rh_legacy', p_legacy => TRUE);
+SELECT pg_temp.add_report('email', 'legacy@x.test', NULL, p_legacy => TRUE);
+SELECT pg_temp.add_report('email', 'legacy@x.test', NULL, p_legacy => TRUE);
+SELECT pg_temp.check('legacy: 2 same reporter_hash + 2 with none -> 3 sources, MEDIUM',
   g.total_reports = 4 AND g.distinct_sources = 3 AND g.heat_level = 'MEDIUM')
 FROM public.get_identifier_trust('email', 'legacy@x.test') g;
 -- a new report carrying a forged reporter_hash still counts by its source_hash
@@ -249,23 +302,37 @@ SELECT pg_temp.add_report('email', 'forged@x.test', 'src_one', 'active', 'rh_fak
   FROM generate_series(1, 6) i;
 SELECT pg_temp.check('6 forged fingerprints from one source -> 1 source',
   (SELECT distinct_sources FROM public.get_identifier_trust('email', 'forged@x.test')) = 1);
--- AFTER the cutoff, a report without report_sources is the shared 'unsourced'
-SELECT pg_temp.add_report('email', 'late@x.test', NULL, 'active', 'rh_late_' || i, p_created_at => after_cutoff)
-  FROM t, generate_series(1, 4) i;
-SELECT pg_temp.add_report('email', 'late@x.test', NULL, p_created_at => after_cutoff) FROM t;
-SELECT pg_temp.check('after cutoff: 5 unsourced reports (4 fingerprints, 1 none) -> 1 source',
+-- not legacy, no report_sources row: the shared 'unsourced', however old
+SELECT pg_temp.add_report('email', 'late@x.test', NULL, 'active', 'rh_late_' || i,
+                          p_created_at => TIMESTAMPTZ '2019-06-01')
+  FROM generate_series(1, 4) i;
+SELECT pg_temp.add_report('email', 'late@x.test', NULL);
+SELECT pg_temp.check('non-legacy: 5 unsourced reports (4 backdated fingerprints, 1 none) -> 1 source',
   g.total_reports = 5 AND g.distinct_sources = 1)
 FROM public.get_identifier_trust('email', 'late@x.test') g;
 SELECT pg_temp.add_report('email', 'late@x.test', 'src_late');
-SELECT pg_temp.check('after cutoff: unsourced + one sourced report -> 2 sources',
+SELECT pg_temp.check('unsourced + one sourced report -> 2 sources',
   (SELECT distinct_sources FROM public.get_identifier_trust('email', 'late@x.test')) = 2);
--- both sides of the cutoff on one identifier
-SELECT pg_temp.add_report('email', 'edge@x.test', NULL, 'active', 'rh_edge_a', p_created_at => before_cutoff) FROM t;
-SELECT pg_temp.add_report('email', 'edge@x.test', NULL, 'active', 'rh_edge_b', p_created_at => before_cutoff) FROM t;
-SELECT pg_temp.add_report('email', 'edge@x.test', NULL, 'active', 'rh_edge_c', p_created_at => after_cutoff) FROM t;
-SELECT pg_temp.add_report('email', 'edge@x.test', NULL, 'active', 'rh_edge_d', p_created_at => after_cutoff) FROM t;
-SELECT pg_temp.check('2 legacy fingerprints + 2 post-cutoff fingerprints -> 3 sources',
+-- legacy and non-legacy on one identifier
+SELECT pg_temp.add_report('email', 'edge@x.test', NULL, 'active', 'rh_edge_a', p_legacy => TRUE);
+SELECT pg_temp.add_report('email', 'edge@x.test', NULL, 'active', 'rh_edge_b', p_legacy => TRUE);
+SELECT pg_temp.add_report('email', 'edge@x.test', NULL, 'active', 'rh_edge_c');
+SELECT pg_temp.add_report('email', 'edge@x.test', NULL, 'active', 'rh_edge_d');
+SELECT pg_temp.check('2 legacy fingerprints + 2 non-legacy fingerprints -> 3 sources',
   (SELECT distinct_sources FROM public.get_identifier_trust('email', 'edge@x.test')) = 3);
+
+-- Re-applying 011 now, with many post-011 reports in place, must not add
+-- them to the snapshot (independent of the clock: the marker decides)
+CREATE TEMP TABLE legacy_before_rerun AS SELECT report_id FROM public.report_trust_legacy;
+\ir ../migrations/011_report_trust.sql
+SELECT pg_temp.check('re-applying 011 after new reports exist adds none of them to the snapshot',
+  (SELECT COUNT(*) FROM public.report_trust_legacy)
+    = (SELECT COUNT(*) FROM legacy_before_rerun)
+  AND NOT EXISTS (SELECT report_id FROM public.report_trust_legacy
+                  EXCEPT SELECT report_id FROM legacy_before_rerun));
+SELECT pg_temp.check('after the re-run the backdated and late reports are still 1 source each',
+  (SELECT distinct_sources FROM public.get_identifier_trust('phone', '60190000077')) = 1
+  AND (SELECT distinct_sources FROM public.get_identifier_trust('email', 'late@x.test')) = 2);
 
 -- (5) evidence, moderator-verified, disputed are separate counts
 SELECT pg_temp.add_report('phone', '60110000005', 'src_e1', 'active', NULL,
@@ -380,6 +447,22 @@ BEGIN
   EXCEPTION WHEN invalid_parameter_value THEN
     RAISE NOTICE 'PASS: submit_report needs at least one data point';
   END;
+  -- N7: a blank or whitespace-only source hash is refused
+  BEGIN
+    PERFORM pg_temp.submit('active', E' \t ',
+      '[{"type":"phone","value":"1","normalized_value":"1"}]');
+    RAISE EXCEPTION 'FAIL: submit_report accepted a whitespace source hash';
+  EXCEPTION WHEN invalid_parameter_value THEN
+    RAISE NOTICE 'PASS: submit_report refuses a whitespace-only source hash';
+  END;
+  -- N7: the same (type, normalized_value) twice is stored once, first value kept
+  v := pg_temp.submit('active', 'src_sr6',
+    '[{"type":"phone","value":"013-000 0042","normalized_value":"60130000042"},
+      {"type":"phone","value":"+60130000042","normalized_value":"60130000042"},
+      {"type":"whatsapp","value":"0130000042","normalized_value":"60130000042"}]');
+  PERFORM pg_temp.check('submit_report stores a repeated (type, normalized_value) once, keeping the first value',
+    (SELECT array_agg(type || '=' || value ORDER BY type) FROM public.data_points WHERE report_id = v)
+    = ARRAY['phone=013-000 0042', 'whatsapp=0130000042']);
 END $$;
 RESET ROLE;
 
@@ -407,27 +490,168 @@ BEGIN
   END LOOP;
 END $$;
 
--- disputes (011): NULL report_id allowed, disputed_info stored, trigger is a no-op
+-- disputes (011, N1): pending records; filing never flags a report
+SELECT pg_temp.check('the on_dispute_created trigger is gone; its function is kept',
+  NOT EXISTS (SELECT 1 FROM pg_trigger
+               WHERE tgrelid = 'public.disputes'::regclass AND tgname = 'on_dispute_created')
+  AND to_regprocedure('public.update_report_disputed_status()') IS NOT NULL);
+SELECT pg_temp.check('disputes has the lifecycle columns (status default pending, resolved_at, resolved_by, disputed_info)',
+  (SELECT array_agg(column_name::TEXT ORDER BY column_name) FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'disputes'
+      AND column_name IN ('status', 'resolved_at', 'resolved_by', 'disputed_info'))
+  = ARRAY['disputed_info', 'resolved_at', 'resolved_by', 'status']
+  AND (SELECT column_default FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'disputes' AND column_name = 'status') LIKE '%pending%'
+  AND (SELECT is_nullable FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'disputes' AND column_name = 'report_id') = 'YES');
+SELECT pg_temp.check('disputes -> reports foreign key is ON DELETE SET NULL',
+  (SELECT array_agg(confdeltype::TEXT) FROM pg_constraint
+    WHERE conrelid = 'public.disputes'::regclass AND contype = 'f'
+      AND confrelid = 'public.reports'::regclass) = ARRAY['n']);
+
+CREATE TEMP TABLE dispute_case (label TEXT, id UUID);
+GRANT ALL ON dispute_case TO service_role;
 SET ROLE service_role;
 DO $$
 DECLARE
   n_disputed BIGINT;
   v UUID;
+  n INTEGER;
 BEGIN
   SELECT COUNT(*) INTO n_disputed FROM public.reports WHERE is_disputed;
-  INSERT INTO public.disputes (report_id, reason, contact_email, disputed_info)
-  VALUES (NULL, 'not mine', 'owner@x.test', '0170000000');
-  PERFORM pg_temp.check('unmatched dispute stored with NULL report_id; trigger flags no report',
-    EXISTS (SELECT 1 FROM public.disputes WHERE report_id IS NULL AND disputed_info = '0170000000')
-    AND (SELECT COUNT(*) FROM public.reports WHERE is_disputed) = n_disputed);
+
+  -- a raw matched insert (what the old route and trigger did) flags nothing now
   SELECT report_id INTO v FROM public.report_sources WHERE source_hash = 'src_sr1';
   INSERT INTO public.disputes (report_id, reason, contact_email, disputed_info)
   VALUES (v, 'not mine', 'owner@x.test', '0130000001');
-  PERFORM pg_temp.check('matched dispute: trigger flags exactly that report',
-    (SELECT is_disputed FROM public.reports WHERE id = v)
-    AND (SELECT COUNT(*) FROM public.reports WHERE is_disputed) = n_disputed + 1);
+  PERFORM pg_temp.check('a dispute insert no longer sets is_disputed',
+    NOT (SELECT is_disputed FROM public.reports WHERE id = v)
+    AND (SELECT COUNT(*) FROM public.reports WHERE is_disputed) = n_disputed);
+
+  -- file_dispute: exact match -> one pending dispute per matching report
+  -- (3 active + 1 pending report carry 60130000001), with the filer's hash
+  n := public.file_dispute('013-000 0001', ARRAY['0130000001', '60130000001'],
+                           'this is my number', 'owner@x.test', 'dsrc_1');
+  PERFORM pg_temp.check('file_dispute attaches to every exact match (4) and flags none',
+    n = 4
+    AND (SELECT COUNT(*) FROM public.disputes d JOIN public.dispute_sources s ON s.dispute_id = d.id
+          WHERE s.source_hash = 'dsrc_1' AND d.status = 'pending' AND d.report_id IS NOT NULL
+            AND d.disputed_info = '013-000 0001') = 4
+    AND (SELECT COUNT(*) FROM public.reports WHERE is_disputed) = n_disputed);
+
+  -- no exact match (a prefix is not a match) -> ONE unmatched dispute
+  n := public.file_dispute('6013000000', ARRAY['6013000000'], 'x', 'x@x.test', 'dsrc_2');
+  PERFORM pg_temp.check('a partial value matches nothing -> one unmatched dispute (report_id NULL)',
+    n = 0
+    AND (SELECT COUNT(*) FROM public.disputes d JOIN public.dispute_sources s ON s.dispute_id = d.id
+          WHERE s.source_hash = 'dsrc_2') = 1
+    AND (SELECT report_id IS NULL AND disputed_info = '6013000000' FROM public.disputes d
+           JOIN public.dispute_sources s ON s.dispute_id = d.id WHERE s.source_hash = 'dsrc_2'));
+  -- short text: the route sends no candidates -> stored unmatched
+  n := public.file_dispute('Al', '{}', 'x', 'x@x.test', 'dsrc_3');
+  PERFORM pg_temp.check('no candidates -> one unmatched dispute',
+    n = 0 AND (SELECT COUNT(*) FROM public.dispute_sources WHERE source_hash = 'dsrc_3') = 1);
+  BEGIN
+    PERFORM public.file_dispute('x', '{}', 'x', 'x@x.test', '  ');
+    RAISE EXCEPTION 'FAIL: file_dispute accepted a blank source hash';
+  EXCEPTION WHEN invalid_parameter_value THEN
+    RAISE NOTICE 'PASS: file_dispute refuses a blank source hash';
+  END;
+
+  INSERT INTO dispute_case
+  SELECT 'a', d.id FROM public.disputes d JOIN public.dispute_sources s ON s.dispute_id = d.id
+   WHERE s.source_hash = 'dsrc_1' AND d.report_id = v;
+  n := public.file_dispute('0130000001', ARRAY['60130000001'], 'again', 'owner@x.test', 'dsrc_4');
+  INSERT INTO dispute_case
+  SELECT 'b', d.id FROM public.disputes d JOIN public.dispute_sources s ON s.dispute_id = d.id
+   WHERE s.source_hash = 'dsrc_4' AND d.report_id = v;
+  INSERT INTO dispute_case
+  SELECT 'unmatched', d.id FROM public.disputes d JOIN public.dispute_sources s ON s.dispute_id = d.id
+   WHERE s.source_hash = 'dsrc_2';
+  INSERT INTO dispute_case VALUES ('report', v);
+END $$;
+
+-- admin_resolve_dispute: uphold / reject semantics
+DO $$
+DECLARE
+  v UUID := (SELECT id FROM dispute_case WHERE label = 'report');
+  d_a UUID := (SELECT id FROM dispute_case WHERE label = 'a');
+  d_b UUID := (SELECT id FROM dispute_case WHERE label = 'b');
+  r JSONB;
+  before_trust INTEGER;
+BEGIN
+  SELECT disputed_reports INTO before_trust FROM public.get_identifier_trust('phone', '60130000001');
+  r := public.admin_resolve_dispute(d_a, TRUE, 'mod@x.test');
+  PERFORM pg_temp.check('uphold: dispute resolved by the moderator, report is_disputed = true',
+    (SELECT status = 'resolved' AND resolved_by = 'mod@x.test' AND resolved_at IS NOT NULL
+       FROM public.disputes WHERE id = d_a)
+    AND (SELECT is_disputed FROM public.reports WHERE id = v)
+    AND (r ->> 'report_is_disputed')::BOOLEAN AND r ->> 'previous_status' = 'pending');
+  PERFORM pg_temp.check('get_identifier_trust counts the upheld dispute',
+    (SELECT disputed_reports FROM public.get_identifier_trust('phone', '60130000001')) = before_trust + 1);
+  r := public.admin_resolve_dispute(d_b, FALSE, 'mod@x.test');
+  PERFORM pg_temp.check('reject while another upheld dispute remains: report stays disputed',
+    (SELECT status FROM public.disputes WHERE id = d_b) = 'rejected'
+    AND (SELECT is_disputed FROM public.reports WHERE id = v));
+  r := public.admin_resolve_dispute(d_a, FALSE, 'mod@x.test');
+  PERFORM pg_temp.check('reject the last upheld dispute: report is_disputed = false',
+    (SELECT status FROM public.disputes WHERE id = d_a) = 'rejected'
+    AND NOT (SELECT is_disputed FROM public.reports WHERE id = v)
+    AND r ->> 'previous_status' = 'resolved');
+  r := public.admin_resolve_dispute((SELECT id FROM dispute_case WHERE label = 'unmatched'), TRUE, 'mod@x.test');
+  PERFORM pg_temp.check('upholding an unmatched dispute records it and touches no report',
+    r ->> 'report_id' IS NULL AND r ->> 'status' = 'resolved');
+  PERFORM pg_temp.check('unknown dispute id -> NULL',
+    public.admin_resolve_dispute(gen_random_uuid(), TRUE, 'mod@x.test') IS NULL);
 END $$;
 RESET ROLE;
+
+-- New tables and functions: service role only
+DO $$
+DECLARE
+  v_fn TEXT;
+  v_tbl TEXT;
+BEGIN
+  FOREACH v_fn IN ARRAY ARRAY[
+    'public.file_dispute(text, text[], text, text, text)',
+    'public.admin_resolve_dispute(uuid, boolean, text)',
+    'public.admin_delete_report(uuid)'
+  ] LOOP
+    PERFORM pg_temp.check(format('%s: SECURITY INVOKER, empty search_path, service_role only', v_fn),
+      (SELECT NOT prosecdef AND proconfig = ARRAY['search_path=""'] FROM pg_proc WHERE oid = v_fn::regprocedure)
+      AND has_function_privilege('service_role', v_fn, 'EXECUTE')
+      AND NOT has_function_privilege('anon', v_fn, 'EXECUTE')
+      AND NOT has_function_privilege('authenticated', v_fn, 'EXECUTE'));
+  END LOOP;
+  FOREACH v_tbl IN ARRAY ARRAY['public.dispute_sources', 'public.report_trust_legacy',
+                               'public.report_trust_cutoff', 'public.report_sources'] LOOP
+    PERFORM pg_temp.check(format('%s: no privilege at all for anon / authenticated, SELECT for service_role', v_tbl),
+      NOT has_table_privilege('anon', v_tbl, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+      AND NOT has_table_privilege('authenticated', v_tbl, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+      AND has_table_privilege('service_role', v_tbl, 'SELECT'));
+  END LOOP;
+END $$;
+
+DO $$
+DECLARE r TEXT;
+BEGIN
+  FOREACH r IN ARRAY ARRAY['anon', 'authenticated'] LOOP
+    EXECUTE format('SET ROLE %I', r);
+    BEGIN
+      PERFORM public.file_dispute('x', '{}', 'x', 'x@x.test', 'h');
+      RAISE EXCEPTION 'FAIL: % can execute file_dispute', r;
+    EXCEPTION WHEN insufficient_privilege THEN
+      RAISE NOTICE 'PASS: % cannot execute file_dispute', r;
+    END;
+    BEGIN
+      PERFORM 1 FROM public.dispute_sources LIMIT 1;
+      RAISE EXCEPTION 'FAIL: % can read dispute_sources', r;
+    EXCEPTION WHEN insufficient_privilege THEN
+      RAISE NOTICE 'PASS: % cannot read dispute_sources', r;
+    END;
+    RESET ROLE;
+  END LOOP;
+END $$;
 
 -- ---------------------------------------------------------------------------
 -- 6. Who can touch what (after 011, before 012)
@@ -454,6 +678,12 @@ BEGIN
     RAISE EXCEPTION 'FAIL: anon can read report_trust_cutoff';
   EXCEPTION WHEN insufficient_privilege THEN
     RAISE NOTICE 'PASS: anon cannot read or move report_trust_cutoff';
+  END;
+  BEGIN
+    INSERT INTO public.report_trust_legacy (report_id) SELECT id FROM public.reports LIMIT 1;
+    RAISE EXCEPTION 'FAIL: anon can add reports to the legacy snapshot';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: anon cannot add reports to the legacy snapshot';
   END;
   SELECT distinct_sources INTO n FROM public.get_identifier_trust('phone', '60110000001');
   PERFORM pg_temp.check('anon can execute get_identifier_trust', n = 1);
@@ -741,11 +971,11 @@ BEGIN
     'rh_00000000000000000000000000000009');
   INSERT INTO public.audit_logs (action, metadata)
   VALUES ('submit', jsonb_build_object('report_id', v));
-  INSERT INTO public.disputes (report_id, reason, contact_email, disputed_info)
-  VALUES (NULL, 'x', 'x@x.test', 'x');
+  PERFORM public.file_dispute('0110000009', ARRAY['60110000009'], 'x', 'x@x.test', 'dsrc_service');
   PERFORM pg_temp.check('after 012 service_role writes report + source + data point + audit log + dispute',
     (SELECT COUNT(*) FROM public.report_sources WHERE source_hash = 'src_service') = 1
-    AND (SELECT COUNT(*) FROM public.data_points WHERE report_id = v) = 1);
+    AND (SELECT COUNT(*) FROM public.data_points WHERE report_id = v) = 1
+    AND (SELECT COUNT(*) FROM public.disputes WHERE report_id = v) = 1);
   PERFORM pg_temp.check('service_role reads template history',
     (SELECT COUNT(*) FROM public.report_sources
       WHERE template_hash = 'tmpl_src_service' AND created_at > NOW() - INTERVAL '1 hour') = 1);
@@ -757,14 +987,50 @@ BEGIN
 END $$;
 RESET ROLE;
 
--- Deleting a report removes its report_sources row
+-- N6: admin_delete_report removes the report and its data points in one
+-- go and keeps its disputes, unattached
+UPDATE public.reports SET evidence_url = 'https://x.test/storage/v1/object/public/evidence/1-a.png'
+ WHERE id = (SELECT report_id FROM public.report_sources WHERE source_hash = 'src_service');
+SET ROLE service_role;
 DO $$
-DECLARE v UUID;
+DECLARE
+  v UUID;
+  r JSONB;
 BEGIN
   SELECT report_id INTO v FROM public.report_sources WHERE source_hash = 'src_service';
-  DELETE FROM public.reports WHERE id = v;
-  PERFORM pg_temp.check('report delete cascades to report_sources',
-    NOT EXISTS (SELECT 1 FROM public.report_sources WHERE report_id = v));
+  r := public.admin_delete_report(v);
+  PERFORM pg_temp.check('admin_delete_report returns what it deleted, including evidence_url',
+    r ->> 'id' = v::TEXT
+    AND r ->> 'evidence_url' = 'https://x.test/storage/v1/object/public/evidence/1-a.png');
+  PERFORM pg_temp.check('admin_delete_report removed the report, its data points and its source row',
+    NOT EXISTS (SELECT 1 FROM public.reports WHERE id = v)
+    AND NOT EXISTS (SELECT 1 FROM public.data_points WHERE report_id = v)
+    AND NOT EXISTS (SELECT 1 FROM public.report_sources WHERE report_id = v));
+  PERFORM pg_temp.check('its dispute is kept, unattached, with disputed_info and filer hash intact',
+    (SELECT d.report_id IS NULL AND d.disputed_info = '0110000009' AND d.status = 'pending'
+       FROM public.disputes d JOIN public.dispute_sources s ON s.dispute_id = d.id
+      WHERE s.source_hash = 'dsrc_service'));
+  PERFORM pg_temp.check('admin_delete_report on an unknown id -> NULL',
+    public.admin_delete_report(v) IS NULL);
+END $$;
+RESET ROLE;
+
+-- A plain delete keeps disputes too (FK ON DELETE SET NULL), and removes
+-- the report's report_sources and legacy rows
+DO $$
+DECLARE
+  v_legacy UUID := (SELECT report_id FROM old_path_ids WHERE phase = 'before_011');
+  v_disputed UUID := (SELECT id FROM dispute_case WHERE label = 'report');
+BEGIN
+  PERFORM pg_temp.check('fixture: the pre-011 report is in the snapshot',
+    EXISTS (SELECT 1 FROM public.report_trust_legacy WHERE report_id = v_legacy));
+  DELETE FROM public.reports WHERE id IN (v_legacy, v_disputed);
+  PERFORM pg_temp.check('report delete cascades to report_trust_legacy and report_sources',
+    NOT EXISTS (SELECT 1 FROM public.report_trust_legacy WHERE report_id = v_legacy)
+    AND NOT EXISTS (SELECT 1 FROM public.report_sources WHERE report_id = v_disputed));
+  PERFORM pg_temp.check('report delete keeps its disputes with report_id NULL',
+    (SELECT COUNT(*) FROM public.disputes d JOIN dispute_case c ON c.id = d.id
+      WHERE c.label IN ('a', 'b') AND d.report_id IS NULL) = 2);
 END $$;
 
 -- ---------------------------------------------------------------------------
