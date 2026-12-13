@@ -89,6 +89,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     },
     {
+      // The filtered views canonicalise to this page, so only it is listed
+      url: `${SITE_URL}/most-reported`,
+      lastModified: now,
+      changeFrequency: "daily",
+      priority: 0.8,
+    },
+    {
       url: `${SITE_URL}/how-it-works`,
       lastModified: now,
       changeFrequency: "monthly",

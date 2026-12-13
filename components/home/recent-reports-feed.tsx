@@ -5,6 +5,7 @@ import {
   Phone, Mail, CreditCard, MessageCircle, Globe, AlertTriangle,
 } from "lucide-react";
 import { useLanguage } from "@/lib/language-context";
+import { scamTypeShortLabel } from "@/lib/scam-type-labels";
 
 interface RecentReport {
   id: string;
@@ -13,21 +14,6 @@ interface RecentReport {
   dataPointType: string | null;
   maskedValue: string | null;
 }
-
-const SCAM_TYPE_SHORT: Record<string, { en: string; ms: string }> = {
-  collectibles_scam: { en: "Collectibles scam", ms: "Penipuan koleksi" },
-  precious_metals_scam: { en: "Gold/silver scam", ms: "Penipuan emas/perak" },
-  ecommerce_scam: { en: "E-commerce scam", ms: "Penipuan e-dagang" },
-  macau_scam: { en: "Phone scam", ms: "Macau scam" },
-  love_scam: { en: "Love scam", ms: "Love scam" },
-  investment_scam: { en: "Investment scam", ms: "Penipuan pelaburan" },
-  parcel_scam: { en: "Parcel scam", ms: "Penipuan bungkusan" },
-  job_scam: { en: "Job scam", ms: "Penipuan kerja" },
-  loan_scam: { en: "Loan scam", ms: "Penipuan pinjaman" },
-  mule_recruitment: { en: "Money mule", ms: "Keldai wang" },
-  phishing: { en: "Phishing", ms: "Phishing" },
-  other: { en: "Scam reported", ms: "Penipuan dilaporkan" },
-};
 
 const DP_ICONS: Record<string, typeof Phone> = {
   phone: Phone,
@@ -84,8 +70,7 @@ export function RecentReportsFeed() {
           <div className="flex animate-marquee gap-6">
             {[...reports, ...reports].map((r, i) => {
               const Icon = (r.dataPointType && DP_ICONS[r.dataPointType]) || AlertTriangle;
-              const label = SCAM_TYPE_SHORT[r.scamType]?.[lang] ||
-                SCAM_TYPE_SHORT.other[lang];
+              const label = scamTypeShortLabel(r.scamType, lang);
 
               return (
                 <div
