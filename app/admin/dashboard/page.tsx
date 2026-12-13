@@ -129,15 +129,27 @@ export default function AdminDashboard() {
     try {
       const supabase = createClient();
       
-      const { error } = await supabase
+      // count, not .select(): returning the row would also make RLS check the
+      // new row against the SELECT policies, which an unverified ("pending")
+      // report can fail.
+      const { error, count } = await supabase
         .from("reports")
-        .update({ 
-          is_verified: verify,
-          status: verify ? "active" : "pending"
-        })
+        .update(
+          {
+            is_verified: verify,
+            status: verify ? "active" : "pending"
+          },
+          { count: "exact" }
+        )
         .eq("id", reportId);
 
-      if (!error) {
+      if (error) {
+        console.error("Verify update error:", error);
+      } else if (count === 0) {
+        // RLS let the request through but changed nothing: no UPDATE policy
+        // for this signed-in user on reports.
+        console.error("Verify update changed no rows for report", reportId);
+      } else {
         // Update local state
         setReports((prev) =>
           prev.map((r) =>
@@ -151,13 +163,15 @@ export default function AdminDashboard() {
         // Update stats
         await fetchData();
 
-        // Log action
-        await supabase.from("audit_logs").insert({
+        // Log action. Only columns that exist on audit_logs (001/002):
+        // supabase/migrations/optional_reset_auto_verified.sql reads
+        // metadata.report_id to tell moderator verification from the old
+        // automatic flag.
+        const { error: logError } = await supabase.from("audit_logs").insert({
           action: verify ? "admin_verify" : "admin_unverify",
-          entity_type: "report",
-          entity_id: reportId,
-          details: { verified: verify, admin: user?.email },
+          metadata: { report_id: reportId, verified: verify, admin: user?.email },
         });
+        if (logError) console.error("Verify audit log error:", logError);
       }
     } catch (error) {
       console.error("Verify error:", error);

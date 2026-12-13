@@ -1,5 +1,5 @@
 -- ============================================
--- TEST: report trust migrations (011, 012)
+-- TEST: report trust migrations (011, 012, optional reset)
 -- ============================================
 -- Runs against a THROWAWAY plain Postgres 17 database, never Supabase:
 --   bash supabase/tests/run_report_trust.sh
@@ -392,5 +392,46 @@ BEGIN
   PERFORM pg_temp.check('report delete cascades to report_sources',
     NOT EXISTS (SELECT 1 FROM public.report_sources WHERE report_id = v));
 END $$;
+
+-- ---------------------------------------------------------------------------
+-- 7. optional_reset_auto_verified.sql
+-- ---------------------------------------------------------------------------
+UPDATE public.reports SET is_verified = FALSE;
+CREATE TEMP TABLE reset_case (label TEXT, report_id UUID);
+INSERT INTO reset_case VALUES
+  ('moderator_metadata', pg_temp.add_report('phone', '60120000001', 'src_r1', 'active', NULL, NULL, TRUE)),
+  ('auto_with_evidence', pg_temp.add_report('phone', '60120000002', 'src_r2', 'active', NULL, 'https://x.test/a.png', TRUE)),
+  ('auto_no_evidence',   pg_temp.add_report('phone', '60120000003', 'src_r3', 'active', NULL, NULL, TRUE));
+INSERT INTO public.audit_logs (action, metadata)
+SELECT 'admin_verify', jsonb_build_object('report_id', report_id, 'verified', TRUE)
+  FROM reset_case WHERE label = 'moderator_metadata';
+-- an unverify record must not protect anything
+INSERT INTO public.audit_logs (action, metadata)
+SELECT 'admin_unverify', jsonb_build_object('report_id', report_id)
+  FROM reset_case WHERE label = 'auto_no_evidence';
+
+\ir ../migrations/optional_reset_auto_verified.sql
+
+SELECT pg_temp.check('reset keeps the moderator-verified report',
+  (SELECT is_verified FROM public.reports r JOIN reset_case c ON c.report_id = r.id
+    WHERE c.label = 'moderator_metadata'));
+SELECT pg_temp.check('reset clears auto-verified reports, keeps their evidence',
+  (SELECT bool_and(NOT r.is_verified) FROM public.reports r JOIN reset_case c ON c.report_id = r.id
+    WHERE c.label LIKE 'auto_%')
+  AND (SELECT evidence_url FROM public.reports r JOIN reset_case c ON c.report_id = r.id
+    WHERE c.label = 'auto_with_evidence') IS NOT NULL);
+
+-- the old dashboard shape (entity_id column), if the live table has it
+ALTER TABLE public.audit_logs ADD COLUMN IF NOT EXISTS entity_id TEXT;
+INSERT INTO reset_case VALUES
+  ('moderator_entity_id', pg_temp.add_report('phone', '60120000004', 'src_r4', 'active', NULL, NULL, TRUE));
+INSERT INTO public.audit_logs (action, entity_id)
+SELECT 'admin_verify', report_id::TEXT FROM reset_case WHERE label = 'moderator_entity_id';
+
+\ir ../migrations/optional_reset_auto_verified.sql
+
+SELECT pg_temp.check('reset also recognises the old entity_id shape; earlier keep still kept',
+  (SELECT bool_and(r.is_verified) FROM public.reports r JOIN reset_case c ON c.report_id = r.id
+    WHERE c.label IN ('moderator_entity_id', 'moderator_metadata')));
 
 SELECT 'ALL REPORT TRUST CHECKS PASSED' AS result;
