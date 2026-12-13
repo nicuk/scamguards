@@ -7,7 +7,8 @@
 --
 -- Order exercised here: 013 refused without 011 -> 011 -> fixtures ->
 -- 012 -> 013 (first apply AFTER 012) -> 013 again. report_trust.sql applies
--- 013 BEFORE 012 and runs its whole get_identifier_trust suite on 013's body.
+-- 013 BEFORE 012 and runs its whole get_identifier_trust suite on 013's body
+-- (with 013's upheld-dispute trigger in place).
 --
 -- Every check raises an exception on failure; each passing check prints
 -- "NOTICE:  PASS: ...".
@@ -133,23 +134,26 @@ BEGIN
   RETURN v_id;
 END $$;
 
--- A: 2 separate sources, both verified with evidence -> not listed (2 vs 3)
+-- Being moderator-verified (reports.is_verified) never lists anything any
+-- more: a moderator lists an IDENTIFIER (section 5). Fixtures below that
+-- are meant to be listed are listed there; "verified" flags stay on some
+-- of them to prove they make no difference.
+-- A: 2 separate sources, both verified with evidence -> never listable
 SELECT pg_temp.add('phone', '60120000002', 'a_' || i, p_evidence => TRUE, p_verified => TRUE) FROM generate_series(1, 2) i;
--- B: 3 sources, one with evidence, none verified -> NOT listed (evidence
---    alone no longer qualifies); a moderator candidate
+-- B: 3 sources, one with evidence -> a candidate
 SELECT pg_temp.add('phone', '60120000003', 'b_' || i, p_evidence => i = 1) FROM generate_series(1, 3) i;
--- C: 3 sources, no evidence, none moderator-verified -> not listed; candidate
+-- C: 3 sources, nothing else -> a candidate
 SELECT pg_temp.add('phone', '60120000004', 'c_' || i) FROM generate_series(1, 3) i;
--- D: 3 sources, one moderator-verified, no evidence -> listed
-SELECT pg_temp.add('phone', '60120000005', 'd_' || i, p_verified => i = 2) FROM generate_series(1, 3) i;
--- E: 4 sources, verified, one report has an upheld dispute -> not listed
+-- D: 3 sources -> listed by a moderator (the list / unlist round trip)
+SELECT pg_temp.add('phone', '60120000005', 'd_' || i) FROM generate_series(1, 3) i;
+-- E: 4 sources, one report has an upheld dispute -> not listable
 SELECT pg_temp.add('phone', '60120000006', 'e_' || i, p_evidence => TRUE, p_verified => i = 1, p_disputed => i = 4) FROM generate_series(1, 4) i;
--- E2: qualifies in the last 30 days, but an older report (40 days) has an
---     upheld dispute -> not listed in any window
+-- E2: 3 sources in the last 30 days, but an older report (40 days) has an
+--     upheld dispute -> not listable in any window
 SELECT pg_temp.add('phone', '60120000016', 'e2_' || i, p_verified => i = 1, p_age => INTERVAL '2 days') FROM generate_series(1, 3) i;
 SELECT pg_temp.add('phone', '60120000016', 'e2_old', p_disputed => TRUE, p_age => INTERVAL '40 days');
--- F: 3 verified-backed sources and a PENDING dispute on each report -> listed
-SELECT pg_temp.add('phone', '60120000007', 'f_' || i, p_verified => i = 1) FROM generate_series(1, 3) i;
+-- F: 3 sources and a PENDING dispute on each report -> listed
+SELECT pg_temp.add('phone', '60120000007', 'f_' || i) FROM generate_series(1, 3) i;
 INSERT INTO public.disputes (report_id, reason, contact_email, disputed_info, status)
 SELECT dp.report_id, 'not me', 'f@x.test', '60120000007', 'pending'
   FROM public.data_points dp WHERE dp.normalized_value = '60120000007';
@@ -160,69 +164,78 @@ SELECT pg_temp.add(t, v, 'g_' || t || '_' || i, p_evidence => TRUE, p_verified =
                ('telegram', '@g_handle'), ('ewallet', '60120000018'), ('social_media', 'fb.com/g'),
                ('website', 'g.test'), ('crypto_wallet', '0xg')) AS x(t, v);
 -- H: only active reports count: 2 active sources + pending / under_review /
---    removed ones from 6 more sources, all verified -> not listed
+--    removed ones from 6 more sources -> not listable
 SELECT pg_temp.add('phone', '60120000009', 'h_' || i, p_verified => TRUE) FROM generate_series(1, 2) i;
 SELECT pg_temp.add('phone', '60120000009', 'h_' || s || i, s, p_verified => TRUE)
   FROM generate_series(1, 2) i, unnest(ARRAY['pending', 'under_review', 'removed']) s;
--- H2: 3 active sources; the only verified report is pending -> not listed;
---     a candidate
+-- H2: 3 active sources (+ a pending verified one) -> a candidate
 SELECT pg_temp.add('phone', '60120000010', 'h2_' || i) FROM generate_series(1, 3) i;
 SELECT pg_temp.add('phone', '60120000010', 'h2_p', 'pending', p_verified => TRUE);
--- I: windows
---   I1: 3 sources 10 days ago, one verified -> all time, 30; not 7
-SELECT pg_temp.add('phone', '60120000011', 'i1_' || i, p_verified => i = 1, p_age => INTERVAL '10 days') FROM generate_series(1, 3) i;
---   I2: 3 sources 40 days ago, one verified -> all time only
-SELECT pg_temp.add('phone', '60120000012', 'i2_' || i, p_verified => i = 1, p_age => INTERVAL '40 days') FROM generate_series(1, 3) i;
---   I3: 2 sources 3 days ago + 1 source 20 days ago (verified, the old one)
---       -> 30 days yes; 7 days no
+-- I: windows (all listed)
+--   I1: 3 sources 10 days ago -> all time, 30; not 7
+SELECT pg_temp.add('phone', '60120000011', 'i1_' || i, p_age => INTERVAL '10 days') FROM generate_series(1, 3) i;
+--   I2: 3 sources 40 days ago -> all time only
+SELECT pg_temp.add('phone', '60120000012', 'i2_' || i, p_age => INTERVAL '40 days') FROM generate_series(1, 3) i;
+--   I3: 2 sources 3 days ago + 1 source 20 days ago -> 30 days yes; 7 no
 SELECT pg_temp.add('phone', '60120000013', 'i3_' || i, p_age => INTERVAL '3 days') FROM generate_series(1, 2) i;
-SELECT pg_temp.add('phone', '60120000013', 'i3_old', p_verified => TRUE, p_age => INTERVAL '20 days');
---   I4: 3 sources in the last 7 days; the only verified report is 100 days
---       old -> all time yes, 7 / 30 days no
+SELECT pg_temp.add('phone', '60120000013', 'i3_old', p_age => INTERVAL '20 days');
+--   I4: 3 sources in the last 7 days + 1 at 100 days -> every window
 SELECT pg_temp.add('phone', '60120000014', 'i4_' || i, p_age => INTERVAL '1 day') FROM generate_series(1, 3) i;
-SELECT pg_temp.add('phone', '60120000014', 'i4_old', p_verified => TRUE, p_age => INTERVAL '100 days');
+SELECT pg_temp.add('phone', '60120000014', 'i4_old', p_age => INTERVAL '100 days');
 -- K: ordering. K1 6 sources / 1 evidence; K2 6 / 2 recent; K3 6 / 2 older
-SELECT pg_temp.add('phone', '60120000021', 'k1_' || i, p_evidence => i = 1, p_verified => i = 6, p_age => INTERVAL '1 hour') FROM generate_series(1, 6) i;
-SELECT pg_temp.add('phone', '60120000022', 'k2_' || i, p_evidence => i <= 2, p_verified => i = 6, p_age => INTERVAL '2 hours') FROM generate_series(1, 6) i;
-SELECT pg_temp.add('phone', '60120000023', 'k3_' || i, p_evidence => i <= 2, p_verified => i = 6, p_age => INTERVAL '3 days') FROM generate_series(1, 6) i;
--- L: five reports from ONE source, all verified -> never listed
+SELECT pg_temp.add('phone', '60120000021', 'k1_' || i, p_evidence => i = 1, p_age => INTERVAL '1 hour') FROM generate_series(1, 6) i;
+SELECT pg_temp.add('phone', '60120000022', 'k2_' || i, p_evidence => i <= 2, p_age => INTERVAL '2 hours') FROM generate_series(1, 6) i;
+SELECT pg_temp.add('phone', '60120000023', 'k3_' || i, p_evidence => i <= 2, p_age => INTERVAL '3 days') FROM generate_series(1, 6) i;
+-- L: five reports from ONE source, all verified -> never listable
 SELECT pg_temp.add('phone', '60120000030', 'l_one', p_evidence => TRUE, p_verified => TRUE) FROM generate_series(1, 5) i;
 -- M: 'unsourced' (not legacy, no report_sources row) counts for nothing here
---   M1: 6 unsourced reports with 6 fingerprints, verified -> not listed
+--   M1: 6 unsourced reports with 6 fingerprints, verified -> not listable
 SELECT pg_temp.add('phone', '60120000031', NULL, p_verified => TRUE, p_reporter_hash => 'rh_m1_' || i) FROM generate_series(1, 6) i;
---   M2: 4 unsourced + 1 sourced -> not listed
+--   M2: 4 unsourced + 1 sourced -> not listable
 SELECT pg_temp.add('phone', '60120000032', NULL, p_verified => TRUE) FROM generate_series(1, 4) i;
 SELECT pg_temp.add('phone', '60120000032', 'm2_1');
---   M3: 4 unsourced (verified) + 2 sourced -> 2 sources -> not listed
+--   M3: 4 unsourced + 2 sourced -> 2 sources -> not listable
 SELECT pg_temp.add('phone', '60120000033', NULL, p_verified => TRUE) FROM generate_series(1, 4) i;
 SELECT pg_temp.add('phone', '60120000033', 'm3_' || i) FROM generate_series(1, 2) i;
---   M4 (the reviewer's case): 2 real sources + 1 unsourced verified report
---       -> not listed, and not a candidate (2 sources)
+--   M4 (round 2's case): 2 real sources + 1 unsourced verified report ->
+--       not listable, not a candidate
 SELECT pg_temp.add('phone', '60120000037', 'm4_' || i) FROM generate_series(1, 2) i;
 SELECT pg_temp.add('phone', '60120000037', NULL, p_verified => TRUE, p_evidence => TRUE);
---   M5: 3 real sources + 1 unsourced verified report -> not listed (its
---       verification does not count); a candidate
+--   M5: 3 real sources + 1 unsourced verified report -> a candidate
 SELECT pg_temp.add('phone', '60120000038', 'm5_' || i) FROM generate_series(1, 3) i;
 SELECT pg_temp.add('phone', '60120000038', NULL, p_verified => TRUE);
--- N: '60120000034' = the 3 pre-011 legacy reports (3 fingerprints, one
---    verified) -> listed
--- O: formats. Invalid values never listed; valid account / email listed
-SELECT pg_temp.add(t, v, 'o_' || t || v || i, p_verified => i = 1)
+-- N (R7): '60120000034' = the 3 pre-011 legacy reports (3 fingerprints, one
+--    is_verified = true) -> not listed until a moderator lists it
+-- O: formats. Invalid values are never listable; valid account / email are
+SELECT pg_temp.add(t, v, 'o_' || t || v || i)
   FROM generate_series(1, 3) i,
        (VALUES ('phone', '6012'), ('phone', '0120000040'), ('bank_account', '12345'),
                ('email', 'not-an-email'), ('bank_account', '1234567890'),
                ('email', 'seller@x.test'),
                ('email', '</script><script>alert(1)</script>@x.co'),
                ('email', 'Upper@x.test'), ('email', '"q"@x.test'),
-               ('email', 'a b@x.test')) AS x(t, v);
+               ('email', 'a b@x.test'), ('email', 'a%41b@x.test')) AS x(t, v);
 -- T: most common scam type; a free-text scam type comes back as 'other'
-SELECT pg_temp.add('phone', '60120000035', 't_' || i, p_verified => i = 1,
+SELECT pg_temp.add('phone', '60120000035', 't_' || i,
                    p_scam_type => CASE WHEN i <= 2 THEN 'love_scam' ELSE 'job_scam' END)
   FROM generate_series(1, 3) i;
-SELECT pg_temp.add('phone', '60120000036', 't2_' || i, p_verified => i = 1,
-                   p_scam_type => 'Call 0123 for refund') FROM generate_series(1, 3) i;
--- U: dispute lifecycle (section 5b): 4 sources, report 1 verified
-SELECT pg_temp.add('phone', '60120000039', 'u_' || i, p_verified => i = 1) FROM generate_series(1, 4) i;
+SELECT pg_temp.add('phone', '60120000036', 't2_' || i, p_scam_type => 'Call 0123 for refund') FROM generate_series(1, 3) i;
+-- U / V: dispute lifecycle (section 5b). U: phone, 4 sources. Report u_4
+--   also names bank account V, which has 2 more sources (3 in all).
+SELECT pg_temp.add('phone', '60120000039', 'u_' || i) FROM generate_series(1, 4) i;
+INSERT INTO public.data_points (report_id, type, value, normalized_value)
+SELECT rs.report_id, 'bank_account', '5550002222', '5550002222'
+  FROM public.report_sources rs WHERE rs.source_hash = 'u_4';
+SELECT pg_temp.add('bank_account', '5550002222', 'v_' || i) FROM generate_series(1, 2) i;
+-- R5 (the reviewer's case): one VERIFIED report names a scammer's phone
+--   and an innocent bank account. The phone has 3 sources and is listed.
+--   The account later gets 2 more sources (3 in all) and carries a
+--   verified report -> still NOT listed, only a candidate.
+SELECT pg_temp.add('phone', '60120000041', 'r5_' || i, p_verified => i = 1) FROM generate_series(1, 3) i;
+INSERT INTO public.data_points (report_id, type, value, normalized_value)
+SELECT rs.report_id, 'bank_account', '5550003333', '5550003333'
+  FROM public.report_sources rs WHERE rs.source_hash = 'r5_1';
+SELECT pg_temp.add('bank_account', '5550003333', 'r5_acct_' || i) FROM generate_series(1, 2) i;
 -- get_identifier_trust for every identifier (plus one nobody reported), as
 -- 011 computes it
 CREATE TEMP TABLE trust_before_013 AS
@@ -231,10 +244,11 @@ SELECT ids.type, ids.normalized_value, t.*
         UNION SELECT 'phone', '60129999999') ids
   CROSS JOIN LATERAL public.get_identifier_trust(ids.type, ids.normalized_value) t;
 SELECT pg_temp.check('fixture: snapshot covers every identifier',
-  (SELECT COUNT(*) FROM trust_before_013) = 45);
+  (SELECT COUNT(*) FROM trust_before_013) = 49);
 
 -- ---------------------------------------------------------------------------
 -- 3. 012, then 013 (first apply AFTER 012), then 013 again
+--    (report_trust.sql applies 013 BEFORE 012)
 -- ---------------------------------------------------------------------------
 \ir ../migrations/012_lock_report_writes.sql
 SELECT pg_temp.check('012 applies before 013 exists',
@@ -247,9 +261,14 @@ SELECT pg_temp.check('013 applied twice: one of each object',
     WHERE n.nspname = 'public'
       AND p.proname IN ('get_most_reported', 'get_scam_trends', 'get_identifier_trust',
                         'get_leaderboard_candidates', 'leaderboard_bar',
-                        'leaderboard_identifier_counts',
-                        'trust_heat_level', 'public_scam_type', 'public_platform')) = 9
-  AND to_regclass('public.report_source_keys') IS NOT NULL);
+                        'leaderboard_identifier_counts', 'admin_list_identifier',
+                        'admin_unlist_identifier', 'unlist_on_upheld_dispute',
+                        'trust_heat_level', 'public_scam_type', 'public_platform')) = 12
+  AND to_regclass('public.report_source_keys') IS NOT NULL
+  AND to_regclass('public.listed_identifiers') IS NOT NULL
+  AND (SELECT COUNT(*) FROM pg_trigger WHERE tgrelid = 'public.reports'::regclass
+        AND tgname = 'unlist_on_upheld_dispute') = 1
+  AND NOT EXISTS (SELECT 1 FROM public.listed_identifiers));
 SELECT pg_temp.check('get_identifier_trust now reads report_source_keys and trust_heat_level',
   pg_get_functiondef('public.get_identifier_trust(text, text)'::regprocedure) LIKE '%public.report_source_keys%'
   AND pg_get_functiondef('public.get_identifier_trust(text, text)'::regprocedure) LIKE '%public.trust_heat_level%'
@@ -258,10 +277,14 @@ SELECT pg_temp.check('the source rule is written once: only report_source_keys s
   (SELECT COUNT(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public' AND p.prosrc LIKE '%''unsourced''%') = 0
   AND pg_get_viewdef('public.report_source_keys'::regclass) LIKE '%unsourced%');
-SELECT pg_temp.check('the bar is written once: only leaderboard_bar holds min_sources',
+SELECT pg_temp.check('the bar is written once: only leaderboard_bar holds min_sources / requires_listing',
   (SELECT COUNT(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-    WHERE n.nspname = 'public' AND p.prosrc ~ '[0-9]+ AS min_sources') = 1
-  AND (SELECT min_sources = 3 AND min_verified_reports = 1 FROM public.leaderboard_bar()));
+    WHERE n.nspname = 'public' AND p.prosrc ~ '([0-9]+ AS min_sources|AS requires_listing)') = 1
+  AND (SELECT min_sources = 3 AND requires_listing FROM public.leaderboard_bar()));
+SELECT pg_temp.check('reports.is_verified plays no part in the list or the candidates',
+  pg_get_functiondef('public.leaderboard_identifier_counts(integer)'::regprocedure) NOT LIKE '%is_verified%'
+  AND pg_get_functiondef('public.get_most_reported(integer, text, integer)'::regprocedure) NOT LIKE '%verified%'
+  AND pg_get_functiondef('public.get_leaderboard_candidates(integer)'::regprocedure) NOT LIKE '%verified%');
 
 -- ---------------------------------------------------------------------------
 -- 4. get_identifier_trust: same results as 011 for every identifier
@@ -279,7 +302,7 @@ SELECT pg_temp.check('trust_heat_level: 0/2 LOW, 3/4 MEDIUM, 5/9 HIGH, 10 CRITIC
   = ARRAY['LOW', 'LOW', 'MEDIUM', 'MEDIUM', 'HIGH', 'HIGH', 'CRITICAL', 'CRITICAL']);
 
 -- ---------------------------------------------------------------------------
--- 5. get_most_reported: the bar
+-- 5. The bar: separate sources + a moderator listing the identifier
 -- ---------------------------------------------------------------------------
 CREATE FUNCTION pg_temp.listed(p_value TEXT, p_days INTEGER DEFAULT NULL, p_type TEXT DEFAULT NULL)
 RETURNS BOOLEAN LANGUAGE sql AS $$
@@ -291,20 +314,91 @@ RETURNS BOOLEAN LANGUAGE sql AS $$
   SELECT EXISTS (SELECT 1 FROM public.get_leaderboard_candidates(100) c
                   WHERE c.normalized_value = p_value);
 $$;
+-- admin_list_identifier as a moderator would call it: 'listed', or the
+-- SQLSTATE it refused with
+CREATE FUNCTION pg_temp.list_it(p_type TEXT, p_value TEXT)
+RETURNS TEXT LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM public.admin_list_identifier(p_type, p_value, 'mod@x.test', 'test');
+  RETURN 'listed';
+EXCEPTION WHEN OTHERS THEN
+  RETURN SQLSTATE;
+END $$;
 
-SELECT pg_temp.check('bar: 2 separate sources, verified -> not listed', NOT pg_temp.listed('60120000002'));
-SELECT pg_temp.check('bar: 3 separate sources with evidence but no moderator check -> not listed',
-  NOT pg_temp.listed('60120000003'));
-SELECT pg_temp.check('bar: 3 sources, nothing backed -> not listed', NOT pg_temp.listed('60120000004'));
-SELECT pg_temp.check('bar: 3 sources, one moderator-verified -> listed', pg_temp.listed('60120000005'));
-SELECT pg_temp.check('bar: an upheld dispute on one report removes the entry', NOT pg_temp.listed('60120000006'));
-SELECT pg_temp.check('bar: an upheld dispute outside the window removes it from every window',
+SELECT pg_temp.check('day one: nothing is listed, however many sources or verified reports',
+  NOT EXISTS (SELECT 1 FROM public.get_most_reported(NULL, NULL, 100))
+  AND (SELECT COUNT(*) FROM public.get_leaderboard_candidates(100)) >= 20);
+SELECT pg_temp.check('R7: legacy rows with is_verified = true are not listed, only a candidate',
+  NOT pg_temp.listed('60120000034') AND pg_temp.candidate('60120000034')
+  AND (SELECT moderator_verified_reports = 1 AND distinct_sources = 3
+         FROM public.get_identifier_trust('phone', '60120000034')));
+
+-- a moderator lists the identifiers meant to be listed
+SELECT pg_temp.check('admin_list_identifier lists every candidate it is given',
+  (SELECT bool_and(pg_temp.list_it(t, v) = 'listed')
+     FROM (VALUES ('phone', '60120000005'), ('phone', '60120000007'), ('phone', '60120000011'),
+                  ('phone', '60120000012'), ('phone', '60120000013'), ('phone', '60120000014'),
+                  ('phone', '60120000021'), ('phone', '60120000022'), ('phone', '60120000023'),
+                  ('phone', '60120000034'), ('bank_account', '1234567890'), ('email', 'seller@x.test'),
+                  ('phone', '60120000035'), ('phone', '60120000036'), ('phone', '60120000039'),
+                  ('bank_account', '5550002222'), ('phone', '60120000041')) AS x(t, v)));
+SELECT pg_temp.check('admin_list_identifier refuses non-candidates (SG422): too few sources, upheld dispute, unsourced, one source, pending only',
+  pg_temp.list_it('phone', '60120000002') = 'SG422'
+  AND pg_temp.list_it('phone', '60120000006') = 'SG422'
+  AND pg_temp.list_it('phone', '60120000016') = 'SG422'
+  AND pg_temp.list_it('phone', '60120000031') = 'SG422'
+  AND pg_temp.list_it('phone', '60120000037') = 'SG422'
+  AND pg_temp.list_it('phone', '60120000030') = 'SG422'
+  AND pg_temp.list_it('phone', '60120000009') = 'SG422'
+  AND pg_temp.list_it('phone', '60129999999') = 'SG422');
+SELECT pg_temp.check('admin_list_identifier refuses disallowed types and hostile or malformed values',
+  pg_temp.list_it('whatsapp', '60120000008') IN ('SG422', '23514')
+  AND pg_temp.list_it('name', 'ali bin abu') IN ('SG422', '23514')
+  AND pg_temp.list_it('email', '</script><script>alert(1)</script>@x.co') = 'SG422'
+  AND pg_temp.list_it('email', 'Upper@x.test') = 'SG422'
+  AND pg_temp.list_it('email', '"q"@x.test') = 'SG422'
+  AND pg_temp.list_it('email', 'a b@x.test') = 'SG422'
+  AND pg_temp.list_it('email', 'a%41b@x.test') = 'SG422'
+  AND pg_temp.list_it('phone', '6012') = 'SG422'
+  AND pg_temp.list_it('bank_account', '12345') = 'SG422'
+  AND NOT EXISTS (SELECT 1 FROM public.listed_identifiers
+                   WHERE normalized_value IN ('60120000002', '60120000006', '60120000008',
+                                              '</script><script>alert(1)</script>@x.co', '6012')));
+SELECT pg_temp.check('admin_list_identifier: already listed -> SG409',
+  pg_temp.list_it('phone', '60120000005') = 'SG409');
+DO $$
+BEGIN
+  BEGIN
+    PERFORM public.admin_list_identifier('phone', '60120000004', '  ', NULL);
+    RAISE EXCEPTION 'FAIL: listed without a moderator';
+  EXCEPTION WHEN SQLSTATE 'SG422' THEN
+    RAISE NOTICE 'PASS: admin_list_identifier needs a moderator (SG422)';
+  END;
+END $$;
+SELECT pg_temp.check('admin_list_identifier returns the listing and the counts it was decided on',
+  (SELECT r ->> 'listed_by' = 'mod@x.test' AND (r ->> 'distinct_sources')::INT = 3
+          AND (r ->> 'total_reports')::INT = 3 AND (r ->> 'evidence_reports')::INT = 0
+          AND r ->> 'note' IS NULL
+     FROM (SELECT public.admin_list_identifier('phone', '60120000004', ' mod@x.test ', '  ') AS r) x)
+  AND public.admin_unlist_identifier('phone', '60120000004', 'mod@x.test') ->> 'listed_by' = 'mod@x.test');
+
+SELECT pg_temp.check('bar: 2 separate sources -> not listed', NOT pg_temp.listed('60120000002'));
+SELECT pg_temp.check('bar: 3 sources with evidence but no moderator listing -> not listed, a candidate',
+  NOT pg_temp.listed('60120000003') AND pg_temp.candidate('60120000003'));
+SELECT pg_temp.check('bar: 3 sources, listed by a moderator -> listed', pg_temp.listed('60120000005'));
+SELECT pg_temp.check('bar: an upheld dispute on one report keeps the identifier off', NOT pg_temp.listed('60120000006'));
+SELECT pg_temp.check('bar: an upheld dispute outside the window keeps it off every window',
   NOT pg_temp.listed('60120000016') AND NOT pg_temp.listed('60120000016', 30)
   AND NOT pg_temp.listed('60120000016', 7)
   AND (SELECT distinct_sources FROM public.get_identifier_trust('phone', '60120000016')) = 4);
 SELECT pg_temp.check('bar: pending disputes do not remove the entry',
   pg_temp.listed('60120000007')
   AND (SELECT COUNT(*) FROM public.disputes WHERE disputed_info = '60120000007' AND status = 'pending') = 3);
+SELECT pg_temp.check('R5: an innocent account on a verified report, with 3 sources, is NOT listed, only a candidate',
+  pg_temp.listed('60120000041')
+  AND NOT pg_temp.listed('5550003333') AND pg_temp.candidate('5550003333')
+  AND (SELECT distinct_sources = 3 AND moderator_verified_reports = 1
+         FROM public.get_identifier_trust('bank_account', '5550003333')));
 SELECT pg_temp.check('excluded types never appear, in any window or type filter',
   NOT EXISTS (
     SELECT 1 FROM unnest(ARRAY[NULL, 7, 30]::INTEGER[]) d,
@@ -316,30 +410,31 @@ SELECT pg_temp.check('excluded types never appear, in any window or type filter'
   AND NOT EXISTS (SELECT 1 FROM public.get_most_reported(NULL, 'whatsapp', 100))
   AND NOT EXISTS (SELECT 1 FROM public.get_most_reported(NULL, 'name', 100)));
 SELECT pg_temp.check('pending / under_review / removed reports never count',
-  NOT pg_temp.listed('60120000009') AND NOT pg_temp.listed('60120000010'));
-SELECT pg_temp.check('five reports from one source never qualify', NOT pg_temp.listed('60120000030'));
-SELECT pg_temp.check('unsourced reports count for nothing: no source, no verification',
+  NOT pg_temp.listed('60120000009') AND NOT pg_temp.candidate('60120000009')
+  AND NOT pg_temp.listed('60120000010') AND pg_temp.candidate('60120000010'));
+SELECT pg_temp.check('five reports from one source never qualify',
+  NOT pg_temp.listed('60120000030') AND NOT pg_temp.candidate('60120000030'));
+SELECT pg_temp.check('unsourced reports count for nothing',
   NOT pg_temp.listed('60120000031') AND NOT pg_temp.listed('60120000032')
-  AND NOT pg_temp.listed('60120000033')
+  AND NOT pg_temp.listed('60120000033') AND NOT pg_temp.candidate('60120000031')
   AND (SELECT distinct_sources FROM public.get_identifier_trust('phone', '60120000031')) = 1
   AND (SELECT distinct_sources FROM public.get_identifier_trust('phone', '60120000033')) = 3);
-SELECT pg_temp.check('reviewer case: 2 real sources + 1 unsourced verified report -> not listed',
-  NOT pg_temp.listed('60120000037')
-  AND (SELECT distinct_sources = 3 AND moderator_verified_reports = 1
-         FROM public.get_identifier_trust('phone', '60120000037')));
-SELECT pg_temp.check('3 real sources + 1 unsourced verified report -> not listed (that verification does not count)',
-  NOT pg_temp.listed('60120000038'));
-SELECT pg_temp.check('legacy reports count by fingerprint -> listed',
+SELECT pg_temp.check('2 real sources + 1 unsourced report -> not listed, not a candidate',
+  NOT pg_temp.listed('60120000037') AND NOT pg_temp.candidate('60120000037')
+  AND (SELECT distinct_sources = 3 FROM public.get_identifier_trust('phone', '60120000037')));
+SELECT pg_temp.check('3 real sources + 1 unsourced verified report -> a candidate, not listed',
+  NOT pg_temp.listed('60120000038') AND pg_temp.candidate('60120000038'));
+SELECT pg_temp.check('R7: once a moderator lists it, legacy reports count by fingerprint',
   (SELECT distinct_sources FROM public.get_most_reported() WHERE normalized_value = '60120000034') = 3);
-SELECT pg_temp.check('values a /check page would 404 on are never listed; valid account and email are',
+SELECT pg_temp.check('values a /check page would 404 on are never listed or candidates; valid account and email are listed',
   NOT pg_temp.listed('6012') AND NOT pg_temp.listed('0120000040') AND NOT pg_temp.listed('12345')
-  AND NOT pg_temp.listed('not-an-email')
+  AND NOT pg_temp.listed('not-an-email') AND NOT pg_temp.candidate('6012')
   AND pg_temp.listed('1234567890') AND pg_temp.listed('seller@x.test'));
-SELECT pg_temp.check('emails with markup, quotes, spaces or upper case are never listed or candidates',
+SELECT pg_temp.check('emails with markup, %, quotes, spaces or upper case are never listed or candidates',
   NOT EXISTS (SELECT 1 FROM public.get_most_reported(NULL, 'email', 100)
                WHERE normalized_value <> 'seller@x.test')
   AND NOT EXISTS (SELECT 1 FROM public.leaderboard_identifier_counts(NULL)
-                   WHERE normalized_value ~ '[<>"[:space:]A-Z]')
+                   WHERE normalized_value ~ '[<>"%[:space:]A-Z]')
   AND (SELECT COUNT(*) FROM public.get_identifier_trust('email', '</script><script>alert(1)</script>@x.co')
         WHERE total_reports = 3) = 1);
 SELECT pg_temp.check('type filter: bank_account / email return only that type',
@@ -348,6 +443,8 @@ SELECT pg_temp.check('type filter: bank_account / email return only that type',
 SELECT pg_temp.check('most common scam type; free text comes back as other',
   (SELECT top_scam_type FROM public.get_most_reported() WHERE normalized_value = '60120000035') = 'love_scam'
   AND (SELECT top_scam_type FROM public.get_most_reported() WHERE normalized_value = '60120000036') = 'other');
+SELECT pg_temp.check('listed_at is returned for every listed row',
+  NOT EXISTS (SELECT 1 FROM public.get_most_reported(NULL, NULL, 100) WHERE listed_at IS NULL));
 
 -- windows
 SELECT pg_temp.check('window: 10 days old -> all time and 30; not 7',
@@ -357,12 +454,13 @@ SELECT pg_temp.check('window: 40 days old -> all time only',
   pg_temp.listed('60120000012')
   AND NOT pg_temp.listed('60120000012', 30) AND NOT pg_temp.listed('60120000012', 7));
 SELECT pg_temp.check('window: sources are counted inside the window only (3 in 30 days, 2 in 7)',
-  (SELECT distinct_sources = 3 AND total_reports = 3 AND moderator_verified_reports = 1
+  (SELECT distinct_sources = 3 AND total_reports = 3
      FROM public.get_most_reported(30) WHERE normalized_value = '60120000013')
   AND NOT pg_temp.listed('60120000013', 7));
-SELECT pg_temp.check('window: a verification outside the window does not back a recent entry',
-  pg_temp.listed('60120000014') AND NOT pg_temp.listed('60120000014', 7)
-  AND NOT pg_temp.listed('60120000014', 30));
+SELECT pg_temp.check('window: a listing holds in every window that has enough sources',
+  pg_temp.listed('60120000014') AND pg_temp.listed('60120000014', 7)
+  AND pg_temp.listed('60120000014', 30)
+  AND (SELECT distinct_sources FROM public.get_most_reported(7) WHERE normalized_value = '60120000014') = 3);
 SELECT pg_temp.check('window: first/last reported are from counted reports only',
   (SELECT first_reported > NOW() - INTERVAL '30 days'
      FROM public.get_most_reported(30) WHERE normalized_value = '60120000013')
@@ -404,10 +502,10 @@ SELECT pg_temp.check('parity: every all-time row equals get_identifier_trust for
   AND NOT EXISTS (
     SELECT 1 FROM public.get_most_reported(NULL, NULL, 100) m
     CROSS JOIN LATERAL public.get_identifier_trust(m.type, m.normalized_value) t
-     WHERE (m.total_reports, m.distinct_sources, m.evidence_reports, m.moderator_verified_reports,
+     WHERE (m.total_reports, m.distinct_sources, m.evidence_reports,
             m.first_reported, m.last_reported, m.heat_level)
            IS DISTINCT FROM
-           (t.total_reports, t.distinct_sources, t.evidence_reports, t.moderator_verified_reports,
+           (t.total_reports, t.distinct_sources, t.evidence_reports,
             t.first_reported, t.last_reported, t.heat_level)
         OR t.disputed_reports <> 0));
 SELECT pg_temp.check('parity: windowed rows never exceed get_identifier_trust; heat follows windowed sources',
@@ -417,17 +515,17 @@ SELECT pg_temp.check('parity: windowed rows never exceed get_identifier_trust; h
     CROSS JOIN LATERAL public.get_identifier_trust(m.type, m.normalized_value) t
      WHERE m.total_reports > t.total_reports OR m.distinct_sources > t.distinct_sources
         OR m.evidence_reports > t.evidence_reports
-        OR m.moderator_verified_reports > t.moderator_verified_reports
         OR m.heat_level <> public.trust_heat_level(m.distinct_sources)
         OR t.disputed_reports <> 0));
 SELECT pg_temp.check('value is the canonical value (no raw user text)',
   NOT EXISTS (SELECT 1 FROM public.get_most_reported() WHERE value IS DISTINCT FROM normalized_value));
 
 -- candidates for a moderator
-SELECT pg_temp.check('candidates: enough sources, nothing verified yet, no upheld dispute',
+SELECT pg_temp.check('candidates: enough sources, no upheld dispute, not listed yet',
   pg_temp.candidate('60120000003') AND pg_temp.candidate('60120000004')
   AND pg_temp.candidate('60120000010') AND pg_temp.candidate('60120000038')
-  AND NOT pg_temp.candidate('60120000005')      -- already listed
+  AND pg_temp.candidate('5550003333')
+  AND NOT pg_temp.candidate('60120000005')      -- listed
   AND NOT pg_temp.candidate('60120000002')      -- 2 sources
   AND NOT pg_temp.candidate('60120000037')      -- 2 real sources
   AND NOT pg_temp.candidate('60120000006')      -- upheld dispute
@@ -445,45 +543,73 @@ SELECT pg_temp.check('candidate report_ids are its active, sourced reports, newe
   AND (SELECT cardinality(c.report_ids) FROM public.get_leaderboard_candidates(100) c
         WHERE c.normalized_value = '60120000010') = 3
   AND (SELECT evidence_reports FROM public.get_leaderboard_candidates(100) WHERE normalized_value = '60120000003') = 1);
--- a moderator verifies one of B's reports: B moves from candidates to the list
+-- verifying a report lists nothing; listing the identifier does
 UPDATE public.reports SET is_verified = TRUE
- WHERE id = (SELECT c.report_ids[1] FROM public.get_leaderboard_candidates(100) c
-              WHERE c.normalized_value = '60120000003');
-SELECT pg_temp.check('verifying a candidate report lists the identifier',
-  pg_temp.listed('60120000003') AND NOT pg_temp.candidate('60120000003'));
+ WHERE id IN (SELECT unnest(c.report_ids) FROM public.get_leaderboard_candidates(100) c
+               WHERE c.normalized_value = '60120000003');
+SELECT pg_temp.check('verifying every report of a candidate lists nothing',
+  NOT pg_temp.listed('60120000003') AND pg_temp.candidate('60120000003'));
+SELECT pg_temp.check('listing the candidate puts it on the list and takes it off the candidates',
+  pg_temp.list_it('phone', '60120000003') = 'listed'
+  AND pg_temp.listed('60120000003') AND NOT pg_temp.candidate('60120000003'));
+
+-- list / unlist round trip
+SELECT pg_temp.check('unlist: off the list, back among the candidates; unlisting again -> NULL',
+  public.admin_unlist_identifier('phone', '60120000003', 'mod@x.test') ->> 'unlisted_by' = 'mod@x.test'
+  AND NOT pg_temp.listed('60120000003') AND pg_temp.candidate('60120000003')
+  AND public.admin_unlist_identifier('phone', '60120000003', 'mod@x.test') IS NULL);
+SELECT pg_temp.check('relist: a fresh decision puts it back',
+  pg_temp.list_it('phone', '60120000003') = 'listed' AND pg_temp.listed('60120000003'));
 
 -- ---------------------------------------------------------------------------
--- 5b. An upheld dispute outlives hiding or removing the report; clearing it
---     lists the identifier again (the reviewer's sequence)
+-- 5b. An upheld dispute unlists every identifier of that report at once;
+--     hiding the report keeps it off; clearing the dispute does NOT relist
 -- ---------------------------------------------------------------------------
-SELECT pg_temp.check('U: listed before any dispute', pg_temp.listed('60120000039'));
+SELECT pg_temp.check('U / V: both listed before any dispute',
+  pg_temp.listed('60120000039') AND pg_temp.listed('5550002222'));
 INSERT INTO public.disputes (report_id, reason, contact_email, disputed_info, status)
-SELECT dp.report_id, 'not me', 'u@x.test', '60120000039', 'pending'
-  FROM public.data_points dp JOIN public.report_sources rs ON rs.report_id = dp.report_id
- WHERE dp.normalized_value = '60120000039' AND rs.source_hash = 'u_4';
+SELECT rs.report_id, 'not me', 'u@x.test', '60120000039', 'pending'
+  FROM public.report_sources rs WHERE rs.source_hash = 'u_4';
+SELECT pg_temp.check('U: a pending dispute changes nothing', pg_temp.listed('60120000039'));
+SET ROLE service_role;
 SELECT public.admin_resolve_dispute(d.id, TRUE, 'mod@x.test')
   FROM public.disputes d WHERE d.disputed_info = '60120000039';
-SELECT pg_temp.check('U: upheld -> not listed, not a candidate',
-  NOT pg_temp.listed('60120000039') AND NOT pg_temp.candidate('60120000039'));
+RESET ROLE;
+SELECT pg_temp.check('U / V: upheld -> every identifier of that report is unlisted at once, with audit rows',
+  NOT pg_temp.listed('60120000039') AND NOT pg_temp.listed('5550002222')
+  AND NOT EXISTS (SELECT 1 FROM public.listed_identifiers
+                   WHERE normalized_value IN ('60120000039', '5550002222'))
+  AND NOT pg_temp.candidate('60120000039') AND NOT pg_temp.candidate('5550002222')
+  AND (SELECT COUNT(*) FROM public.audit_logs
+        WHERE action = 'auto_unlist_identifier'
+          AND metadata ->> 'normalized_value' IN ('60120000039', '5550002222')
+          AND metadata ->> 'reason' = 'upheld dispute') = 2
+  AND pg_temp.listed('60120000005'));
+SELECT pg_temp.check('U: cannot be listed again while the dispute stands',
+  pg_temp.list_it('phone', '60120000039') = 'SG422');
 UPDATE public.reports SET status = 'removed'
  WHERE id = (SELECT d.report_id FROM public.disputes d WHERE d.disputed_info = '60120000039');
 SELECT pg_temp.check('U: disputed report then removed -> still not listed (3 sources remain)',
   NOT pg_temp.listed('60120000039')
   AND (SELECT distinct_sources FROM public.get_identifier_trust('phone', '60120000039')) = 3);
+SET ROLE service_role;
 SELECT public.admin_clear_disputed(d.report_id, 'mod@x.test')
   FROM public.disputes d WHERE d.disputed_info = '60120000039';
-SELECT pg_temp.check('U: dispute cleared -> listed again (3 sources, one verified)',
-  pg_temp.listed('60120000039'));
+RESET ROLE;
+SELECT pg_temp.check('U: dispute cleared -> NOT relisted by itself, a candidate again',
+  NOT pg_temp.listed('60120000039') AND pg_temp.candidate('60120000039')
+  AND NOT EXISTS (SELECT 1 FROM public.listed_identifiers WHERE normalized_value = '60120000039'));
+SELECT pg_temp.check('U: a fresh moderator decision lists it again',
+  pg_temp.list_it('phone', '60120000039') = 'listed' AND pg_temp.listed('60120000039'));
 
 -- output and hygiene
-SELECT pg_temp.check('get_most_reported returns public fields only, never hashes',
+SELECT pg_temp.check('get_most_reported returns public fields only, never hashes or who listed it',
   (SELECT array_agg(a ORDER BY a)
      FROM unnest((SELECT proargnames FROM pg_proc
                    WHERE oid = 'public.get_most_reported(integer, text, integer)'::regprocedure)) a
     WHERE a NOT LIKE 'p\_%')
   = ARRAY['distinct_sources', 'evidence_reports', 'first_reported', 'heat_level', 'last_reported',
-          'moderator_verified_reports', 'normalized_value', 'top_scam_type', 'total_reports',
-          'type', 'value']);
+          'listed_at', 'normalized_value', 'top_scam_type', 'total_reports', 'type', 'value']);
 SELECT pg_temp.check('get_scam_trends returns metric / bucket / two values only',
   (SELECT array_agg(a ORDER BY a)
      FROM unnest((SELECT proargnames FROM pg_proc
@@ -504,8 +630,20 @@ FROM unnest(ARRAY['public.trust_heat_level(integer)', 'public.public_scam_type(t
                   'public.leaderboard_identifier_counts(integer)',
                   'public.get_most_reported(integer, text, integer)',
                   'public.get_scam_trends(integer)',
-                  'public.get_leaderboard_candidates(integer)']) f
+                  'public.get_leaderboard_candidates(integer)',
+                  'public.admin_list_identifier(text, text, text, text)',
+                  'public.admin_unlist_identifier(text, text, text)']) f
 JOIN pg_proc p ON p.oid = f::regprocedure;
+SELECT pg_temp.check('unlist_on_upheld_dispute: SECURITY DEFINER trigger function, empty search_path, nobody may call it',
+  p.prosecdef AND p.proconfig = ARRAY['search_path=""']
+  AND NOT has_function_privilege('anon', p.oid, 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', p.oid, 'EXECUTE'))
+FROM pg_proc p WHERE p.oid = 'public.unlist_on_upheld_dispute()'::regprocedure;
+SELECT pg_temp.check('listed_identifiers: RLS on, no privilege for anon / authenticated, service_role reads and writes',
+  (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.listed_identifiers'::regclass)
+  AND NOT has_table_privilege('anon', 'public.listed_identifiers', 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+  AND NOT has_table_privilege('authenticated', 'public.listed_identifiers', 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+  AND has_table_privilege('service_role', 'public.listed_identifiers', 'SELECT,INSERT,DELETE'));
 SELECT pg_temp.check('report_source_keys: security_invoker view, no privilege for anon / authenticated',
   (SELECT reloptions FROM pg_class WHERE oid = 'public.report_source_keys'::regclass)::TEXT LIKE '%security_invoker=true%'
   AND NOT has_table_privilege('anon', 'public.report_source_keys', 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
@@ -527,7 +665,7 @@ SELECT pg_temp.check('p_limit: 0 and negative -> 1 row, 2 -> 2 rows, NULL -> def
   AND (SELECT COUNT(*) FROM public.get_leaderboard_candidates(1)) = 1);
 
 -- ---------------------------------------------------------------------------
--- 6. Roles (after 012 and 013): only service_role reads the list
+-- 6. Roles (after 012 and 013): only service_role reads the list or lists
 -- ---------------------------------------------------------------------------
 DO $$
 DECLARE
@@ -538,9 +676,14 @@ BEGIN
   SELECT COUNT(*) INTO n FROM public.get_most_reported();
   PERFORM pg_temp.check(format('service_role can execute get_most_reported (%s rows)', n), n >= 10);
   SELECT COUNT(*) INTO n FROM public.get_leaderboard_candidates();
-  PERFORM pg_temp.check(format('service_role can execute get_leaderboard_candidates (%s rows)', n), n = 3);
+  PERFORM pg_temp.check(format('service_role can execute get_leaderboard_candidates (%s rows)', n), n = 4);
   SELECT COUNT(*) INTO n FROM public.get_scam_trends();
   PERFORM pg_temp.check('service_role can execute get_scam_trends', n >= 5);
+  SELECT COUNT(*) INTO n FROM public.listed_identifiers;
+  PERFORM pg_temp.check(format('service_role can read listed_identifiers (%s rows)', n), n >= 10);
+  PERFORM pg_temp.check('service_role can list and unlist',
+    (public.admin_list_identifier('phone', '60120000004', 'mod@x.test') ->> 'type') = 'phone'
+    AND public.admin_unlist_identifier('phone', '60120000004', 'mod@x.test') IS NOT NULL);
   RESET ROLE;
 
   FOREACH r IN ARRAY ARRAY['anon', 'authenticated'] LOOP
@@ -562,6 +705,31 @@ BEGIN
       RAISE EXCEPTION 'FAIL: % can execute get_leaderboard_candidates', r;
     EXCEPTION WHEN insufficient_privilege THEN
       RAISE NOTICE 'PASS: % cannot execute get_leaderboard_candidates', r;
+    END;
+    BEGIN
+      PERFORM public.admin_list_identifier('phone', '60120000004', 'x', NULL);
+      RAISE EXCEPTION 'FAIL: % can execute admin_list_identifier', r;
+    EXCEPTION WHEN insufficient_privilege THEN
+      RAISE NOTICE 'PASS: % cannot execute admin_list_identifier', r;
+    END;
+    BEGIN
+      PERFORM public.admin_unlist_identifier('phone', '60120000005', 'x');
+      RAISE EXCEPTION 'FAIL: % can execute admin_unlist_identifier', r;
+    EXCEPTION WHEN insufficient_privilege THEN
+      RAISE NOTICE 'PASS: % cannot execute admin_unlist_identifier', r;
+    END;
+    BEGIN
+      PERFORM 1 FROM public.listed_identifiers LIMIT 1;
+      RAISE EXCEPTION 'FAIL: % can read listed_identifiers', r;
+    EXCEPTION WHEN insufficient_privilege THEN
+      RAISE NOTICE 'PASS: % cannot read listed_identifiers', r;
+    END;
+    BEGIN
+      INSERT INTO public.listed_identifiers (type, normalized_value, listed_by)
+      VALUES ('phone', '60120000004', 'x');
+      RAISE EXCEPTION 'FAIL: % can write listed_identifiers', r;
+    EXCEPTION WHEN insufficient_privilege THEN
+      RAISE NOTICE 'PASS: % cannot write listed_identifiers', r;
     END;
     BEGIN
       PERFORM 1 FROM public.report_source_keys LIMIT 1;
@@ -594,6 +762,8 @@ SELECT pg_temp.check('013 adds no function anon can execute',
        AND has_function_privilege('anon', p.oid, 'EXECUTE')
        AND p.proname IN ('get_most_reported', 'get_scam_trends', 'get_leaderboard_candidates',
                          'leaderboard_bar', 'leaderboard_identifier_counts',
+                         'admin_list_identifier', 'admin_unlist_identifier',
+                         'unlist_on_upheld_dispute',
                          'trust_heat_level', 'public_scam_type', 'public_platform')));
 
 -- ---------------------------------------------------------------------------
@@ -728,12 +898,15 @@ SELECT pg_temp.check('trend fixtures rolled back, list fixtures back',
 -- ---------------------------------------------------------------------------
 -- 8. A few thousand synthetic reports: limit clamp at 100, timings
 -- ---------------------------------------------------------------------------
--- 150 identifiers that each meet the bar (3 sources, one verified, one with
--- evidence), plus 3000 single-source noise reports over 200 days
+-- 150 identifiers that each meet the bar (3 sources, one with evidence,
+-- listed directly in the fixture), plus 3000 single-source noise reports
+-- over 200 days
 SELECT pg_temp.add('phone', '6013' || lpad(i::TEXT, 7, '0'), 'perf_' || i || '_' || j,
-                   p_evidence => j = 1, p_verified => j = 2, p_age => make_interval(days => (i % 120)),
+                   p_evidence => j = 1, p_age => make_interval(days => (i % 120)),
                    p_platform => 'WhatsApp', p_amount => j * 10)
   FROM generate_series(1, 150) i, generate_series(1, 3) j;
+INSERT INTO public.listed_identifiers (type, normalized_value, listed_by)
+SELECT 'phone', '6013' || lpad(i::TEXT, 7, '0'), 'fixture' FROM generate_series(1, 150) i;
 SELECT pg_temp.add('phone', '6014' || lpad(i::TEXT, 7, '0'), 'noise_' || i,
                    p_age => make_interval(days => (i % 200)), p_platform => 'Shopee')
   FROM generate_series(1, 3000) i;

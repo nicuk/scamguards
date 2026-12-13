@@ -35,8 +35,12 @@ import {
 export const LEADERBOARD_BAR = {
   /** Separate reporters (distinct sources) among the counted reports. */
   minSeparateReporters: 3,
-  /** Counted reports a moderator has verified. Evidence alone does not count. */
-  minVerifiedReports: 1,
+  /**
+   * A moderator listed this identifier (listed_identifiers). A verified
+   * report does not count: one report can name a scammer's phone and an
+   * innocent account.
+   */
+  requiresModeratorListing: true,
 } as const;
 
 /**
@@ -178,11 +182,12 @@ export interface MostReportedRow {
   distinct_sources: number | null;
   total_reports: number | null;
   evidence_reports: number | null;
-  moderator_verified_reports: number | null;
   first_reported: string | null;
   last_reported: string | null;
   top_scam_type: string | null;
   heat_level: string | null;
+  /** When a moderator listed the identifier. */
+  listed_at: string | null;
 }
 
 export interface LeaderboardEntry {
@@ -195,11 +200,12 @@ export interface LeaderboardEntry {
   distinctSources: number;
   totalReports: number;
   evidenceReports: number;
-  moderatorVerifiedReports: number;
   firstReported: string | null;
   lastReported: string | null;
   topScamType: string;
   heatLevel: HeatLevel;
+  /** When a moderator confirmed the identifier for the list. */
+  listedAt: string;
 }
 
 function count(v: unknown): number {
@@ -207,15 +213,12 @@ function count(v: unknown): number {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 }
 
-/** True when the counts meet the bar (the SQL already applied it). */
-export function meetsBar(e: {
-  distinctSources: number;
-  evidenceReports: number;
-  moderatorVerifiedReports: number;
-}): boolean {
+/** True when the row meets the bar (the SQL already applied it). */
+export function meetsBar(e: { distinctSources: number; listedAt: string | null }): boolean {
+  const listed = typeof e.listedAt === "string" && !Number.isNaN(Date.parse(e.listedAt));
   return (
     e.distinctSources >= LEADERBOARD_BAR.minSeparateReporters &&
-    e.moderatorVerifiedReports >= LEADERBOARD_BAR.minVerifiedReports
+    (!LEADERBOARD_BAR.requiresModeratorListing || listed)
   );
 }
 
@@ -242,9 +245,9 @@ export function parseLeaderboardRows(data: unknown): LeaderboardEntry[] {
       distinctSources: count(raw.distinct_sources),
       totalReports: count(raw.total_reports),
       evidenceReports: count(raw.evidence_reports),
-      moderatorVerifiedReports: count(raw.moderator_verified_reports),
     };
-    if (!meetsBar(entry)) {
+    const listedAt = typeof raw.listed_at === "string" ? raw.listed_at : null;
+    if (!meetsBar({ ...entry, listedAt }) || listedAt === null) {
       dropped.push(`${checkType}: below the bar`);
       continue;
     }
@@ -263,6 +266,7 @@ export function parseLeaderboardRows(data: unknown): LeaderboardEntry[] {
           ? raw.top_scam_type
           : "other",
       heatLevel: heatLevelFor(entry.distinctSources),
+      listedAt,
     });
   }
 
@@ -293,7 +297,7 @@ export { scamTypeShortLabel };
 
 export const LEADERBOARD_TITLE = "Senarai Scammer Dilaporkan: Most Reported | ScamGuards";
 export const LEADERBOARD_DESCRIPTION =
-  "Numbers, accounts and emails reported by 3+ separate reporters and checked by a moderator. Senarai scammer dilaporkan di Malaysia. Not legal proof.";
+  "Numbers, accounts and emails reported by 3+ separate reporters and confirmed by a moderator. Senarai scammer dilaporkan di Malaysia. Not legal proof.";
 
 /** Title and description for one view. The unfiltered page uses the constants. */
 export function leaderboardMeta(filters: LeaderboardFilters): { title: string; description: string } {
@@ -304,7 +308,7 @@ export function leaderboardMeta(filters: LeaderboardFilters): { title: string; d
   const when = WINDOW_LABELS[filters.window].en;
   return {
     title: `Most Reported ${what}, ${when} | ScamGuards`,
-    description: `${what} reported by at least 3 separate reporters and checked by a moderator (${when.toLowerCase()}). Not legal proof.`,
+    description: `${what} reported by at least 3 separate reporters and confirmed by a moderator (${when.toLowerCase()}). Not legal proof.`,
   };
 }
 

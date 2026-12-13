@@ -2,8 +2,8 @@
 -- MIGRATION 013: Most-reported list and scam trends
 -- ============================================
 -- Run this in Supabase SQL Editor
--- Safe to re-run (idempotent). Adds objects and replaces one function body;
--- it drops nothing and writes no rows.
+-- Safe to re-run (idempotent). Adds objects, replaces one function body and
+-- re-creates its own trigger; it drops nothing else and writes no rows.
 --
 -- Apply order (recommended):
 --   011 -> deploy the report-trust code -> 012 -> 013 -> deploy the
@@ -31,43 +31,63 @@
 --    public_scam_type(text)     a known scam type, else 'other'
 --    public_platform(text)      a known platform (PLATFORMS in
 --                               lib/constants.ts), else 'Other'; NULL if blank
---    leaderboard_bar()          THE BAR, the one place its numbers live
---    leaderboard_identifier_counts(days)
---                               per-identifier counts for the list and the
---                               moderator's candidate list (one copy of
---                               which identifiers and reports count)
 --
 -- 3. get_identifier_trust(type, normalized_value): same signature and the
 --    same results as 011, now read through report_source_keys and
 --    trust_heat_level. Still anon-executable (the check page uses it).
 --
--- 4. get_most_reported(p_days, p_type, p_limit): the public "most reported"
---    list. Counts and public fields only, never hashes. An identifier is
---    listed only when ALL of these hold (THE BAR, mirrored by LEADERBOARD_BAR
---    in lib/leaderboard.ts):
+-- 4. THE BAR and the moderator's decision:
+--    leaderboard_bar()          THE BAR, the one place it lives in SQL
+--                               (mirrored by LEADERBOARD_BAR in
+--                               lib/leaderboard.ts)
+--    listed_identifiers         (table, service role only, RLS on) one row
+--                               per identifier a moderator confirmed for the
+--                               public list: who, when, an optional note
+--    leaderboard_identifier_counts(days)
+--                               per-identifier counts for the list and the
+--                               candidates (the one copy of which
+--                               identifiers and reports count)
+--    admin_list_identifier(type, value, admin, note)
+--                               a moderator confirms one identifier; refused
+--                               (SG422) unless it is a candidate right now,
+--                               SG409 if it is already listed
+--    admin_unlist_identifier(type, value, admin)
+--    unlist_on_upheld_dispute   trigger on reports: when a report is marked
+--                               disputed (a moderator upheld a dispute),
+--                               every identifier it carries is unlisted at
+--                               once, with an audit row. Clearing the
+--                               dispute later does NOT relist: that is a new
+--                               moderator decision.
+--
+--    An identifier is on the public list only when ALL of these hold:
 --      - its type is phone, email or bank_account (the types a
 --        /check/[type]/[id] page renders), and its value is one that page
 --        accepts (for email: EMAIL_PATTERN in lib/utils/validation.ts);
 --      - at least 3 separate sources among the counted reports;
---      - at least 1 counted report is moderator-verified (evidence alone
---        does not qualify);
+--      - a moderator listed THIS identifier (listed_identifiers). A
+--        moderator-verified REPORT does not list anything: one report can
+--        name a scammer's phone and an innocent bank account, and legacy or
+--        forged rows can carry is_verified = true;
 --      - no report carrying it, of ANY status and in ANY window, has
 --        is_disputed = true (a moderator upheld a dispute; hiding or
---        removing that report does not undo it, clearing the dispute does).
---        Pending disputes do not count.
+--        removing that report does not undo it). Pending disputes do not
+--        count.
 --    Counted reports: active, with a known source (reports without a
---    report_sources row outside the legacy snapshot count for nothing:
---    no source, no verification, no evidence), and, when p_days is given,
---    created in the last p_days days. p_days is clamped to 7 / 30 / NULL
---    (all time), p_limit to 1..100 (default 50).
---    Order: separate sources, then reports with evidence, then most recent.
+--    report_sources row outside the legacy snapshot count for nothing), and,
+--    when p_days is given, created in the last p_days days.
 --
--- 5. get_leaderboard_candidates(p_limit): for moderators. Identifiers that
---    meet the source part of the bar (all time) and have no upheld dispute,
---    but no counted report verified yet, with the ids of their counted
---    reports, so a moderator can open them and verify (or not).
+-- 5. get_most_reported(p_days, p_type, p_limit): the public list. Counts,
+--    the listing date and public fields only, never hashes or who listed it.
+--    p_days is clamped to 7 / 30 / NULL (all time), p_limit to 1..100
+--    (default 50). Order: separate sources, then reports with evidence,
+--    then most recent. Reports that arrive after the listing are counted
+--    but not checked one by one.
 --
--- 6. get_scam_trends(p_days): aggregate counts for the last p_days days
+-- 6. get_leaderboard_candidates(p_limit): for moderators. Identifiers that
+--    meet everything above (all time) except being listed, with the ids of
+--    up to 10 counted reports, so a moderator can read them first.
+--
+-- 7. get_scam_trends(p_days): aggregate counts for the last p_days days
 --    (7, else 30) and the window of the same length before it: reports,
 --    reports per scam type, reports per platform (top 6), and amounts lost in
 --    RM. PRIVACY FLOOR (3, mirrored by TRENDS_PRIVACY_FLOOR):
@@ -84,18 +104,19 @@
 --    through the anon key anyway (the check page reads them), so the floor
 --    is about what this page presents, not a security boundary.
 --
--- Grants: get_most_reported, get_scam_trends and get_leaderboard_candidates
--- are SECURITY INVOKER and executable by service_role ONLY; the site reads
--- them server-side with the service key (lib/leaderboard-data.ts, the admin
--- API). Nothing here is executable by anon or authenticated except
--- get_identifier_trust, which 011 already granted.
+-- Grants: everything 013 adds is executable / readable by service_role
+-- ONLY; the site reads it server-side with the service key
+-- (lib/leaderboard-data.ts, the admin API). Nothing here is executable by
+-- anon or authenticated except get_identifier_trust, which 011 already
+-- granted.
 --
--- Indexes: none added. EXPLAIN ANALYZE on ~3,600 synthetic reports (the
--- fixture at the end of supabase/tests/leaderboard.sql), in-process
--- Postgres: get_identifier_trust still uses index scans only (the view is
--- inlined; 0.2 ms); get_most_reported is one hash-join pass over
--- data_points / reports / report_sources (~30 ms, grows with the table, read
--- at most hourly by the page cache); get_scam_trends reads its window through
+-- Indexes: none added beyond listed_identifiers' primary key. EXPLAIN
+-- ANALYZE on ~3,600 synthetic reports (the fixture at the end of
+-- supabase/tests/leaderboard.sql), in-process Postgres: get_identifier_trust
+-- still uses index scans only (the view is inlined; 0.2 ms);
+-- get_most_reported is one hash-join pass over data_points / reports /
+-- report_sources (~30 ms, grows with the table, read at most hourly by the
+-- page cache); get_scam_trends reads its window through
 -- idx_reports_created_at_desc (~25 ms).
 
 -- ============================================
@@ -275,26 +296,43 @@ GRANT EXECUTE ON FUNCTION public.get_identifier_trust(TEXT, TEXT)
   TO anon, authenticated, service_role;
 
 -- ============================================
--- 4. THE BAR AND THE SHARED COUNTS (internal)
+-- 4. THE BAR, THE MODERATOR'S LIST AND THE SHARED COUNTS
 -- ============================================
 
 -- ---------------------------------------------------------------------------
--- THE BAR. The only place these numbers live in SQL. Mirrored by
--- LEADERBOARD_BAR in lib/leaderboard.ts; supabase/tests/leaderboard.sql and
+-- THE BAR. The only place it lives in SQL. Mirrored by LEADERBOARD_BAR in
+-- lib/leaderboard.ts; supabase/tests/leaderboard.sql and
 -- lib/__tests__/leaderboard.test.ts pin both sides.
 CREATE OR REPLACE FUNCTION public.leaderboard_bar()
-RETURNS TABLE(min_sources INTEGER, min_verified_reports INTEGER)
+RETURNS TABLE(min_sources INTEGER, requires_listing BOOLEAN)
 LANGUAGE sql
 IMMUTABLE
 SET search_path = ''
 AS $$
-  SELECT 3 AS min_sources, 1 AS min_verified_reports;
+  SELECT 3 AS min_sources, TRUE AS requires_listing;
 $$;
 -- ---------------------------------------------------------------------------
 
+-- Identifiers a moderator confirmed for the public list. Written only by
+-- admin_list_identifier / admin_unlist_identifier and the upheld-dispute
+-- trigger below, all through the service role.
+CREATE TABLE IF NOT EXISTS public.listed_identifiers (
+  type TEXT NOT NULL CHECK (type IN ('phone', 'email', 'bank_account')),
+  normalized_value TEXT NOT NULL,
+  listed_by TEXT NOT NULL,
+  listed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  note TEXT,
+  PRIMARY KEY (type, normalized_value)
+);
+
+ALTER TABLE public.listed_identifiers ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.listed_identifiers FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, DELETE ON public.listed_identifiers TO service_role;
+
 -- Per identifier: the counted reports (active, with a known source, inside
 -- the window when p_days is given) of every listable identifier that has no
--- upheld dispute. p_days is used as given; callers clamp it.
+-- upheld dispute, and when a moderator listed it (NULL if not). p_days is
+-- used as given; callers clamp it.
 CREATE OR REPLACE FUNCTION public.leaderboard_identifier_counts(p_days INTEGER)
 RETURNS TABLE(
   type TEXT,
@@ -302,11 +340,11 @@ RETURNS TABLE(
   total_reports INTEGER,
   distinct_sources INTEGER,
   evidence_reports INTEGER,
-  moderator_verified_reports INTEGER,
   first_reported TIMESTAMPTZ,
   last_reported TIMESTAMPTZ,
   top_scam_type TEXT,
-  report_ids UUID[]
+  report_ids UUID[],
+  listed_at TIMESTAMPTZ
 )
 LANGUAGE sql
 STABLE
@@ -321,7 +359,6 @@ AS $$
       k.source_key,
       k.created_at,
       k.has_evidence,
-      k.is_verified,
       public.public_scam_type(k.scam_type) AS scam_type
     FROM public.data_points dp
     JOIN public.report_source_keys k ON k.report_id = dp.report_id
@@ -345,12 +382,14 @@ AS $$
     COUNT(*)::INTEGER,
     COUNT(DISTINCT c.source_key)::INTEGER,
     COUNT(*) FILTER (WHERE c.has_evidence)::INTEGER,
-    COUNT(*) FILTER (WHERE c.is_verified)::INTEGER,
     MIN(c.created_at),
     MAX(c.created_at),
     COALESCE(mode() WITHIN GROUP (ORDER BY c.scam_type), 'other'),
-    (array_agg(c.report_id ORDER BY c.created_at DESC, c.report_id))[1:10]
+    (array_agg(c.report_id ORDER BY c.created_at DESC, c.report_id))[1:10],
+    MAX(li.listed_at)
   FROM counted c
+  LEFT JOIN public.listed_identifiers li
+    ON li.type = c.type AND li.normalized_value = c.normalized_value
   WHERE NOT EXISTS (
           SELECT 1 FROM upheld u
            WHERE u.type = c.type AND u.normalized_value = c.normalized_value)
@@ -361,7 +400,7 @@ AS $$
     AND CASE c.type
           WHEN 'phone' THEN c.normalized_value ~ '^60[0-9]{8,11}$'
           WHEN 'bank_account' THEN c.normalized_value ~ '^[0-9]{6,20}$'
-          WHEN 'email' THEN c.normalized_value ~ '^[A-Za-z0-9.!#$%&*+/=?^_~-]{1,64}@([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$'
+          WHEN 'email' THEN c.normalized_value ~ '^[A-Za-z0-9.!#$&*+/=?^_~-]{1,64}@([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$'
                             AND length(c.normalized_value) <= 254
                             AND c.normalized_value = lower(c.normalized_value)
           ELSE FALSE
@@ -373,6 +412,152 @@ REVOKE ALL ON FUNCTION public.leaderboard_bar() FROM PUBLIC, anon, authenticated
 REVOKE ALL ON FUNCTION public.leaderboard_identifier_counts(INTEGER) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.leaderboard_bar() TO service_role;
 GRANT EXECUTE ON FUNCTION public.leaderboard_identifier_counts(INTEGER) TO service_role;
+
+-- A moderator confirms one identifier for the public list. Refused with
+-- SQLSTATE SG422 unless it is a candidate right now (allowed type, a value
+-- the check page accepts, enough separate sources, no upheld dispute), and
+-- with SG409 if it is already listed. Returns the listing and the counts it
+-- was decided on (the route writes them to audit_logs).
+CREATE OR REPLACE FUNCTION public.admin_list_identifier(
+  p_type TEXT,
+  p_normalized_value TEXT,
+  p_admin TEXT,
+  p_note TEXT DEFAULT NULL
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+DECLARE
+  v_counts RECORD;
+  v_row public.listed_identifiers;
+BEGIN
+  IF p_admin IS NULL OR btrim(p_admin) = '' THEN
+    RAISE EXCEPTION 'a moderator is required to list an identifier' USING ERRCODE = 'SG422';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM public.listed_identifiers li
+              WHERE li.type = p_type AND li.normalized_value = p_normalized_value) THEN
+    RAISE EXCEPTION 'this identifier is already listed' USING ERRCODE = 'SG409';
+  END IF;
+
+  SELECT c.distinct_sources, c.total_reports, c.evidence_reports, c.last_reported
+    INTO v_counts
+    FROM public.leaderboard_bar() b
+    CROSS JOIN LATERAL public.leaderboard_identifier_counts(NULL) c
+   WHERE c.type = p_type
+     AND c.normalized_value = p_normalized_value
+     AND c.distinct_sources >= b.min_sources;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'not a candidate: it needs an allowed type and value, at least % separate reporters and no upheld dispute',
+      (SELECT min_sources FROM public.leaderboard_bar())
+      USING ERRCODE = 'SG422';
+  END IF;
+
+  BEGIN
+    INSERT INTO public.listed_identifiers (type, normalized_value, listed_by, note)
+    VALUES (p_type, p_normalized_value, btrim(p_admin), NULLIF(btrim(COALESCE(p_note, '')), ''))
+    RETURNING * INTO v_row;
+  EXCEPTION WHEN unique_violation THEN
+    RAISE EXCEPTION 'this identifier is already listed' USING ERRCODE = 'SG409';
+  END;
+
+  RETURN jsonb_build_object(
+    'type', v_row.type,
+    'normalized_value', v_row.normalized_value,
+    'listed_by', v_row.listed_by,
+    'listed_at', v_row.listed_at,
+    'note', v_row.note,
+    'distinct_sources', v_counts.distinct_sources,
+    'total_reports', v_counts.total_reports,
+    'evidence_reports', v_counts.evidence_reports,
+    'last_reported', v_counts.last_reported);
+END;
+$$;
+
+-- Takes one identifier off the public list. Returns the removed listing, or
+-- NULL if it was not listed.
+CREATE OR REPLACE FUNCTION public.admin_unlist_identifier(
+  p_type TEXT,
+  p_normalized_value TEXT,
+  p_admin TEXT
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+DECLARE
+  v_row public.listed_identifiers;
+BEGIN
+  IF p_admin IS NULL OR btrim(p_admin) = '' THEN
+    RAISE EXCEPTION 'a moderator is required to unlist an identifier' USING ERRCODE = 'SG422';
+  END IF;
+  DELETE FROM public.listed_identifiers li
+   WHERE li.type = p_type AND li.normalized_value = p_normalized_value
+  RETURNING * INTO v_row;
+  IF v_row.type IS NULL THEN
+    RETURN NULL;
+  END IF;
+  RETURN jsonb_build_object(
+    'type', v_row.type,
+    'normalized_value', v_row.normalized_value,
+    'listed_by', v_row.listed_by,
+    'listed_at', v_row.listed_at,
+    'note', v_row.note,
+    'unlisted_by', btrim(p_admin));
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_list_identifier(TEXT, TEXT, TEXT, TEXT) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.admin_unlist_identifier(TEXT, TEXT, TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_list_identifier(TEXT, TEXT, TEXT, TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.admin_unlist_identifier(TEXT, TEXT, TEXT) TO service_role;
+
+-- An upheld dispute takes every identifier of that report off the list at
+-- once and keeps it off. A trigger rather than a second copy of 011's
+-- admin_resolve_dispute: it covers every path that marks a report disputed
+-- (that function today, a dashboard or SQL editor update tomorrow), and
+-- 011 stays the one definition of how disputes are resolved. While the
+-- report stays disputed the identifier cannot be listed again
+-- (admin_list_identifier refuses); once the dispute is cleared it shows up
+-- as a candidate and needs a fresh moderator decision. SECURITY DEFINER so
+-- the unlisting happens whoever marks the report (still only the service
+-- role can, after 012); it writes one audit row per identifier unlisted.
+CREATE OR REPLACE FUNCTION public.unlist_on_upheld_dispute()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  WITH gone AS (
+    DELETE FROM public.listed_identifiers li
+     USING public.data_points dp
+     WHERE dp.report_id = NEW.id
+       AND li.type = dp.type
+       AND li.normalized_value = dp.normalized_value
+    RETURNING li.type, li.normalized_value, li.listed_by, li.listed_at
+  )
+  INSERT INTO public.audit_logs (action, metadata)
+  SELECT 'auto_unlist_identifier',
+         jsonb_build_object('reason', 'upheld dispute', 'report_id', NEW.id,
+                            'type', g.type, 'normalized_value', g.normalized_value,
+                            'listed_by', g.listed_by, 'listed_at', g.listed_at)
+    FROM gone g;
+  RETURN NULL;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.unlist_on_upheld_dispute() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS unlist_on_upheld_dispute ON public.reports;
+CREATE TRIGGER unlist_on_upheld_dispute
+  AFTER UPDATE OF is_disputed ON public.reports
+  FOR EACH ROW
+  WHEN (NEW.is_disputed)
+  EXECUTE FUNCTION public.unlist_on_upheld_dispute();
 
 -- ============================================
 -- 5. MOST REPORTED (service role only)
@@ -390,11 +575,11 @@ RETURNS TABLE(
   distinct_sources INTEGER,
   total_reports INTEGER,
   evidence_reports INTEGER,
-  moderator_verified_reports INTEGER,
   first_reported TIMESTAMPTZ,
   last_reported TIMESTAMPTZ,
   top_scam_type TEXT,
-  heat_level TEXT
+  heat_level TEXT,
+  listed_at TIMESTAMPTZ
 )
 LANGUAGE sql
 STABLE
@@ -417,16 +602,16 @@ AS $$
     c.distinct_sources,
     c.total_reports,
     c.evidence_reports,
-    c.moderator_verified_reports,
     c.first_reported,
     c.last_reported,
     c.top_scam_type,
-    public.trust_heat_level(c.distinct_sources)
+    public.trust_heat_level(c.distinct_sources),
+    c.listed_at
   FROM params pa
   CROSS JOIN public.leaderboard_bar() b
   CROSS JOIN LATERAL public.leaderboard_identifier_counts(pa.days) c
   WHERE c.distinct_sources >= b.min_sources
-    AND c.moderator_verified_reports >= b.min_verified_reports
+    AND (NOT b.requires_listing OR c.listed_at IS NOT NULL)
     AND (p_type IS NULL OR c.type = p_type)
   ORDER BY c.distinct_sources DESC,
            c.evidence_reports DESC,
@@ -442,10 +627,9 @@ GRANT EXECUTE ON FUNCTION public.get_most_reported(INTEGER, TEXT, INTEGER) TO se
 -- ============================================
 -- 6. CANDIDATES FOR A MODERATOR (service role only)
 -- ============================================
--- Enough separate sources for the list (all time), no upheld dispute, but
--- no counted report verified yet. report_ids: up to 10 counted reports,
--- newest first; verifying one of them (after reading it) lists the
--- identifier.
+-- Everything the list needs (all time) except being listed. report_ids: up
+-- to 10 counted reports, newest first, for the moderator to read before
+-- deciding.
 
 CREATE OR REPLACE FUNCTION public.get_leaderboard_candidates(p_limit INTEGER DEFAULT 50)
 RETURNS TABLE(
@@ -474,7 +658,7 @@ AS $$
   FROM public.leaderboard_bar() b
   CROSS JOIN LATERAL public.leaderboard_identifier_counts(NULL) c
   WHERE c.distinct_sources >= b.min_sources
-    AND c.moderator_verified_reports < b.min_verified_reports
+    AND c.listed_at IS NULL
   ORDER BY c.distinct_sources DESC,
            c.evidence_reports DESC,
            c.last_reported DESC NULLS LAST,
@@ -639,10 +823,14 @@ GRANT EXECUTE ON FUNCTION public.get_scam_trends(INTEGER) TO service_role;
 --   SELECT has_function_privilege('anon', 'public.get_most_reported(integer, text, integer)', 'EXECUTE') AS anon_most_reported,
 --          has_function_privilege('anon', 'public.get_scam_trends(integer)', 'EXECUTE')                 AS anon_trends,
 --          has_function_privilege('anon', 'public.get_leaderboard_candidates(integer)', 'EXECUTE')      AS anon_candidates,
+--          has_function_privilege('anon', 'public.admin_list_identifier(text, text, text, text)', 'EXECUTE') AS anon_list,
+--          has_table_privilege('anon', 'public.listed_identifiers', 'SELECT')                          AS anon_listed_table,
 --          has_table_privilege('anon', 'public.report_source_keys', 'SELECT')                          AS anon_source_keys,
 --          has_function_privilege('anon', 'public.trust_heat_level(integer)', 'EXECUTE')                AS anon_heat_helper,
 --          has_function_privilege('service_role', 'public.get_most_reported(integer, text, integer)', 'EXECUTE') AS service_most_reported;
 --
 -- 012's STEP 0 (b) list of anon-executable SECURITY DEFINER functions is
--- unchanged by 013 (none of its new functions is anon-executable).
+-- unchanged by 013 (none of its new functions is anon-executable; the one
+-- SECURITY DEFINER function it adds, unlist_on_upheld_dispute, is a
+-- trigger function nobody can execute directly).
 -- ---------------------------------------------------------------------------

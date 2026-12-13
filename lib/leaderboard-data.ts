@@ -26,11 +26,22 @@ import {
 // handlers import this file; the client teaser receives plain rows as props.
 // The client is cookie-free, so the pages stay static.
 //
-// Failures: a failed read throws inside the cached function, so a failure is
-// never cached. During `next build` it is logged and the page renders its
-// "could not be loaded" state (there is no earlier page to keep). At run
-// time it is logged and thrown again, so an ISR rebuild fails and Next keeps
-// serving the last good page instead of replacing it with an empty one.
+// Failures (checked with next build && next start on Next 14.2):
+// - The rows live in Next's data cache (unstable_cache, one hour, tag
+//   "most-reported"). When an entry is stale Next returns the old rows and
+//   refreshes them in the background; a failed refresh is logged by Next and
+//   the old rows stay. So the 300 s page rebuilds never see a failure while
+//   cached rows exist, and a good page is never replaced by an error page.
+// - A read only fails into a page when there are no cached rows at all: the
+//   first request on an empty cache, or the first request after a moderator
+//   change cleared the tag (refreshLeaderboard). Then there is no good page
+//   to keep (the old one may show an identifier the moderator just took
+//   off). The page renders its own "could not be loaded" state, logged, and
+//   failed() cuts that page's lifetime to RETRY_AFTER_FAILURE_SECONDS so the
+//   next request after that reads again.
+// - Nothing here throws. On Next 14.2 an error thrown while rendering a
+//   static (ISR) page is not shown through error.tsx: Next answers with its
+//   bare "500: Internal Server Error" page. Never rethrow here.
 
 async function readMostReported(days: number | null, dataType: string | null, limit: number) {
   const { data, error } = await createAdminClient().rpc("get_most_reported", {
@@ -60,20 +71,23 @@ const cachedScamTrends = unstable_cache(readScamTrends, ["scam-trends"], {
 
 export type Loaded<T> = { ok: true; value: T } | { ok: false };
 
-/** True while `next build` prerenders pages (Next sets NEXT_PHASE then). */
-function isBuildPhase(): boolean {
-  return process.env.NEXT_PHASE === "phase-production-build";
-}
+/** How long a page that rendered "could not be loaded" is kept before it reads again. */
+export const RETRY_AFTER_FAILURE_SECONDS = 60;
 
-/**
- * Log a failed read. In production outside the build, throw it again so ISR
- * keeps the stale page; at build time and in `next dev`, render the
- * fallback.
- */
-function failed(what: string, error: unknown): { ok: false } {
+// Calling an unstable_cache function lowers the revalidate time of the page
+// being rendered to the function's own (Next 14.2 keeps the smallest one).
+// This one stores nothing useful; it only shortens the page's lifetime.
+const shortenPageLifetime = unstable_cache(async () => true, ["most-reported-retry-after-failure"], {
+  revalidate: RETRY_AFTER_FAILURE_SECONDS,
+});
+
+/** Log a failed read and keep the page that shows it short-lived. Never throws. */
+async function failed(what: string, error: unknown): Promise<{ ok: false }> {
   console.error(`${what} read failed:`, error instanceof Error ? error.message : error);
-  if (process.env.NODE_ENV === "production" && !isBuildPhase()) {
-    throw error instanceof Error ? error : new Error(`${what} read failed`);
+  try {
+    await shortenPageLifetime();
+  } catch (markerError) {
+    console.error("could not shorten the page lifetime after a failed read:", markerError);
   }
   return { ok: false };
 }
@@ -106,19 +120,25 @@ export async function getScamTrends(days: number): Promise<Loaded<ScamTrends>> {
 
 /**
  * Home teaser: the top entries of the last 7 days, else of the last 30
- * days, else null (the section hides itself; also when the read failed at
- * build time).
+ * days, else null. NEVER throws: on any failure it logs and returns null,
+ * and the section hides itself, so a failed read can never take the home
+ * page down (it is one small section of it).
  */
 export async function getTeaserEntries(): Promise<{
   window: Exclude<LeaderboardWindow, "all-time">;
   entries: LeaderboardEntry[];
 } | null> {
-  for (const window of ["7-days", "30-days"] as const) {
-    const res = await getMostReported({ window, type: null }, TEASER_LIMIT);
-    if (!res.ok) return null;
-    if (res.value.length > 0) return { window, entries: res.value };
+  try {
+    for (const window of ["7-days", "30-days"] as const) {
+      const res = await getMostReported({ window, type: null }, TEASER_LIMIT);
+      if (!res.ok) return null;
+      if (res.value.length > 0) return { window, entries: res.value };
+    }
+    return null;
+  } catch (error) {
+    console.error("most-reported teaser hidden, read failed:", error instanceof Error ? error.message : error);
+    return null;
   }
-  return null;
 }
 
 /**
@@ -156,4 +176,23 @@ export async function getLeaderboardCandidates(limit = 50): Promise<LeaderboardC
   });
   if (error) throw new Error(`get_leaderboard_candidates: ${error.message}`);
   return (data ?? []) as LeaderboardCandidate[];
+}
+
+export interface ListedIdentifier {
+  type: string;
+  normalized_value: string;
+  listed_by: string;
+  listed_at: string;
+  note: string | null;
+}
+
+/** Every identifier a moderator listed, newest first (the dashboard's Unlist card). */
+export async function getListedIdentifiers(): Promise<ListedIdentifier[]> {
+  const { data, error } = await createAdminClient()
+    .from("listed_identifiers")
+    .select("type, normalized_value, listed_by, listed_at, note")
+    .order("listed_at", { ascending: false })
+    .limit(500);
+  if (error) throw new Error(`listed_identifiers: ${error.message}`);
+  return (data ?? []) as ListedIdentifier[];
 }

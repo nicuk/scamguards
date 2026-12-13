@@ -67,14 +67,13 @@ export function LeaderboardList({
                   </dd>
                 </div>
               </dl>
-              {e.moderatorVerifiedReports > 0 && (
-                <p className="mt-2 inline-flex items-center gap-1 text-xs text-green-700">
-                  <ShieldCheck className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
-                  {e.moderatorVerifiedReports === 1
-                    ? "1 report verified by a moderator"
-                    : `${e.moderatorVerifiedReports} reports verified by a moderator`}
-                </p>
-              )}
+              <p className="mt-2 inline-flex items-center gap-1 text-xs text-green-700">
+                <ShieldCheck className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
+                <span>
+                  Confirmed by a moderator on{" "}
+                  <time dateTime={e.listedAt}>{formatReportDate(e.listedAt)}</time>
+                </span>
+              </p>
             </div>
           </div>
         </li>

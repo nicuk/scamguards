@@ -32,7 +32,15 @@ import { jsonLdScript } from "@/lib/json-ld";
 // hour (LEADERBOARD_REVALIDATE_SECONDS) and cleared whenever a moderator
 // changes a report or a dispute (refreshLeaderboard in the admin routes).
 export const revalidate = 300;
-export const dynamicParams = false;
+// NOT dynamicParams = false: on Next 14.2 a revalidateTag on such a route
+// turns every view into a 404 until the next deploy (reproduced with
+// next build && next start). Unknown filter segments still 404 through
+// notFound() in resolve().
+//
+// A failed read never throws (lib/leaderboard-data.ts explains why and
+// how): while cached rows exist the page keeps rendering them, and when
+// there are none this page shows its own "could not be loaded" notice and
+// is kept for only RETRY_AFTER_FAILURE_SECONDS.
 
 interface Params {
   filters?: string[];
@@ -136,16 +144,16 @@ export default async function MostReportedPage({ params }: { params: Promise<Par
         <p className="mt-3 text-lg text-muted-foreground">
           Phone numbers, bank accounts and emails reported most often on ScamGuards. An entry
           appears only when it was reported by at least {LEADERBOARD_BAR.minSeparateReporters}{" "}
-          separate reporters <strong className="font-semibold text-foreground">and</strong> a
-          moderator has checked at least one of those reports, and no moderator has upheld a
-          dispute about it. Being listed means it was reported as a scam by the community, not that
-          its owner has been proven to be a scammer.
+          separate reporters <strong className="font-semibold text-foreground">and</strong>{" "}
+          confirmed by a moderator, and no moderator has upheld a dispute about it. Being listed
+          means it was reported as a scam by the community, not that its owner has been proven to
+          be a scammer.
         </p>
         <p lang="ms" className="mt-3 text-sm text-muted-foreground">
           <strong>Ringkasan:</strong> senarai nombor telefon, akaun bank dan emel yang paling banyak
           dilaporkan di ScamGuards. Setiap entri dilaporkan oleh sekurang-kurangnya{" "}
-          {LEADERBOARD_BAR.minSeparateReporters} pelapor berasingan, dan sekurang-kurangnya satu
-          laporan telah disemak oleh moderator. Ini laporan komuniti, bukan bukti undang-undang.
+          {LEADERBOARD_BAR.minSeparateReporters} pelapor berasingan dan disahkan oleh moderator.
+          Ini laporan komuniti, bukan bukti undang-undang.
         </p>
       </header>
 
@@ -198,9 +206,9 @@ export default async function MostReportedPage({ params }: { params: Promise<Par
             </p>
             <p className="mt-1 text-muted-foreground">
               An entry appears once at least {LEADERBOARD_BAR.minSeparateReporters} separate
-              reporters have reported it and a moderator has checked at least one of those reports.
-              Reports wait for that check, so this list starts empty and grows slowly. We do not
-              lower the bar to fill it. If you were targeted, your report helps others spot it.
+              reporters have reported it and a moderator has confirmed it for this list after
+              reading those reports. So this list starts empty and grows slowly; we do not lower the
+              bar to fill it. If you were targeted, your report helps others spot it.
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
               <Link
@@ -239,12 +247,14 @@ export default async function MostReportedPage({ params }: { params: Promise<Par
         </h2>
         <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted-foreground">
           <li>
-            Entries are ranked by separate reporters, then by reports with evidence, then by the
-            most recent report. Several reports from the same source count as one reporter.
+            Entries are ranked by the number of separate reporters, then by reports with evidence,
+            then by the most recent report. Several reports from the same source count as one
+            reporter.
           </li>
           <li>
-            A moderator reads the reports before an entry is listed and verifies the ones that hold
-            up. &ldquo;With evidence&rdquo; counts reports with a file the reporter attached.
+            A moderator reads the reports behind a number, account or email before confirming it
+            for this list. Reports that arrive after that are counted, but not checked one by one.
+            &ldquo;With evidence&rdquo; counts reports with a file the reporter attached.
           </li>
           <li>
             Only published reports count. New reports reach this list within about an hour; a

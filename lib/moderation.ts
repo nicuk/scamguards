@@ -5,6 +5,7 @@
  */
 
 import type { Checked } from "@/lib/submission";
+import { hasUnsafeIdentifierChars } from "@/lib/utils/validation";
 
 /**
  * SQLSTATE admin_delete_report (migration 011) raises for a report marked
@@ -123,4 +124,69 @@ export function buttonsFor(report: {
   if (report.status !== HIDE_STATUS) buttons.push("hide");
   if (report.is_disputed) buttons.push("clear_disputed");
   return buttons;
+}
+
+// ---------------------------------------------------------------------------
+// Most-reported list: a moderator lists or unlists one identifier
+// (admin_list_identifier / admin_unlist_identifier, migration 013)
+// ---------------------------------------------------------------------------
+
+export const LISTABLE_TYPES = ["phone", "email", "bank_account"] as const;
+export type ListableType = (typeof LISTABLE_TYPES)[number];
+
+/** SQLSTATEs admin_list_identifier raises (migration 013). */
+export const LIST_NOT_CANDIDATE_SQLSTATE = "SG422";
+export const LIST_ALREADY_LISTED_SQLSTATE = "SG409";
+
+export const MAX_LISTING_NOTE_LENGTH = 500;
+
+export interface ListingChange {
+  action: "list_identifier" | "unlist_identifier";
+  type: ListableType;
+  normalizedValue: string;
+  note: string | null;
+  auditAction: "admin_list_identifier" | "admin_unlist_identifier";
+}
+
+/**
+ * POST /api/admin/leaderboard-candidates body:
+ * { action: "list_identifier" | "unlist_identifier", type, normalized_value, note? }
+ * The database decides whether the identifier may be listed; this only
+ * refuses what is malformed.
+ */
+export function parseListingAction(body: unknown): Checked<ListingChange> {
+  if (!body || typeof body !== "object") return { ok: false, error: "Invalid request" };
+  const { action, type, normalized_value, note } = body as Record<string, unknown>;
+  if (action !== "list_identifier" && action !== "unlist_identifier") {
+    return { ok: false, error: "Invalid action" };
+  }
+  if (typeof type !== "string" || !(LISTABLE_TYPES as readonly string[]).includes(type)) {
+    return { ok: false, error: "Only phone numbers, bank accounts and emails can be listed" };
+  }
+  if (
+    typeof normalized_value !== "string" ||
+    normalized_value.length === 0 ||
+    normalized_value.length > 254 ||
+    normalized_value !== normalized_value.trim() ||
+    hasUnsafeIdentifierChars(normalized_value)
+  ) {
+    return { ok: false, error: "Invalid identifier" };
+  }
+  if (note !== undefined && note !== null && typeof note !== "string") {
+    return { ok: false, error: "Invalid note" };
+  }
+  const cleanNote = typeof note === "string" ? note.trim() : "";
+  if (cleanNote.length > MAX_LISTING_NOTE_LENGTH) {
+    return { ok: false, error: `The note must be ${MAX_LISTING_NOTE_LENGTH} characters or fewer` };
+  }
+  return {
+    ok: true,
+    value: {
+      action,
+      type: type as ListableType,
+      normalizedValue: normalized_value,
+      note: action === "list_identifier" && cleanNote ? cleanNote : null,
+      auditAction: action === "list_identifier" ? "admin_list_identifier" : "admin_unlist_identifier",
+    },
+  };
 }

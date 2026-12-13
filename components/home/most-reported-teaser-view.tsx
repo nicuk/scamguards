@@ -13,7 +13,7 @@ const COPY = {
   en: {
     title: { "7-days": "Most reported this week", "30-days": "Most reported this month" },
     intro:
-      "Reported by at least 3 separate reporters and checked by a moderator. Community reports, not legal proof.",
+      "Reported by at least 3 separate reporters and confirmed by a moderator. Community reports, not legal proof.",
     reporters: (n: number) => `${n} separate reporters`,
     reports: (n: number) => (n === 1 ? "1 report" : `${n} reports`),
     seeAll: "See the full list",
@@ -21,7 +21,7 @@ const COPY = {
   ms: {
     title: { "7-days": "Paling banyak dilaporkan minggu ini", "30-days": "Paling banyak dilaporkan bulan ini" },
     intro:
-      "Dilaporkan oleh sekurang-kurangnya 3 pelapor berasingan dan disemak oleh moderator. Laporan komuniti, bukan bukti undang-undang.",
+      "Dilaporkan oleh sekurang-kurangnya 3 pelapor berasingan dan disahkan oleh moderator. Laporan komuniti, bukan bukti undang-undang.",
     reporters: (n: number) => `${n} pelapor berasingan`,
     reports: (n: number) => `${n} laporan`,
     seeAll: "Lihat senarai penuh",

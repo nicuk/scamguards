@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PLATFORMS, SCAM_TYPES } from "@/lib/constants";
 import { EMAIL_PATTERN, MAX_EMAIL_LENGTH } from "@/lib/utils/validation";
+import { LIST_ALREADY_LISTED_SQLSTATE, LIST_NOT_CANDIDATE_SQLSTATE } from "@/lib/moderation";
 import {
   DEFAULT_WINDOW,
   LEADERBOARD_BAR,
@@ -47,23 +48,45 @@ function sqlFunction(name: string): string {
 // ---------------------------------------------------------------------------
 describe("the bar", () => {
   it("pins the TypeScript side", () => {
-    expect(LEADERBOARD_BAR).toEqual({ minSeparateReporters: 3, minVerifiedReports: 1 });
+    expect(LEADERBOARD_BAR).toEqual({ minSeparateReporters: 3, requiresModeratorListing: true });
     expect(TRENDS_PRIVACY_FLOOR).toBe(3);
     expect(TRENDS_TOP_PLATFORMS).toBe(6);
   });
 
   it("matches leaderboard_bar(), the one place the SQL bar lives", () => {
     const body = sqlFunction("leaderboard_bar");
-    const m = body.match(/^\s*SELECT (\d+) AS min_sources, (\d+) AS min_verified_reports;\s*$/);
+    const m = body.match(/^\s*SELECT (\d+) AS min_sources, (TRUE|FALSE) AS requires_listing;\s*$/);
     expect(m, body).not.toBeNull();
     expect(Number(m![1])).toBe(LEADERBOARD_BAR.minSeparateReporters);
-    expect(Number(m![2])).toBe(LEADERBOARD_BAR.minVerifiedReports);
-    // no other copy of the numbers anywhere in 013
+    expect(m![2] === "TRUE").toBe(LEADERBOARD_BAR.requiresModeratorListing);
+    // no other copy anywhere in 013
     expect(MIGRATION.match(/\d+ AS min_sources/g)).toHaveLength(1);
-    expect(MIGRATION).not.toMatch(/min_backed_reports|evidence_reports\s*>=/);
-    // the list and the candidates both read it
+    expect(MIGRATION.match(/AS requires_listing/g)).toHaveLength(1);
+    expect(MIGRATION).not.toMatch(/min_backed_reports|min_verified_reports|evidence_reports\s*>=/);
+    // the list, the candidates and admin_list_identifier all read it
     expect(sqlFunction("get_most_reported")).toContain("public.leaderboard_bar()");
+    expect(sqlFunction("get_most_reported")).toContain("(NOT b.requires_listing OR c.listed_at IS NOT NULL)");
     expect(sqlFunction("get_leaderboard_candidates")).toContain("public.leaderboard_bar()");
+    expect(sqlFunction("admin_list_identifier")).toContain("public.leaderboard_bar()");
+  });
+
+  it("never lets a verified report decide the list", () => {
+    for (const fn of ["leaderboard_identifier_counts", "get_most_reported", "get_leaderboard_candidates", "admin_list_identifier"]) {
+      expect(sqlFunction(fn), fn).not.toMatch(/verified/);
+    }
+  });
+
+  it("unlists every identifier of a report when a dispute on it is upheld, by trigger", () => {
+    expect(sqlFunction("unlist_on_upheld_dispute")).toMatch(/DELETE FROM public\.listed_identifiers[\s\S]*dp\.report_id = NEW\.id/);
+    expect(MIGRATION).toMatch(/CREATE TRIGGER unlist_on_upheld_dispute\s+AFTER UPDATE OF is_disputed ON public\.reports\s+FOR EACH ROW\s+WHEN \(NEW\.is_disputed\)/);
+    // 011's admin_resolve_dispute is not copied into 013
+    expect(MIGRATION).not.toContain("FUNCTION public.admin_resolve_dispute");
+  });
+
+  it("uses the SQLSTATEs the listing route maps", () => {
+    const fn = sqlFunction("admin_list_identifier");
+    expect(fn).toContain(`ERRCODE = '${LIST_NOT_CANDIDATE_SQLSTATE}'`);
+    expect(fn).toContain(`ERRCODE = '${LIST_ALREADY_LISTED_SQLSTATE}'`);
   });
 
   it("filters emails in SQL with the same pattern and rules as the TypeScript validator", () => {
@@ -89,8 +112,8 @@ describe("the bar", () => {
     expect(upheld).not.toMatch(/status/);
   });
 
-  it("lets only service_role execute the three readers", () => {
-    for (const fn of ["get_most_reported", "get_scam_trends", "get_leaderboard_candidates"]) {
+  it("lets only service_role execute the readers and the listing functions", () => {
+    for (const fn of ["get_most_reported", "get_scam_trends", "get_leaderboard_candidates", "admin_list_identifier", "admin_unlist_identifier"]) {
       expect(MIGRATION).toMatch(new RegExp(`REVOKE ALL ON FUNCTION public\\.${fn}\\([^)]*\\) FROM PUBLIC, anon, authenticated;`));
       expect(MIGRATION).toMatch(new RegExp(`GRANT EXECUTE ON FUNCTION public\\.${fn}\\([^)]*\\) TO service_role;`));
       expect(MIGRATION).not.toMatch(new RegExp(`GRANT EXECUTE ON FUNCTION public\\.${fn}\\([^)]*\\) TO [^;]*\\b(anon|authenticated)\\b`));
@@ -122,11 +145,11 @@ describe("the bar", () => {
   });
 
   it.each([
-    [{ distinctSources: 2, evidenceReports: 2, moderatorVerifiedReports: 2 }, false],
-    [{ distinctSources: 3, evidenceReports: 1, moderatorVerifiedReports: 0 }, false], // evidence alone
-    [{ distinctSources: 3, evidenceReports: 0, moderatorVerifiedReports: 0 }, false],
-    [{ distinctSources: 3, evidenceReports: 0, moderatorVerifiedReports: 1 }, true],
-    [{ distinctSources: 10, evidenceReports: 5, moderatorVerifiedReports: 0 }, false],
+    [{ distinctSources: 2, listedAt: "2026-12-01T00:00:00Z" }, false],
+    [{ distinctSources: 3, listedAt: null }, false], // not listed by a moderator
+    [{ distinctSources: 3, listedAt: "not a date" }, false],
+    [{ distinctSources: 3, listedAt: "2026-12-01T00:00:00Z" }, true],
+    [{ distinctSources: 10, listedAt: null }, false],
   ])("meetsBar(%o) -> %s", (counts, expected) => {
     expect(meetsBar(counts)).toBe(expected);
   });
@@ -184,7 +207,7 @@ const row = (over: Partial<MostReportedRow> = {}): MostReportedRow => ({
   distinct_sources: 4,
   total_reports: 6,
   evidence_reports: 2,
-  moderator_verified_reports: 1,
+  listed_at: "2026-12-02T03:00:00Z",
   first_reported: "2026-11-01T00:00:00Z",
   last_reported: "2026-12-01T10:00:00Z",
   top_scam_type: "job_scam",
@@ -209,7 +232,9 @@ describe("parseLeaderboardRows", () => {
       evidenceReports: 2,
       heatLevel: "MEDIUM",
       topScamType: "job_scam",
+      listedAt: "2026-12-02T03:00:00Z",
     });
+    expect(e).not.toHaveProperty("moderatorVerifiedReports");
   });
 
   it("maps bank_account to the account check page and keeps the database's order", () => {
@@ -240,8 +265,8 @@ describe("parseLeaderboardRows", () => {
       row({ normalized_value: "6012" }),
       row({ normalized_value: "<script>" }),
       row({ distinct_sources: 2 }),
-      row({ evidence_reports: 0, moderator_verified_reports: 0 }),
-      row({ evidence_reports: 3, moderator_verified_reports: 0 }),
+      row({ listed_at: null }),
+      row({ evidence_reports: 3, listed_at: null }),
       row({ type: "email", normalized_value: "</script><script>alert(1)</script>@x.co" }),
       row({ type: "email", normalized_value: "Seller@x.test" }),
       null,
