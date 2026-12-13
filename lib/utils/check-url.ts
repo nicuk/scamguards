@@ -3,6 +3,7 @@ import {
   normalizeEmail,
   normalizeBankAccount,
 } from "@/lib/utils/normalize";
+import { isValidEmail } from "@/lib/utils/validation";
 
 export type CheckType = "phone" | "email" | "account";
 
@@ -61,7 +62,8 @@ export function isValidCanonicalIdentifier(
       // Malaysian E.164: starts with 60, total 10-13 digits
       return /^60\d{8,11}$/.test(canonical);
     case "email":
-      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(canonical) && canonical.length <= 254;
+      // Stored emails are lower case, so a canonical one is too
+      return canonical === canonical.toLowerCase() && isValidEmail(canonical);
     case "account":
       return /^\d{6,20}$/.test(canonical);
   }

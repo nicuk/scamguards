@@ -534,7 +534,10 @@ export default function AdminDashboard() {
                       Evidence
                     </h4>
                     <div className="space-y-2">
-                      {[selectedReport.evidence_url].filter(Boolean).map((url, i) => (
+                      {/* https only: a javascript: URL here would run in the admin's session */}
+                      {[selectedReport.evidence_url]
+                        .filter((u): u is string => typeof u === "string" && /^https:\/\//i.test(u))
+                        .map((url, i) => (
                         <a
                           key={i}
                           href={url}

@@ -4,6 +4,7 @@ import { SearchForm } from "@/components/search/search-form";
 import { SponsoredProjectsSection } from "@/components/home/sponsored-projects-section";
 import { Shield, Loader2 } from "lucide-react";
 import { PAGE_SEO, SITE_URL, generateBreadcrumbSchema } from "@/lib/seo-config";
+import { jsonLdScript } from "@/lib/json-ld";
 
 export const metadata: Metadata = {
   title: PAGE_SEO.search.title,
@@ -32,7 +33,7 @@ function BreadcrumbJsonLd() {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbSchema) }}
     />
   );
 }

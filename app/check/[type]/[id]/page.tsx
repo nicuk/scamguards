@@ -25,6 +25,7 @@ import {
   isValidCanonicalIdentifier,
   type CheckType,
 } from "@/lib/utils/check-url";
+import { jsonLdScript } from "@/lib/json-ld";
 
 export const revalidate = 3600;
 
@@ -234,7 +235,7 @@ export default async function CheckPage({
     <div className="container mx-auto px-4 py-12 max-w-3xl">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }}
       />
 
       <nav className="mb-6 text-sm text-muted-foreground">

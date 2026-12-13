@@ -10,6 +10,7 @@ import {
   type DataPointType,
 } from "@/lib/constants";
 import { normalizeDataPoint } from "@/lib/utils/normalize";
+import { hasUnsafeIdentifierChars, isValidEmail } from "@/lib/utils/validation";
 
 export const MAX_DATA_POINTS = 10;
 export const MAX_VALUE_LENGTH = 200;
@@ -79,8 +80,22 @@ export function sanitizeDataPoints(raw: unknown): Checked<CleanDataPoint[]> {
       };
     }
 
+    // Identifiers are published (check pages, JSON-LD, the most-reported
+    // list), so they may not carry markup or control characters, and an
+    // email must be a plain address.
+    if (hasUnsafeIdentifierChars(trimmed)) {
+      return {
+        ok: false,
+        error: "Details cannot contain < or > or control characters",
+      };
+    }
+
     const normalizedValue = normalizeDataPoint(type, trimmed);
     if (!normalizedValue) continue;
+
+    if (type === "email" && !isValidEmail(normalizedValue)) {
+      return { ok: false, error: "Please enter a valid email address" };
+    }
 
     const key = `${type}\u0000${normalizedValue}`;
     if (seen.has(key)) continue;
