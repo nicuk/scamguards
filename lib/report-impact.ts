@@ -25,7 +25,11 @@ export interface SubmittedDataPoint {
   sourceCount?: number;
   sourcesKnown?: boolean;
   isNew?: boolean;
-  /** True only when the server confirmed no other report, of any status, names this detail. */
+  /**
+   * True only when the server confirmed no other PUBLISHED (active) report
+   * names this detail. Reports under review or removed are not counted, so
+   * nothing about them is revealed; the wording says "first published".
+   */
   firstReport?: boolean;
 }
 
@@ -36,7 +40,7 @@ export interface ReportImpact {
   separateReporters: number | null;
   /** The report is held for review and not counted yet. */
   pending: boolean;
-  /** No other report of any status names the detail (server-confirmed). */
+  /** This is the first published report naming the detail (server-confirmed). */
   first: boolean;
   /** Where the share link points: the check page when it has a report to show, else the search page. */
   shareUrl: string;
@@ -127,7 +131,7 @@ export function impactMessage(impact: ReportImpact, lang: "en" | "ms"): string {
         : "Terima kasih. Laporan anda akan ditambah selepas disemak.";
     }
     if (n === null) return `Terima kasih. Laporan anda akan memberi amaran kepada sesiapa yang menyemak ${noun} ini.`;
-    if (impact.first) return `Terima kasih. Anda orang pertama melaporkan ${noun} ini. Laporan anda akan memberi amaran kepada sesiapa yang menyemaknya.`;
+    if (impact.first) return `Terima kasih. Laporan anda ialah laporan pertama yang diterbitkan tentang ${noun} ini. Ia akan memberi amaran kepada sesiapa yang menyemaknya.`;
     return `Terima kasih. ${noun.charAt(0).toUpperCase() + noun.slice(1)} ini kini dilaporkan oleh ${n} pelapor berasingan. Laporan anda akan memberi amaran kepada sesiapa yang menyemaknya.`;
   }
   if (impact.pending) {
@@ -136,7 +140,7 @@ export function impactMessage(impact: ReportImpact, lang: "en" | "ms"): string {
       : "Thank you. Your report will be added once it has been checked.";
   }
   if (n === null) return `Thank you. Your report will warn anyone who checks this ${noun}.`;
-  if (impact.first) return `Thank you. You are the first to report this ${noun}. Your report will warn anyone who checks it.`;
+  if (impact.first) return `Thank you. Yours is the first published report about this ${noun}. It will warn anyone who checks it.`;
   return `Thank you. This ${noun} has now been reported by ${n} separate ${n === 1 ? "reporter" : "reporters"}. Your report will warn anyone who checks it.`;
 }
 

@@ -94,9 +94,11 @@ async function trustFor(
 const orEmpty = (trusts: (IdentifierTrust | null)[]) => trusts.map((t) => t ?? EMPTY_TRUST);
 
 /**
- * Whether any OTHER report, of any status (pending, removed...), names this
- * detail: true / false, or null when the lookup failed (logged). Only a
- * definite false lets the thank-you say "you are the first".
+ * Whether any OTHER published (active) report names this detail: true /
+ * false, or null when the lookup failed (logged). Only a definite false lets
+ * the thank-you say "the first published report". Reports under review or
+ * removed are deliberately not counted, so the answer reveals nothing about
+ * them.
  */
 async function otherReportsExist(
   admin: AdminClient,
@@ -105,10 +107,11 @@ async function otherReportsExist(
 ): Promise<boolean | null> {
   const { count, error } = await admin
     .from("data_points")
-    .select("id", { count: "exact", head: true })
+    .select("id, reports!inner(status)", { count: "exact", head: true })
     .eq("type", dp.type)
     .eq("normalized_value", dp.normalizedValue)
-    .neq("report_id", reportId);
+    .neq("report_id", reportId)
+    .eq("reports.status", "active");
   if (error || typeof count !== "number") {
     console.error("Other-reports lookup failed:", { type: dp.type, error });
     return null;
@@ -407,7 +410,7 @@ export async function POST(request: NextRequest) {
           sourceCount: trustAfter[i].distinctSources,
           sourcesKnown: trustAfterRaw[i] !== null && trustBeforeRaw[i] !== null,
           isNew: trustBefore[i].totalReports === 0,
-          // True only when a lookup confirmed no other report of any status.
+          // True only when a lookup confirmed no other published report.
           firstReport: othersExist[i] === false,
         })),
       },

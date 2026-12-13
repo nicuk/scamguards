@@ -10,15 +10,21 @@ const db = vi.hoisted(() => ({
   trust: null as null | { data: unknown; error: unknown },
   trustCalls: 0,
   otherCount: { count: 0 as number | null, error: null as unknown },
+  /** Filters applied to the data_points (other reports) query. */
+  otherFilters: [] as [string, unknown][],
   submitArgs: [] as Record<string, unknown>[],
   /** report_sources rows for the description's template in the last hour. */
   templateRows: [] as { source_hash: string }[],
   submitFails: false,
 }));
 
-function chain(result: unknown) {
+function chain(result: unknown, filters?: [string, unknown][]) {
   const c: Record<string, unknown> = {};
-  for (const m of ["select", "eq", "neq", "gte", "limit", "insert"]) c[m] = () => c;
+  for (const m of ["select", "neq", "gte", "limit", "insert"]) c[m] = () => c;
+  c.eq = (col: string, value: unknown) => {
+    filters?.push([col, value]);
+    return c;
+  };
   c.then = (resolve: (v: unknown) => unknown, reject?: (e: unknown) => unknown) =>
     Promise.resolve(result).then(resolve, reject);
   return c;
@@ -29,7 +35,7 @@ vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: (table: string) =>
       table === "data_points"
-        ? chain(db.otherCount)
+        ? chain(db.otherCount, db.otherFilters)
         : table === "report_sources"
           ? chain({ data: db.templateRows, error: null })
           : chain({ error: null }),
@@ -95,6 +101,7 @@ beforeEach(() => {
   db.trust = null;
   db.trustCalls = 0;
   db.otherCount = { count: 0, error: null };
+  db.otherFilters = [];
   db.submitArgs = [];
   db.templateRows = [];
   db.submitFails = false;
@@ -114,6 +121,17 @@ describe("POST /api/submit: what the thank-you may claim", () => {
     db.trust = trustRow(2, 2);
     const { body } = await submit({});
     expect(body.duplicateInfo.dataPoints[0]).toMatchObject({ sourcesKnown: true, sourceCount: 2 });
+  });
+
+  it("counts only published (active) other reports for firstReport", async () => {
+    await submit({});
+    expect(db.otherFilters).toEqual(
+      expect.arrayContaining([
+        ["type", "phone"],
+        ["normalized_value", "60123456789"],
+        ["reports.status", "active"],
+      ])
+    );
   });
 
   it("sets firstReport only when the other-reports count is a definite zero", async () => {
