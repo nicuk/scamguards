@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Runs supabase/tests/report_trust.sql, then supabase/tests/leaderboard.sql
-# in a fresh database, against a throwaway postgres:17 container, then
+# Runs supabase/tests/report_trust.sql, then leaderboard.sql and public_top10.sql
+# each in a fresh database, against a throwaway postgres:17 container, then
 # removes that container. Never touches Supabase.
 #
 #   bash supabase/tests/run_report_trust.sh
@@ -54,3 +54,9 @@ docker exec "$NAME" psql -U postgres -X -q -v ON_ERROR_STOP=1 \
   -c 'CREATE DATABASE leaderboard_test'
 docker exec "$NAME" psql -U postgres -X -q -v ON_ERROR_STOP=1 \
   -d leaderboard_test -f /supabase/tests/leaderboard.sql
+
+# 014 (the automatic public list), in a fresh database of its own
+docker exec "$NAME" psql -U postgres -X -q -v ON_ERROR_STOP=1 \
+  -c 'CREATE DATABASE public_top10_test'
+docker exec "$NAME" psql -U postgres -X -q -v ON_ERROR_STOP=1 \
+  -d public_top10_test -f /supabase/tests/public_top10.sql
