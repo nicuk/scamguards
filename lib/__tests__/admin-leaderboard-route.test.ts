@@ -9,6 +9,9 @@ const state = vi.hoisted(() => ({
   admin: "mod@example.com" as string | null,
   rpc: { data: true as unknown, error: null as null | { code?: string; message: string } },
   rpcCalls: [] as string[],
+  rpcArgs: [] as unknown[],
+  hidden: { data: [] as unknown[] | null, error: null as null | { code?: string; message: string } },
+  candidates: { data: [] as unknown[] | null, error: null as null | { code?: string; message: string } },
 }));
 
 vi.mock("@/lib/admin-session", async (importOriginal) => ({
@@ -18,16 +21,26 @@ vi.mock("@/lib/admin-session", async (importOriginal) => ({
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({}),
   createAdminClient: () => ({
-    rpc: async (name: string) => {
+    rpc: async (name: string, args: unknown) => {
+      if (name === "get_reported_name_candidates") return state.candidates;
       state.rpcCalls.push(name);
+      state.rpcArgs.push(args);
       return state.rpc;
+    },
+    from: () => {
+      const q: Record<string, unknown> = {};
+      for (const m of ["select", "order"]) q[m] = () => q;
+      q.limit = async () => state.hidden;
+      return q;
     },
   }),
 }));
 const refreshLeaderboard = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/leaderboard-data", () => ({
   refreshLeaderboard,
-  getLeaderboardAdmin: async () => [],
+  getLeaderboardAdmin: async () => [
+    { state: "public", type: "phone", normalized_value: "60123456789", distinct_sources: 2, total_reports: 2, evidence_reports: 0, first_reported: null, last_reported: null, scam_types: [], report_ids: [], disputed_reports: null },
+  ],
   getRemovedIdentifiers: async () => [],
 }));
 // lib/check-page-cache runs for real; only Next's cache calls are faked.
@@ -37,7 +50,7 @@ vi.mock("next/cache", () => ({
   unstable_cache: (fn: () => Promise<unknown>) => fn,
 }));
 
-import { POST } from "@/app/api/admin/leaderboard/route";
+import { GET, POST } from "@/app/api/admin/leaderboard/route";
 
 async function post(body: Record<string, unknown>) {
   const res = await POST(
@@ -59,6 +72,9 @@ beforeEach(() => {
   state.admin = "mod@example.com";
   state.rpc = { data: true, error: null };
   state.rpcCalls = [];
+  state.rpcArgs = [];
+  state.hidden = { data: [], error: null };
+  state.candidates = { data: [], error: null };
   refreshLeaderboard.mockReset();
   revalidatePath.mockReset();
 });
@@ -96,5 +112,59 @@ describe("POST /api/admin/leaderboard: check page refresh", () => {
       throw new Error("static generation store missing");
     });
     expect(await post({ action: "remove_identifier" })).toBe(200);
+  });
+});
+
+describe("hiding the name shown for an identifier (migration 015)", () => {
+  it.each([
+    ["hide_name", "admin_hide_reported_name", { p_type: "phone", p_normalized_value: "60123456789", p_admin: "mod@example.com", p_note: "real person" }],
+    ["restore_name", "admin_restore_reported_name", { p_type: "phone", p_normalized_value: "60123456789", p_admin: "mod@example.com" }],
+  ])("%s calls %s (audited there) and clears the list and the check pages", async (action, fn, args) => {
+    expect(await post({ action, note: " real person " })).toBe(200);
+    expect(state.rpcCalls).toEqual([fn]);
+    expect(state.rpcArgs).toEqual([args]);
+    expect(refreshLeaderboard).toHaveBeenCalledWith(action);
+    expect(clearedCheckPages()).toBe(true);
+  });
+
+  it("answers 503 before 015 is applied, 409 when already hidden, 422 when refused, 404 when not hidden", async () => {
+    state.rpc = { data: null, error: { code: "PGRST202", message: "Could not find the function" } };
+    expect(await post({ action: "hide_name" })).toBe(503);
+    state.rpc = { data: null, error: { code: "SG409", message: "already hidden" } };
+    expect(await post({ action: "hide_name" })).toBe(409);
+    state.rpc = { data: null, error: { code: "SG422", message: "no report" } };
+    expect(await post({ action: "hide_name" })).toBe(422);
+    state.rpc = { data: null, error: null };
+    expect(await post({ action: "restore_name" })).toBe(404);
+    expect(refreshLeaderboard).not.toHaveBeenCalled();
+  });
+
+  it("refuses an unknown action and anyone who is not a moderator", async () => {
+    expect(await post({ action: "rename" })).toBe(400);
+    state.admin = null;
+    expect(await post({ action: "hide_name" })).toBe(403);
+    expect(state.rpcCalls).toEqual([]);
+  });
+
+  it("GET gives each listed row its agreed name and the hidden names; before 015, null and no name", async () => {
+    state.candidates = {
+      data: [
+        { type: "phone", normalized_value: "60123456789", name_type: "name", name_value: "Ahmad Faizal", source_no: 1, reported_at: "2026-12-01T00:00:00Z" },
+        { type: "phone", normalized_value: "60123456789", name_type: "name", name_value: "Ahmad Faizal", source_no: 2, reported_at: "2026-12-02T00:00:00Z" },
+      ],
+      error: null,
+    };
+    state.hidden = { data: [{ type: "email", normalized_value: "a@b.my", hidden_by: "m", hidden_at: "2026-12-01T00:00:00Z", note: null }], error: null };
+    let body = await (await GET()).json();
+    expect(body.onList[0].agreed_name).toMatchObject({ display: "Ahmad Faizal", sources: 2 });
+    expect(body.hiddenNames).toHaveLength(1);
+
+    state.candidates = { data: null, error: { code: "PGRST202", message: "Could not find the function" } };
+    state.hidden = { data: null, error: { code: "PGRST205", message: "Could not find the table" } };
+    const res = await GET();
+    expect(res.status).toBe(200);
+    body = await res.json();
+    expect(body.onList[0].agreed_name).toBeNull();
+    expect(body.hiddenNames).toBeNull();
   });
 });

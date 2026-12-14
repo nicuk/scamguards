@@ -5,6 +5,9 @@
  * The wording is factual and never accusing: an identifier "has been
  * reported" by people on ScamGuards, the reports are not verified, and the
  * reader should check before paying. It never says the owner is a scammer.
+ * A reported name (lib/agreed-names.ts) is introduced by who gave it and
+ * that it may be fake or stolen, before the name itself; never as the
+ * subject of a sentence about scams.
  * Pinned by lib/__tests__/share.test.ts.
  *
  * Every share URL is opened from a <button> (window.open or the native share
@@ -15,6 +18,7 @@
 import { whatsappShareUrl } from "@/lib/report-impact";
 import { SITE_URL } from "@/lib/seo-config";
 import { buildCheckPath, type CheckType } from "@/lib/utils/check-url";
+import { AGREED_NAME_COPY, type AgreedName } from "@/lib/agreed-names";
 
 export type ShareLang = "en" | "ms";
 
@@ -49,6 +53,18 @@ export interface ShareSubject {
   display: string;
   distinctSources: number;
   url: string;
+  /** The agreed name, if any (shown with its qualifier). */
+  name?: AgreedName | null;
+}
+
+/**
+ * "Name given by 2 reporters, may be fake or stolen: Ahmad Faizal." and in
+ * Malay, or "" without a name.
+ */
+export function shareNameSentence(name: AgreedName | null | undefined, lang: ShareLang): string {
+  if (!name) return "";
+  const c = AGREED_NAME_COPY[lang];
+  return ` ${c.given(name.kind, name.sources)}, ${c.caveat}: ${name.display}.`;
 }
 
 /**
@@ -59,12 +75,12 @@ export function shareText(subject: ShareSubject, lang: ShareLang): string {
   const n = subject.distinctSources;
   const en =
     n >= 1
-      ? `${subject.display} has been reported by ${n === 1 ? "1 reporter" : `${n} separate reporters`} on ScamGuards (reports not verified). Check before you pay:`
-      : `${subject.display} has been reported on ScamGuards (reports not verified). Check before you pay:`;
+      ? `${subject.display} has been reported by ${n === 1 ? "1 reporter" : `${n} separate reporters`} on ScamGuards (reports not verified).${shareNameSentence(subject.name, "en")} Check before you pay:`
+      : `${subject.display} has been reported on ScamGuards (reports not verified).${shareNameSentence(subject.name, "en")} Check before you pay:`;
   const ms =
     n >= 1
-      ? `${subject.display} telah dilaporkan oleh ${n === 1 ? "1 pelapor" : `${n} pelapor berasingan`} di ScamGuards (laporan tidak disahkan). Semak dulu sebelum bayar:`
-      : `${subject.display} telah dilaporkan di ScamGuards (laporan tidak disahkan). Semak dulu sebelum bayar:`;
+      ? `${subject.display} telah dilaporkan oleh ${n === 1 ? "1 pelapor" : `${n} pelapor berasingan`} di ScamGuards (laporan tidak disahkan).${shareNameSentence(subject.name, "ms")} Semak dulu sebelum bayar:`
+      : `${subject.display} telah dilaporkan di ScamGuards (laporan tidak disahkan).${shareNameSentence(subject.name, "ms")} Semak dulu sebelum bayar:`;
   const lines = lang === "ms" ? [ms, en] : [en, ms];
   return `${lines.join("\n")}\n${subject.url}`;
 }

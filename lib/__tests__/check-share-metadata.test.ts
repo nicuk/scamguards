@@ -19,7 +19,7 @@ vi.mock("next/cache", () => ({
   unstable_noStore: () => {},
 }));
 
-import { generateMetadata } from "@/app/check/[type]/[id]/page";
+import CheckPage, { generateMetadata } from "@/app/check/[type]/[id]/page";
 import { SHARE_TITLE_MAX, checkPageTitle, checkShareTitle } from "@/lib/check-page-seo";
 
 // What a pasted link must never say in bold or in its description.
@@ -34,6 +34,7 @@ const aggregate = (over: Partial<CheckAggregate> = {}): CheckAggregate => ({
   disputedCount: 0,
   disputeUpheld: false,
   removedByModerator: false,
+  agreedName: null,
   heatLevel: "CRITICAL",
   scamTypes: ["macau_scam"],
   earliest: "2026-09-01T00:00:00Z",
@@ -86,5 +87,41 @@ describe("what a shared check page link shows", () => {
 
   it("the SEO titles still ask the question people search for", () => {
     expect(checkPageTitle("phone", "60123456789")).toMatch(/Scammer\?/);
+  });
+});
+
+describe("a reported name stays out of titles, descriptions and structured data", () => {
+  const NAME = { kind: "person" as const, display: "Ahmad Faizal bin Ismail", sources: 2, otherNames: 0 };
+
+  it.each(CASES)("%s %s: not in <title>, og/twitter title or description", async (type, canonical) => {
+    loadCheckAggregate.mockResolvedValue(aggregate({ agreedName: NAME }));
+    const meta = await generateMetadata({ params: { type, id: canonical } } as never);
+    const og = meta.openGraph as { title: string; description: string };
+    const tw = meta.twitter as { title: string; description: string };
+    for (const text of [String(meta.title), og.title, tw.title, og.description, tw.description, String(meta.description)]) {
+      expect(text, text).not.toContain("Ahmad");
+    }
+  });
+
+  it("the page shows it (with its qualifier, via AgreedNameLine) but its JSON-LD does not", async () => {
+    loadCheckAggregate.mockResolvedValue(aggregate({ agreedName: NAME }));
+    const el = await CheckPage({ params: { type: "phone", id: "60123456789" } } as never);
+    const found = { jsonLd: [] as string[], nameLines: [] as unknown[], shareNames: [] as unknown[] };
+    const walk = (node: unknown): void => {
+      if (!node || typeof node !== "object") return;
+      if (Array.isArray(node)) return node.forEach(walk);
+      const n = node as { type?: unknown; props?: Record<string, unknown> };
+      const props = n.props ?? {};
+      const html = (props.dangerouslySetInnerHTML as { __html?: string } | undefined)?.__html;
+      if (n.type === "script" && html) found.jsonLd.push(html);
+      if (typeof n.type === "function" && (n.type as { name?: string }).name === "AgreedNameLine") found.nameLines.push(props.name);
+      if (typeof n.type === "function" && (n.type as { name?: string }).name === "ShareControl") found.shareNames.push(props.name);
+      walk(props.children);
+    };
+    walk(el);
+    expect(found.jsonLd.length).toBeGreaterThan(0);
+    for (const s of found.jsonLd) expect(s).not.toContain("Ahmad");
+    expect(found.nameLines).toEqual([NAME]);
+    expect(found.shareNames).toEqual([NAME]);
   });
 });

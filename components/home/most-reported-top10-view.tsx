@@ -6,6 +6,7 @@ import { HeatBadge } from "@/components/leaderboard/heat-badge";
 import { IdentifierText } from "@/components/leaderboard/identifier-text";
 import { EntryStory } from "@/components/leaderboard/entry-story";
 import { ShareControl } from "@/components/leaderboard/share-control";
+import { AgreedNameLine } from "@/components/leaderboard/agreed-name";
 import { useLanguage } from "@/lib/language-context";
 import { scamTypeList } from "@/components/leaderboard/leaderboard-list";
 import type { LeaderboardEntry } from "@/lib/leaderboard";
@@ -77,6 +78,7 @@ export function MostReportedTop10View({ entries }: { entries: LeaderboardEntry[]
                     <span className="sr-only">{e.rank}. </span>
                     <IdentifierText type={e.checkType} value={e.display} />
                   </Link>
+                  <AgreedNameLine name={e.agreedName} className="mt-0.5" />
                   <p className="text-xs text-muted-foreground">
                     {e.typeLabel} · {c.reporters(e.distinctSources)}
                   </p>
@@ -92,6 +94,7 @@ export function MostReportedTop10View({ entries }: { entries: LeaderboardEntry[]
                     canonical={e.canonical}
                     display={e.display}
                     distinctSources={e.distinctSources}
+                    name={e.agreedName}
                     rank={e.rank}
                     surface="home_top10"
                   />

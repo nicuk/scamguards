@@ -128,20 +128,28 @@ export function buttonsFor(report: {
 
 // ---------------------------------------------------------------------------
 // Most-reported list: a moderator removes or restores one identifier
-// (admin_remove_identifier / admin_restore_identifier, migration 014)
+// (admin_remove_identifier / admin_restore_identifier, migration 014), or
+// hides or restores the name shown for one (admin_hide_reported_name /
+// admin_restore_reported_name, migration 015; the identifier stays listed)
 // ---------------------------------------------------------------------------
 
 export const REMOVABLE_TYPES = ["phone", "email", "bank_account"] as const;
 export type RemovableType = (typeof REMOVABLE_TYPES)[number];
 
-/** SQLSTATEs admin_remove_identifier raises (migration 014). */
+/** SQLSTATEs admin_remove_identifier (014) and admin_hide_reported_name (015) raise. */
 export const REMOVE_REFUSED_SQLSTATE = "SG422";
 export const REMOVE_ALREADY_REMOVED_SQLSTATE = "SG409";
 
 export const MAX_REMOVAL_NOTE_LENGTH = 500;
 
+export const LEADERBOARD_ACTIONS = ["remove_identifier", "restore_identifier", "hide_name", "restore_name"] as const;
+export type LeaderboardAction = (typeof LEADERBOARD_ACTIONS)[number];
+
+/** The actions that take a note (why). */
+const NOTE_ACTIONS: readonly LeaderboardAction[] = ["remove_identifier", "hide_name"];
+
 export interface LeaderboardChange {
-  action: "remove_identifier" | "restore_identifier";
+  action: LeaderboardAction;
   type: RemovableType;
   normalizedValue: string;
   note: string | null;
@@ -149,16 +157,18 @@ export interface LeaderboardChange {
 
 /**
  * POST /api/admin/leaderboard body:
- * { action: "remove_identifier" | "restore_identifier", type, normalized_value, note? }
- * The database decides whether the identifier may be removed (and writes
- * the audit row); this only refuses what is malformed.
+ * { action: "remove_identifier" | "restore_identifier" | "hide_name" |
+ *   "restore_name", type, normalized_value, note? }
+ * The database decides whether the identifier may be removed, or its name
+ * hidden (and writes the audit row); this only refuses what is malformed.
  */
 export function parseLeaderboardAction(body: unknown): Checked<LeaderboardChange> {
   if (!body || typeof body !== "object") return { ok: false, error: "Invalid request" };
   const { action, type, normalized_value, note } = body as Record<string, unknown>;
-  if (action !== "remove_identifier" && action !== "restore_identifier") {
+  if (typeof action !== "string" || !(LEADERBOARD_ACTIONS as readonly string[]).includes(action)) {
     return { ok: false, error: "Invalid action" };
   }
+  const act = action as LeaderboardAction;
   if (typeof type !== "string" || !(REMOVABLE_TYPES as readonly string[]).includes(type)) {
     return { ok: false, error: "Only phone numbers, bank accounts and emails are on the list" };
   }
@@ -181,10 +191,10 @@ export function parseLeaderboardAction(body: unknown): Checked<LeaderboardChange
   return {
     ok: true,
     value: {
-      action,
+      action: act,
       type: type as RemovableType,
       normalizedValue: normalized_value,
-      note: action === "remove_identifier" && cleanNote ? cleanNote : null,
+      note: NOTE_ACTIONS.includes(act) && cleanNote ? cleanNote : null,
     },
   };
 }

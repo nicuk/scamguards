@@ -27,7 +27,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { SCAM_TYPES } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/client";
-import { HIDE_STATUS, buttonsFor, type DashboardButton } from "@/lib/moderation";
+import { HIDE_STATUS, buttonsFor, type DashboardButton, type LeaderboardAction } from "@/lib/moderation";
+import { agreedNameQualifier, type AgreedName } from "@/lib/agreed-names";
 import { dataTypeToCheckType } from "@/lib/leaderboard";
 import { scamTypeShortLabel } from "@/lib/scam-type-labels";
 import { buildCheckPath } from "@/lib/utils/check-url";
@@ -81,6 +82,16 @@ interface BoardRow {
   scam_types: string[] | null;
   report_ids: string[];
   disputed_reports: { id: string; status: string; upheld_dispute_on_record: boolean }[] | null;
+  /** On-list rows only: the name the public sees (migration 015), or null. */
+  agreed_name?: AgreedName | null;
+}
+
+interface HiddenName {
+  type: string;
+  normalized_value: string;
+  hidden_by: string;
+  hidden_at: string;
+  note: string | null;
 }
 
 interface RemovedIdentifier {
@@ -95,6 +106,8 @@ interface Board {
   onList: BoardRow[];
   heldByDispute: BoardRow[];
   removed: RemovedIdentifier[];
+  /** Null before migration 015 is applied. */
+  hiddenNames: HiddenName[] | null;
 }
 
 /** What the public list is, shown on the cards and in the confirmations. */
@@ -102,6 +115,9 @@ const LIST_EXPLAINED =
   "The public Most reported page and the home page's Top 10 fill themselves: any phone number, bank account or email with even one active report from a known source appears there, with no moderator check first. Reports are not checked one by one.";
 const REMOVE_EXPLAINED =
   "Remove takes it off the public list at once and keeps it off however many reports arrive, until you restore it. It does not hide or delete the reports themselves. Remove it when the reports do not hold up: it looks like a victim's or a bank's number, one person reporting under several names, or the reports do not describe a scam.";
+
+const HIDE_NAME_EXPLAINED =
+  "A name shows next to a number, account or email only when a second, separate reporter gave the same name, always with \"may be fake or stolen\". Hide it when it looks like a real person whose name was used (a mule, a victim, someone impersonated), or it is not a name. The identifier stays on the list; hiding keeps any name off it until you show it again.";
 
 const STATUS_LABELS: Record<string, string> = {
   active: "Active (public)",
@@ -231,6 +247,7 @@ export default function AdminDashboard() {
           onList: boardData.onList || [],
           heldByDispute: boardData.heldByDispute || [],
           removed: boardData.removed || [],
+          hiddenNames: Array.isArray(boardData.hiddenNames) ? boardData.hiddenNames : null,
         });
       } else {
         console.error("Failed to fetch the leaderboard");
@@ -283,19 +300,27 @@ export default function AdminDashboard() {
   // the admin; the database writes the audit row; the route clears the page
   // cache.
   const handleBoard = async (
-    action: "remove_identifier" | "restore_identifier",
+    action: LeaderboardAction,
     type: string,
     normalizedValue: string
   ) => {
     let note: string | null = null;
-    if (action === "remove_identifier") {
+    if (action === "remove_identifier" || action === "hide_name") {
       const answer = prompt(
-        `Remove ${normalizedValue} from the public list?\n\n${REMOVE_EXPLAINED}\n\nOptional note (why), then OK:`,
+        action === "remove_identifier"
+          ? `Remove ${normalizedValue} from the public list?\n\n${REMOVE_EXPLAINED}\n\nOptional note (why), then OK:`
+          : `Hide the name shown for ${normalizedValue}?\n\n${HIDE_NAME_EXPLAINED}\n\nOptional note (why), then OK:`,
         ""
       );
       if (answer === null) return;
       note = answer.trim() || null;
-    } else if (!confirm(`Restore ${normalizedValue}? It shows on the public list again whenever it has an active report from a known source and no upheld dispute.`)) {
+    } else if (
+      !confirm(
+        action === "restore_identifier"
+          ? `Restore ${normalizedValue}? It shows on the public list again whenever it has an active report from a known source and no upheld dispute.`
+          : `Show names for ${normalizedValue} again? A name shows whenever a second, separate reporter gave the same one.`
+      )
+    ) {
       return;
     }
     const key = `${type}:${normalizedValue}`;
@@ -309,7 +334,8 @@ export default function AdminDashboard() {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         console.error(`${action} failed:`, data.error || response.status);
-        alert(`Could not ${action === "remove_identifier" ? "remove" : "restore"} it: ${data.error || response.status}`);
+        const verb = { remove_identifier: "remove", restore_identifier: "restore", hide_name: "hide the name of", restore_name: "show the name of" }[action];
+        alert(`Could not ${verb} it: ${data.error || response.status}`);
       }
       await fetchData();
     } catch (error) {
@@ -836,14 +862,37 @@ export default function AdminDashboard() {
               {board.onList.map((c) => (
                 <div key={`${c.type}:${c.normalized_value}`} className="p-4 rounded-lg border space-y-2">
                   {boardRowHeader(c)}
-                  <Button
-                    size="sm"
-                    variant="destructive"
-                    onClick={() => handleBoard("remove_identifier", c.type, c.normalized_value)}
-                    disabled={actionLoading === `${c.type}:${c.normalized_value}`}
-                  >
-                    Remove from the public list
-                  </Button>
+                  {c.agreed_name && (
+                    <p className="text-sm">
+                      <span className="font-medium">{c.agreed_name.display}</span>
+                      {c.agreed_name.otherNames > 0 && (
+                        <span className="text-muted-foreground"> (+{c.agreed_name.otherNames} other)</span>
+                      )}
+                      <span className="block text-xs text-muted-foreground">
+                        Shown publicly: {agreedNameQualifier(c.agreed_name, "en")}
+                      </span>
+                    </p>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      onClick={() => handleBoard("remove_identifier", c.type, c.normalized_value)}
+                      disabled={actionLoading === `${c.type}:${c.normalized_value}`}
+                    >
+                      Remove from the public list
+                    </Button>
+                    {c.agreed_name && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleBoard("hide_name", c.type, c.normalized_value)}
+                        disabled={actionLoading === `${c.type}:${c.normalized_value}`}
+                      >
+                        Hide the name
+                      </Button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -944,6 +993,53 @@ export default function AdminDashboard() {
                     disabled={actionLoading === `${l.type}:${l.normalized_value}`}
                   >
                     Restore
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Names a moderator hid (migration 015) */}
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>Hidden names{board?.hiddenNames ? ` (${board.hiddenNames.length})` : ""}</CardTitle>
+          <CardDescription>{HIDE_NAME_EXPLAINED}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {board === null ? (
+            <p className="text-center text-muted-foreground py-8">Could not load the hidden names</p>
+          ) : board.hiddenNames === null ? (
+            <p className="text-center text-muted-foreground py-8">
+              Names are off until database migration 015 is applied.
+            </p>
+          ) : board.hiddenNames.length === 0 ? (
+            <p className="text-center text-muted-foreground py-8">No name hidden</p>
+          ) : (
+            <div className="space-y-3 max-h-[600px] overflow-y-auto">
+              {board.hiddenNames.map((h) => (
+                <div
+                  key={`${h.type}:${h.normalized_value}`}
+                  className="p-4 rounded-lg border flex flex-wrap items-center justify-between gap-2"
+                >
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2 text-sm">
+                      <Badge variant="outline">{h.type}</Badge>
+                      <span className="font-mono font-medium break-all">{h.normalized_value}</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Name hidden by {h.hidden_by} on {new Date(h.hidden_at).toLocaleDateString()}
+                      {h.note ? ` · ${h.note}` : ""}
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => handleBoard("restore_name", h.type, h.normalized_value)}
+                    disabled={actionLoading === `${h.type}:${h.normalized_value}`}
+                  >
+                    Show names again
                   </Button>
                 </div>
               ))}

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Runs supabase/tests/report_trust.sql, then leaderboard.sql and public_top10.sql
-# each in a fresh database, against a throwaway postgres:17 container, then
+# Runs supabase/tests/report_trust.sql, then leaderboard.sql, public_top10.sql
+# and agreed_names.sql each in a fresh database, against a throwaway postgres:17 container, then
 # removes that container. Never touches Supabase.
 #
 #   bash supabase/tests/run_report_trust.sh
@@ -33,8 +33,9 @@ done
 docker cp supabase "$NAME":/supabase
 
 # The reset file keeps its destructive RESET / UNDO blocks commented out
-# (lines starting "--| " and "--undo| "). Uncomment them into files the test
-# includes, so the test runs exactly the text the owner would run.
+# (lines starting "--| " and "--undo| "), and 015 its UNDO block ("--undo| ").
+# Uncomment them into files the tests include, so the tests run exactly the
+# text the owner would run.
 docker exec "$NAME" sh -c '
   set -e
   src=/supabase/migrations/optional_reset_auto_verified.sql
@@ -44,6 +45,8 @@ docker exec "$NAME" sh -c '
   sed -n "s/^--undo| \{0,1\}//p" "$src" > "$out/reset_undo.sql"
   test -s "$out/reset_apply.sql"
   test -s "$out/reset_undo.sql"
+  sed -n "s/^--undo| \{0,1\}//p" /supabase/migrations/015_agreed_names.sql > "$out/agreed_names_undo.sql"
+  test -s "$out/agreed_names_undo.sql"
 '
 
 docker exec "$NAME" psql -U postgres -X -q -v ON_ERROR_STOP=1 \
@@ -60,3 +63,9 @@ docker exec "$NAME" psql -U postgres -X -q -v ON_ERROR_STOP=1 \
   -c 'CREATE DATABASE public_top10_test'
 docker exec "$NAME" psql -U postgres -X -q -v ON_ERROR_STOP=1 \
   -d public_top10_test -f /supabase/tests/public_top10.sql
+
+# 015 (agreed names), in a fresh database of its own
+docker exec "$NAME" psql -U postgres -X -q -v ON_ERROR_STOP=1 \
+  -c 'CREATE DATABASE agreed_names_test'
+docker exec "$NAME" psql -U postgres -X -q -v ON_ERROR_STOP=1 \
+  -d agreed_names_test -f /supabase/tests/agreed_names.sql

@@ -13,6 +13,12 @@
  * a page that is noindex (upheld dispute, moderator removal), not found, or
  * a read that failed, it returns null and the route serves the site's
  * generic image (lib/og/generic-og-image.tsx), with no identifier.
+ *
+ * A name that two or more separate reporters gave (lib/agreed-names.ts) is
+ * one line under the identifier, smaller, with its qualifier on the line
+ * below it ("Name given by 2 reporters · may be fake or stolen", and in
+ * Malay). The identifier stays the headline. The name is never in the
+ * image's alt text or in og:title.
  */
 
 import { checkPageRobots, loadCheckAggregate } from "@/lib/check-page-data";
@@ -21,6 +27,7 @@ import { getLeaderboardCount } from "@/lib/leaderboard-data";
 import { identifierHeadline, publicScamTypes, typeNoun } from "@/lib/check-page-seo";
 import { scamTypeShortLabel } from "@/lib/scam-type-labels";
 import { NOT_VERIFIED_LINE, reportersPhrase } from "@/lib/share";
+import { AGREED_NAME_COPY, agreedNameQualifier, type AgreedName } from "@/lib/agreed-names";
 import {
   canonicalizeIdentifier,
   isCheckType,
@@ -45,6 +52,8 @@ export interface CheckOgSubject {
   distinctSources: number;
   /** Known scam type keys, first seen first. */
   scamTypes: string[];
+  /** The agreed name, or null (always null when the page is noindex). */
+  name: AgreedName | null;
 }
 
 type Loader = typeof loadCheckAggregate;
@@ -78,6 +87,7 @@ export async function checkOgSubject(
       headline: identifierHeadline(rawType, canonical),
       distinctSources: (await listCount(rawType, canonical)) ?? aggregate.distinctSources,
       scamTypes: publicScamTypes(aggregate.reports.map((r) => r.scam_type)),
+      name: aggregate.agreedName ?? null,
     };
   } catch (error) {
     console.error("check share image: read failed, serving the generic image:", error instanceof Error ? error.message : error);
@@ -126,6 +136,9 @@ function ellipsizeMiddle(text: string, fontSize: number, prefix = ""): string {
 export const HEADLINE_ONE_LINE_MAX = 104;
 export const HEADLINE_TWO_LINE_MAX = 52;
 export const HEADLINE_MIN = 40;
+/** With a name under it the identifier gives up a little height. */
+export const HEADLINE_ONE_LINE_MAX_NAMED = 88;
+export const HEADLINE_TWO_LINE_MAX_NAMED = 46;
 
 export interface HeadlineLayout {
   lines: string[];
@@ -139,28 +152,74 @@ export interface HeadlineLayout {
  * between their groups of four; phones never. If a line still overflows at
  * 40 px its middle is cut, the email's local part first.
  */
-export function layoutHeadline(type: CheckType, headline: string): HeadlineLayout {
-  const one = fitSize([headline], HEADLINE_ONE_LINE_MAX);
+export function layoutHeadline(type: CheckType, headline: string, named = false): HeadlineLayout {
+  const oneMax = named ? HEADLINE_ONE_LINE_MAX_NAMED : HEADLINE_ONE_LINE_MAX;
+  const twoMax = named ? HEADLINE_TWO_LINE_MAX_NAMED : HEADLINE_TWO_LINE_MAX;
+  const one = fitSize([headline], oneMax);
   if (one >= 64 || type === "phone") return { lines: [headline], fontSize: Math.max(one, HEADLINE_MIN) };
 
   if (type === "account") {
     const groups = headline.split(" ");
     const half = Math.ceil(groups.length / 2);
     const lines = [groups.slice(0, half).join(" "), groups.slice(half).join(" ")].filter(Boolean);
-    return { lines, fontSize: Math.max(fitSize(lines, HEADLINE_TWO_LINE_MAX), HEADLINE_MIN) };
+    return { lines, fontSize: Math.max(fitSize(lines, twoMax), HEADLINE_MIN) };
   }
 
   const at = headline.lastIndexOf("@");
   if (at <= 0) {
-    const size = Math.max(fitSize([headline], HEADLINE_TWO_LINE_MAX), HEADLINE_MIN);
+    const size = Math.max(fitSize([headline], twoMax), HEADLINE_MIN);
     return { lines: [textWidth(headline, size) <= HEADLINE_MAX_WIDTH ? headline : ellipsizeMiddle(headline, size)], fontSize: size };
   }
   let local = headline.slice(0, at);
   let domain = headline.slice(at + 1);
-  const size = Math.max(fitSize([local, "@" + domain], HEADLINE_TWO_LINE_MAX), HEADLINE_MIN);
+  const size = Math.max(fitSize([local, "@" + domain], twoMax), HEADLINE_MIN);
   if (textWidth(local, size) > HEADLINE_MAX_WIDTH) local = ellipsizeMiddle(local, size);
   if (textWidth("@" + domain, size) > HEADLINE_MAX_WIDTH) domain = ellipsizeMiddle(domain, size, "@");
   return { lines: [local, "@" + domain], fontSize: size };
+}
+
+export const NAME_MAX = 32;
+export const NAME_MIN = 24;
+export const QUALIFIER_MAX = 20;
+export const QUALIFIER_MIN = 16;
+const OTHERS_FONT = 20;
+
+export interface NameLayout {
+  text: string;
+  fontSize: number;
+  /** "+1 other name · +1 nama lain", or null. */
+  others: string | null;
+  qualifier: string;
+  qualifierSize: number;
+}
+
+/** Cut the end of a name until it fits the width at this size. */
+function ellipsizeEnd(text: string, fontSize: number, width: number): string {
+  const chars = Array.from(text);
+  for (let keep = chars.length - 1; keep >= 4; keep--) {
+    const cut = chars.slice(0, keep).join("").trimEnd() + "…";
+    if (textWidth(cut, fontSize) <= width) return cut;
+  }
+  return chars.slice(0, 4).join("") + "…";
+}
+
+/**
+ * The name line under the identifier: as large as fits between 24 and
+ * 32 px (cut at the end with "…" if it still does not), any "+N other names"
+ * after it, and the bilingual qualifier on one line below, 16 to 20 px.
+ */
+export function layoutName(name: AgreedName): NameLayout {
+  const others = name.otherNames > 0
+    ? `${AGREED_NAME_COPY.en.others(name.otherNames)} · ${AGREED_NAME_COPY.ms.others(name.otherNames)}`
+    : null;
+  const room = HEADLINE_MAX_WIDTH - (others ? textWidth(others, OTHERS_FONT) + 14 : 0);
+  let fontSize = NAME_MAX;
+  while (fontSize > NAME_MIN && textWidth(name.display, fontSize) > room) fontSize--;
+  const text = textWidth(name.display, fontSize) <= room ? name.display : ellipsizeEnd(name.display, fontSize, room);
+  const qualifier = `${agreedNameQualifier(name, "en")}  /  ${agreedNameQualifier(name, "ms")}`;
+  let qualifierSize = QUALIFIER_MAX;
+  while (qualifierSize > QUALIFIER_MIN && textWidth(qualifier, qualifierSize) > HEADLINE_MAX_WIDTH) qualifierSize--;
+  return { text, fontSize, others, qualifier, qualifierSize };
 }
 
 export const REPORTED_AS_LABEL = "Reported as · Dilaporkan sebagai";
@@ -208,7 +267,9 @@ function Shield({ size }: { size: number }) {
 }
 
 export function CheckOgImage({ subject }: { subject: CheckOgSubject }) {
-  const { lines, fontSize } = layoutHeadline(subject.type, subject.headline);
+  const named = subject.name !== null;
+  const { lines, fontSize } = layoutHeadline(subject.type, subject.headline, named);
+  const nameLayout = subject.name ? layoutName(subject.name) : null;
   const reportersEn = reportersPhrase(subject.distinctSources, "en") ?? "Reported on ScamGuards";
   const reportersMs = reportersPhrase(subject.distinctSources, "ms") ?? "Dilaporkan di ScamGuards";
   const { shown: types, more } = fitTypeChips(subject.scamTypes.map((k) => scamTypeShortLabel(k, "en")));
@@ -239,7 +300,7 @@ export function CheckOgImage({ subject }: { subject: CheckOgSubject }) {
         <div style={{ display: "flex", fontSize: 26, color: MUTED }}>scamguards.app</div>
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center", marginTop: 56, marginBottom: 20 }}>
+      <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center", marginTop: named ? 24 : 56, marginBottom: named ? 12 : 20 }}>
         <div style={{ display: "flex", fontSize: 22, color: MUTED, letterSpacing: 3, textTransform: "uppercase" }}>
           {`${typeNoun(subject.type, "en")} · ${typeNoun(subject.type, "ms")}`}
         </div>
@@ -260,12 +321,27 @@ export function CheckOgImage({ subject }: { subject: CheckOgSubject }) {
             </div>
           ))}
         </div>
+        {nameLayout && (
+          <div style={{ display: "flex", flexDirection: "column", marginTop: 8 }}>
+            <div style={{ display: "flex", alignItems: "baseline", whiteSpace: "nowrap" }}>
+              <div style={{ display: "flex", fontSize: nameLayout.fontSize, color: SOFT, textShadow: heavy(SOFT, 0.75) }}>
+                {nameLayout.text}
+              </div>
+              {nameLayout.others && (
+                <div style={{ display: "flex", marginLeft: 14, fontSize: OTHERS_FONT, color: MUTED }}>{nameLayout.others}</div>
+              )}
+            </div>
+            <div style={{ display: "flex", whiteSpace: "nowrap", fontSize: nameLayout.qualifierSize, color: MUTED, marginTop: 2 }}>
+              {nameLayout.qualifier}
+            </div>
+          </div>
+        )}
         <div
           style={{
             display: "flex",
             flexDirection: "column",
             alignSelf: "flex-start",
-            marginTop: 18,
+            marginTop: named ? 14 : 18,
             padding: "6px 22px 8px",
             borderRadius: 20,
             backgroundColor: "rgba(245, 158, 11, 0.16)",

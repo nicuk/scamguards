@@ -5,7 +5,10 @@ import {
   REMOVE_ALREADY_REMOVED_SQLSTATE,
   REMOVE_REFUSED_SQLSTATE,
   parseLeaderboardAction,
+  type LeaderboardChange,
 } from "@/lib/moderation";
+import { getHiddenNames, isMissingFunction, readAgreedNames } from "@/lib/agreed-names-data";
+import { nameKey } from "@/lib/agreed-names";
 import {
   getLeaderboardAdmin,
   getRemovedIdentifiers,
@@ -27,15 +30,44 @@ export const dynamic = "force-dynamic";
  * however many reports arrive) or put it back. The database function writes
  * the audit row in the same transaction (the admin, the identifier and the
  * counts at that moment); this route then clears the list cache.
+ *
+ * POST { action: "hide_name" | "restore_name", ... }: hide the name shown
+ * for one identifier (migration 015), keeping the identifier on the list,
+ * or show it again. Audited the same way. Before 015 is applied: 503.
+ *
+ * GET also gives each listed row's agreed name (agreed_name, or null) and
+ * the hidden names (hiddenNames; null before 015 is applied).
  */
+const RPC: Record<LeaderboardChange["action"], string> = {
+  remove_identifier: "admin_remove_identifier",
+  restore_identifier: "admin_restore_identifier",
+  hide_name: "admin_hide_reported_name",
+  restore_name: "admin_restore_reported_name",
+};
+
+function rpcArgs(change: LeaderboardChange, email: string): Record<string, unknown> {
+  const base = { p_type: change.type, p_normalized_value: change.normalizedValue, p_admin: email };
+  return change.action === "remove_identifier" || change.action === "hide_name" ? { ...base, p_note: change.note } : base;
+}
+
+const isNameAction = (a: LeaderboardChange["action"]) => a === "hide_name" || a === "restore_name";
+
 export async function GET() {
   try {
     if (!(await getAdminEmail())) return notAuthorized();
-    const [rows, removed] = await Promise.all([getLeaderboardAdmin(100), getRemovedIdentifiers()]);
+    const [rows, removed, hiddenNames] = await Promise.all([
+      getLeaderboardAdmin(100),
+      getRemovedIdentifiers(),
+      getHiddenNames(),
+    ]);
+    const onList = rows.filter((r) => r.state === "public");
+    // never throws: no names before 015, or when the read fails (logged)
+    const names = await readAgreedNames(onList.map((r) => ({ type: r.type, normalized_value: r.normalized_value })));
     return NextResponse.json({
-      onList: rows.filter((r) => r.state === "public"),
+      onList: onList.map((r) => ({ ...r, agreed_name: names.get(nameKey(r.type, r.normalized_value)) ?? null })),
       heldByDispute: rows.filter((r) => r.state === "disputed"),
       removed,
+      hiddenNames,
     });
   } catch (error) {
     console.error("Admin leaderboard API error:", error);
@@ -52,27 +84,23 @@ export async function POST(request: NextRequest) {
     if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
     const change = parsed.value;
 
-    const adminClient = createAdminClient();
-    const { data: result, error } =
-      change.action === "remove_identifier"
-        ? await adminClient.rpc("admin_remove_identifier", {
-            p_type: change.type,
-            p_normalized_value: change.normalizedValue,
-            p_admin: email,
-            p_note: change.note,
-          })
-        : await adminClient.rpc("admin_restore_identifier", {
-            p_type: change.type,
-            p_normalized_value: change.normalizedValue,
-            p_admin: email,
-          });
+    const { data: result, error } = await createAdminClient().rpc(RPC[change.action], rpcArgs(change, email));
+    const names = isNameAction(change.action);
 
+    if (error && names && isMissingFunction(error)) {
+      console.error(`${change.action}: migration 015 is not applied:`, error.message);
+      return NextResponse.json({ error: "Hiding names needs database migration 015 applied first." }, { status: 503 });
+    }
     if (error?.code === REMOVE_ALREADY_REMOVED_SQLSTATE) {
-      return NextResponse.json({ error: "This is already removed." }, { status: 409 });
+      return NextResponse.json({ error: names ? "This name is already hidden." : "This is already removed." }, { status: 409 });
     }
     if (error?.code === REMOVE_REFUSED_SQLSTATE) {
       return NextResponse.json(
-        { error: "This cannot be removed: no report names it, or the list cannot show this type or value." },
+        {
+          error: names
+            ? "This name cannot be hidden: no report names this identifier, or the list cannot show this type or value."
+            : "This cannot be removed: no report names it, or the list cannot show this type or value.",
+        },
         { status: 422 }
       );
     }
@@ -81,12 +109,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Could not save the decision" }, { status: 500 });
     }
     if (!result) {
-      return NextResponse.json({ error: "This was not removed." }, { status: 404 });
+      return NextResponse.json({ error: names ? "This name was not hidden." : "This was not removed." }, { status: 404 });
     }
 
     refreshLeaderboard(change.action);
     // A removed identifier is also left out of the /check index and sitemap,
-    // and its own page turns noindex (lib/check-pages.ts). Never throws.
+    // and its own page turns noindex (lib/check-pages.ts); a hidden name
+    // leaves its check page and share card. Never throws.
     refreshAllCheckPages(change.action);
 
     return NextResponse.json({ result });

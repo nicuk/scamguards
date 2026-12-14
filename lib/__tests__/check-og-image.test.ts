@@ -47,6 +47,7 @@ const aggregate = (over: Partial<CheckAggregate> = {}): CheckAggregate => ({
   disputedCount: 0,
   disputeUpheld: false,
   removedByModerator: false,
+  agreedName: null,
   heatLevel: "MEDIUM",
   scamTypes: ["job_scam"],
   earliest: "2026-11-01T00:00:00Z",
@@ -72,6 +73,7 @@ describe("checkOgSubject: who gets a card with the identifier", () => {
       headline: "012-345 6789",
       distinctSources: 3,
       scamTypes: ["job_scam", "love_scam"],
+      name: null,
     });
     expect(load).toHaveBeenCalledWith("phone", "60123456789");
     const email = await checkOgSubject("email", "seller%40shop.my", vi.fn(async () => aggregate()));

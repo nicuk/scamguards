@@ -41,6 +41,7 @@ import {
 } from "@/lib/check-page-seo";
 import { CHECK_INDEX_LINKS, guidePathForScamTypeKey } from "@/lib/internal-links";
 import { ShareControl } from "@/components/leaderboard/share-control";
+import { AgreedNameLine } from "@/components/leaderboard/agreed-name";
 import { getLeaderboardCount } from "@/lib/leaderboard-data";
 
 // Rendered on first request, then cached for at most 5 minutes (ISR).
@@ -271,6 +272,12 @@ export default async function CheckPage({
             ? `This ${label.toLowerCase()} has been reported ${aggregate.totalReports} times by ${aggregate.distinctSources} separate reporters in the ScamGuards Malaysia community database.`
             : `This ${label.toLowerCase()} has been reported ${aggregate.totalReports} times in the ScamGuards Malaysia community database${aggregate.sourcesKnown ? ", not yet by more than one reporter" : ""}.`}
         </p>
+        {/* The name two or more separate reporters gave, with its qualifier,
+            after the facts rather than under the heading's question. Null
+            after an upheld dispute or a moderator removal
+            (loadCheckAggregate). Never in the title, the description or the
+            JSON-LD. */}
+        <AgreedNameLine name={aggregate.agreedName} size="lg" className="mt-3" />
         {alternateForms.length > 0 && (
           <p className="mt-2 text-sm text-muted-foreground">
             Also written as {alternateForms.join(", ")}.
@@ -285,6 +292,7 @@ export default async function CheckPage({
               canonical={canonical}
               display={display}
               distinctSources={shareCount}
+              name={aggregate.agreedName}
               surface="check_page"
               align="start"
               labelAlways
