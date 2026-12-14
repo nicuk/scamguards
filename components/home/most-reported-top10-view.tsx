@@ -24,12 +24,12 @@ export const TOP10_COPY = {
   },
   ms: {
     title: "10 paling banyak dilaporkan",
-    intro: "Nombor telefon, akaun bank dan emel yang dilaporkan di ScamGuards, mengikut bilangan pelapor berasingan, kemudian yang terbaru. Ia dipaparkan secara automatik, dan satu entri boleh berdasarkan satu laporan pengguna sahaja yang tidak kami semak. Bukan bukti undang-undang; sesiapa yang dinamakan boleh membuat pertikaian.",
+    intro: "Nombor telefon, akaun bank dan e-mel yang dilaporkan di ScamGuards, mengikut bilangan pelapor berasingan, kemudian yang terbaru. Ia dipaparkan secara automatik, dan satu entri boleh berdasarkan satu laporan pengguna sahaja yang tidak kami semak. Bukan bukti undang-undang; sesiapa yang dinamakan boleh membuat pertikaian.",
     reporters: (n: number) => (n === 1 ? "1 pelapor" : `${n} pelapor berasingan`),
     categories: "Dilaporkan sebagai",
     seeAll: "Lihat senarai penuh",
-    browseAll: "Lihat semua nombor, akaun dan emel yang dilaporkan",
-    listLabel: "10 nombor, akaun dan emel paling banyak dilaporkan",
+    browseAll: "Lihat semua nombor, akaun dan e-mel yang dilaporkan",
+    listLabel: "10 nombor, akaun dan e-mel paling banyak dilaporkan",
   },
 } as const;
 

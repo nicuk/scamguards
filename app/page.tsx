@@ -70,7 +70,7 @@ const homeFAQs = [
   {
     question: "Can I get my money back after being scammed?",
     answer:
-      "Act within 30 minutes for the best chance. Call your bank's fraud hotline immediately to request a fund recall. Call the National Scam Response Centre (NSRC) on 997, open daily, 24 hours. File a police report at your nearest balai polis. The faster you act, the higher the chance the receiving bank can freeze the scammer's account before withdrawal.",
+      "Act as fast as you can. Call your bank's fraud hotline immediately to request a fund recall, and call the National Scam Response Centre (NSRC) on 997 as soon as possible; the line is open daily, 24 hours. File a police report at your nearest balai polis. The faster you act, the higher the chance the receiving bank can freeze the scammer's account before the money is withdrawn. Recovery is never guaranteed.",
   },
   {
     question: "Is it safe to buy from WhatsApp groups in Malaysia?",

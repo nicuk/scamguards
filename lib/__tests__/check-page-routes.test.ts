@@ -59,6 +59,18 @@ describe("ISR settings of the /check routes", () => {
   });
 });
 
+describe("Malay copy of the Top 10 and /check pages", () => {
+  it("spells email e-mel (Dewan Bahasa), never emel", () => {
+    const files = [
+      ...filesUnder("app/check"),
+      "app/most-reported/[[...filters]]/page.tsx",
+      "components/home/most-reported-top10-view.tsx",
+      "lib/check-page-seo.ts",
+    ];
+    for (const file of files) expect(read(file), file).not.toMatch(/\bemel\b/i);
+  });
+});
+
 describe("isPossibleCheckPath", () => {
   it.each([
     "/check",

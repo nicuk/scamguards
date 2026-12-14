@@ -124,11 +124,15 @@ describe("facts a reviewer could not confirm stay out", () => {
 
   // The home page FAQ (rendered and in its JSON-LD) and llms.txt are written
   // outside the data files above, so they are read as text.
-  it.each(["app/page.tsx", "public/llms.txt"])("%s has no unconfirmed CCID number", (file) => {
-    const text = readFileSync(join(__dirname, "..", "..", file), "utf8");
-    expect(text).not.toMatch(/2610[\s-]?1559/);
-    expect(text).toContain("997");
-  });
+  it.each(["app/page.tsx", "public/llms.txt"])(
+    "%s has no unconfirmed CCID number or unsourced deadline for 997",
+    (file) => {
+      const text = readFileSync(join(__dirname, "..", "..", file), "utf8");
+      expect(text).not.toMatch(/2610[\s-]?1559/);
+      expect(text).not.toMatch(/within 30 minutes|first hour/i);
+      expect(text).toContain("997 as soon as possible");
+    }
+  );
 
   it("gives the NSRC 997 line the same hours everywhere (24 hours, per MyGOV)", () => {
     expect(corpus).not.toMatch(/8am to 8pm|8 pagi hingga 8 malam/);
