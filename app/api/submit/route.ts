@@ -28,6 +28,7 @@ import {
 import { SCAM_TYPES } from "@/lib/constants";
 import { scoreReportDetail } from "@/lib/report-detail";
 import { refreshLeaderboard } from "@/lib/leaderboard-data";
+import { refreshCheckPagesFor } from "@/lib/check-page-cache";
 
 export const dynamic = "force-dynamic";
 
@@ -321,7 +322,18 @@ export async function POST(request: NextRequest) {
     // up, so a new active report should show there promptly. A pending one
     // is not counted until a moderator makes it active (that path refreshes
     // too). Never throws.
-    if (reportStatus === "active") refreshLeaderboard("report_submitted");
+    //
+    // The same goes for the /check page of each phone, email or bank account
+    // it names, and the /check index: without this a number opened before
+    // its first report keeps its cached 404 for up to 5 minutes, and the
+    // thank-you screen's share link points at it. Never throws either.
+    if (reportStatus === "active") {
+      refreshLeaderboard("report_submitted");
+      refreshCheckPagesFor(
+        dataPoints.map((dp) => ({ type: dp.type, value: dp.value, normalized_value: dp.normalizedValue })),
+        "report_submitted"
+      );
+    }
 
     // Separate sources before this report, and after it (a pending report is
     // not counted until a moderator makes it active). A repeat from the same
