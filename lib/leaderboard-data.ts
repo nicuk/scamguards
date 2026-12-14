@@ -12,8 +12,18 @@ import {
   type LeaderboardEntry,
   type LeaderboardFilters,
   type LeaderboardWindow,
+  type MostReportedRow,
   type ScamTrends,
 } from "@/lib/leaderboard";
+import type { CheckType } from "@/lib/utils/check-url";
+import {
+  STORY_FOLLOW_UP_ROWS,
+  STORY_ROW_LIMIT,
+  pickStories,
+  storyKey,
+  type Story,
+  type StoryKey,
+} from "@/lib/leaderboard-stories";
 
 // Reads for the most-reported page, the home page's Top 10 and the admin
 // leaderboard cards.
@@ -50,14 +60,97 @@ import {
 //   bare "500: Internal Server Error" page. Never rethrow here.
 
 async function readMostReported(days: number | null, dataType: string | null, limit: number) {
-  const { data, error } = await createAdminClient().rpc("get_public_leaderboard", {
+  const client = createAdminClient();
+  const { data, error } = await client.rpc("get_public_leaderboard", {
     p_days: days,
     p_type: dataType,
     p_limit: limit,
   });
   if (error) throw new Error(`get_public_leaderboard: ${error.message}`);
-  return (data ?? []) as unknown[];
+  const rows = (data ?? []) as unknown[];
+  return withStories(client, rows);
 }
+
+type StoryClient = Pick<ReturnType<typeof createAdminClient>, "from">;
+
+/** A value quoted for a PostgREST logic filter (or=...), where , . : ( ) are syntax. */
+function pgrstQuote(value: string): string {
+  return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+}
+
+/**
+ * The exact (type, value) pairs as one PostgREST filter on data_points, so a
+ * phone's value never matches an account that happens to share its digits.
+ */
+export function storyPairFilter(keys: StoryKey[]): string {
+  return keys
+    .map((k) => `and(type.eq.${pgrstQuote(k.type)},normalized_value.eq.${pgrstQuote(k.normalized_value)})`)
+    .join(",");
+}
+
+async function readStoryRows(client: StoryClient, keys: StoryKey[], limit: number): Promise<unknown[]> {
+  const { data, error } = await client
+    .from("reports")
+    .select("description, created_at, status, is_disputed, data_points!inner(type, normalized_value)")
+    .eq("status", "active")
+    .eq("is_disputed", false)
+    .or(storyPairFilter(keys), { referencedTable: "data_points" })
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(error.message);
+  return Array.isArray(data) ? data : [];
+}
+
+/**
+ * Add each row's story (lib/leaderboard-stories.ts). One read for the whole
+ * list, newest first, capped at STORY_ROW_LIMIT rows. When the cap is hit, a
+ * heavily reported identifier may have crowded the others out, so each
+ * identifier still without a story gets its own small read
+ * (STORY_FOLLOW_UP_ROWS), in parallel. Only the masked snippet and a date are
+ * added, so the cached rows never hold a description.
+ *
+ * A failed read is logged and the rows come back without stories, marked
+ * story_read_failed, so getMostReported can retry past the cache and keep
+ * the page short-lived instead of caching a story-less list for 300 s. A
+ * story never takes the list down.
+ */
+export async function withStories(client: StoryClient, rows: unknown[]): Promise<unknown[]> {
+  const keys: StoryKey[] = [];
+  for (const r of rows) {
+    const row = r as Partial<MostReportedRow> | null;
+    if (row && typeof row.type === "string" && typeof row.normalized_value === "string") {
+      keys.push({ type: row.type, normalized_value: row.normalized_value });
+    }
+  }
+  if (keys.length === 0) return rows;
+  let stories: Map<string, Story>;
+  try {
+    const first = await readStoryRows(client, keys, STORY_ROW_LIMIT);
+    stories = pickStories(first, keys);
+    if (first.length >= STORY_ROW_LIMIT) {
+      const starved = keys.filter((k) => !stories.has(storyKey(k.type, k.normalized_value)));
+      const more = await Promise.all(starved.map((k) => readStoryRows(client, [k], STORY_FOLLOW_UP_ROWS)));
+      stories = pickStories([...first, ...more.flat()], keys);
+    }
+  } catch (error) {
+    console.error("most-reported stories read failed, showing the list without them:", error instanceof Error ? error.message : error);
+    return rows.map((r) => ({ ...(r as object), story: null, story_read_failed: true }));
+  }
+  return rows.map((r) => {
+    const row = r as Partial<MostReportedRow>;
+    const story = stories.get(storyKey(String(row.type), String(row.normalized_value))) ?? null;
+    return { ...row, story };
+  });
+}
+
+const storiesFailed = (rows: unknown[]) =>
+  rows.some((r) => (r as Partial<MostReportedRow> | null)?.story_read_failed === true);
+
+const withoutFailureMark = (rows: unknown[]) =>
+  rows.map((r) => {
+    const { story_read_failed: _drop, ...rest } = r as MostReportedRow;
+    return rest;
+  });
 
 async function readScamTrends(days: number) {
   const { data, error } = await createAdminClient().rpc("get_scam_trends", { p_days: days });
@@ -118,9 +211,33 @@ export async function getMostReported(
       await keepPageShortLived("an empty list");
       rows = await readMostReported(...args);
     }
+    if (storiesFailed(rows)) {
+      // the cached rows were stored after a failed story read: try the
+      // stories again past the cache, and keep this page short-lived
+      await keepPageShortLived("a failed story read");
+      rows = await withStories(createAdminClient(), withoutFailureMark(rows));
+    }
     return { ok: true, value: parseLeaderboardRows(rows) };
   } catch (error) {
     return failed("most-reported", error);
+  }
+}
+
+/**
+ * The "separate reporters" count the public list shows for one identifier
+ * (migration 014's counting), from the same cached read as the list
+ * filtered to its type, or null when it is not on the list or the read
+ * fails (logged). The share text and the share card use it, so a shared
+ * count matches the list. Never throws.
+ */
+export async function getLeaderboardCount(type: CheckType, canonical: string): Promise<number | null> {
+  try {
+    const rows = await cachedMostReported(null, checkTypeToLeaderboardDataType(type), LEADERBOARD_LIMIT);
+    const hit = parseLeaderboardRows(rows).find((e) => e.checkType === type && e.canonical === canonical);
+    return hit && hit.distinctSources > 0 ? hit.distinctSources : null;
+  } catch (error) {
+    console.error("leaderboard count read failed, using the check page's count:", error instanceof Error ? error.message : error);
+    return null;
   }
 }
 

@@ -34,11 +34,14 @@ import {
   checkPageQuestion,
   checkPageSummary,
   checkPageTitle,
+  checkShareTitle,
   identifierAlternateForms,
   publicScamTypes,
   type CheckPageFacts,
 } from "@/lib/check-page-seo";
 import { CHECK_INDEX_LINKS, guidePathForScamTypeKey } from "@/lib/internal-links";
+import { ShareControl } from "@/components/leaderboard/share-control";
+import { getLeaderboardCount } from "@/lib/leaderboard-data";
 
 // Rendered on first request, then cached for at most 5 minutes (ISR).
 // Moderator changes clear the cache at once (refreshAllCheckPages in the
@@ -120,6 +123,8 @@ export async function generateMetadata({
   }
 
   const title = checkPageTitle(type, canonical);
+  // what a shared link shows: neutral, never the "… Scammer?" SEO title
+  const shareTitle = checkShareTitle(type, canonical);
   const description = checkPageDescription(factsFor(type, canonical, aggregate));
   const robots = checkPageRobots(aggregate);
 
@@ -128,7 +133,7 @@ export async function generateMetadata({
     description,
     alternates: { canonical: url },
     openGraph: {
-      title,
+      title: shareTitle,
       description,
       url,
       type: "article",
@@ -137,7 +142,7 @@ export async function generateMetadata({
       alternateLocale: "en_MY",
       modifiedTime: aggregate.latest,
     },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: { card: "summary_large_image", title: shareTitle, description },
     // A moderator upheld a dispute on one of its reports, or took it off the
     // most-reported list: keep it reachable for whoever has the link, out of
     // search results (checkPageRobots)
@@ -171,6 +176,9 @@ export default async function CheckPage({
 
   const aggregate = await loadAggregate(type, canonical);
   if (!aggregate) notFound();
+  // the count the public list shows (014), so a shared count matches it;
+  // the page's own count when the identifier is not on the list
+  const shareCount = (await getLeaderboardCount(type, canonical)) ?? aggregate.distinctSources;
 
   const display = formatIdentifierDisplay(type, canonical);
   const label = checkTypeLabel(type);
@@ -267,6 +275,22 @@ export default async function CheckPage({
           <p className="mt-2 text-sm text-muted-foreground">
             Also written as {alternateForms.join(", ")}.
           </p>
+        )}
+        {/* No share button once a dispute was upheld or a moderator took it
+            off the list (the same rule that makes the page noindex). */}
+        {!checkPageRobots(aggregate) && (
+          <div className="mt-3">
+            <ShareControl
+              checkType={type}
+              canonical={canonical}
+              display={display}
+              distinctSources={shareCount}
+              surface="check_page"
+              align="start"
+              labelAlways
+              className="-ml-2.5 inline-block"
+            />
+          </div>
         )}
       </header>
 

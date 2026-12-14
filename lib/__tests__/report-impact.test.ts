@@ -139,7 +139,9 @@ describe("the WhatsApp share is not a link GA can record", () => {
     walk(join(root, "components"));
     for (const f of files) {
       const text = readFileSync(f, "utf8");
-      expect(text, f).not.toMatch(/href=[^>]*(wa\.me|api\.whatsapp|t\.me\/share|facebook\.com\/sharer|twitter\.com\/intent)/);
+      expect(text, f).not.toMatch(/href=[^>]*(wa\.me|api\.whatsapp|t\.me\/share|facebook\.com\/(sharer|dialog)|m\.facebook\.com|fb\.com|fb\.me|twitter\.com\/intent|x\.com\/intent)/);
+      // nor an href built from a share-URL helper (lib/share.ts, lib/report-impact.ts)
+      expect(text, f).not.toMatch(/href=\{[^}]*(whatsappShareUrl|facebookShareUrl|shareUrlFor|shareText)/);
     }
   });
 });

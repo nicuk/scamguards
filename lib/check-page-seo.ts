@@ -172,6 +172,24 @@ export function checkPageTitle(type: CheckType, canonical: string): string {
   }
 }
 
+/** Longest og:title / twitter:title before it falls back to fewer words. */
+export const SHARE_TITLE_MAX = 70;
+
+/**
+ * The title a shared link shows in bold (og:title, twitter:title). Not the
+ * SEO <title>, which asks "… Scammer?": under a link pasted into a chat that
+ * reads as an accusation. Same facts, neutral: reported, not verified, both
+ * languages when it fits in SHARE_TITLE_MAX characters, else English only.
+ */
+export function checkShareTitle(type: CheckType, canonical: string): string {
+  const id = identifierHeadline(type, canonical);
+  const both = `${id}: reported on ScamGuards, not verified · dilaporkan, tidak disahkan`;
+  if (both.length <= SHARE_TITLE_MAX) return both;
+  const en = `${id}: reported on ScamGuards, not verified`;
+  if (en.length <= SHARE_TITLE_MAX) return en;
+  return `${id}: reported, not verified`;
+}
+
 /** The on-page question, used for the H1. */
 export function checkPageQuestion(type: CheckType, canonical: string, lang: Lang): string {
   const id = identifierHeadline(type, canonical);

@@ -23,6 +23,9 @@ export function parseIndexPageNumber(raw: string): number | null {
   return n >= 2 ? n : null;
 }
 
+/** The share-preview images Next serves under each check page. */
+export const CHECK_IMAGE_SEGMENTS = ["opengraph-image", "twitter-image"] as const;
+
 export function isPossibleCheckPath(pathname: string): boolean {
   const parts = pathname.split("/").filter(Boolean);
   if (parts[0] !== "check") return true; // not ours
@@ -32,6 +35,6 @@ export function isPossibleCheckPath(pathname: string): boolean {
   if (!isCheckType(type)) return false;
   if (id === undefined) return true; // /check/<type>
   if (id === "halaman" && page !== undefined) return parseIndexPageNumber(page) !== null;
-  if (page !== undefined) return false;
+  if (page !== undefined && !(CHECK_IMAGE_SEGMENTS as readonly string[]).includes(page)) return false;
   return isValidCanonicalIdentifier(type, canonicalizeIdentifier(type, id));
 }
