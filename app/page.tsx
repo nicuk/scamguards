@@ -70,7 +70,7 @@ const homeFAQs = [
   {
     question: "Can I get my money back after being scammed?",
     answer:
-      "Act within 30 minutes for the best chance. Call your bank's fraud hotline immediately to request a fund recall. File a police report at your nearest balai polis. Report to CCID at 03-2610 1559. The faster you act, the higher the chance the receiving bank can freeze the scammer's account before withdrawal.",
+      "Act within 30 minutes for the best chance. Call your bank's fraud hotline immediately to request a fund recall. Call the National Scam Response Centre (NSRC) on 997, open daily, 24 hours. File a police report at your nearest balai polis. The faster you act, the higher the chance the receiving bank can freeze the scammer's account before withdrawal.",
   },
   {
     question: "Is it safe to buy from WhatsApp groups in Malaysia?",
