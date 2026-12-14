@@ -19,15 +19,17 @@ export const TOP10_COPY = {
     reporters: (n: number) => (n === 1 ? "1 reporter" : `${n} separate reporters`),
     categories: "Reported as",
     seeAll: "See the full list",
+    browseAll: "Browse every reported number, account and email",
     listLabel: "Top 10 most reported numbers, accounts and emails",
   },
   ms: {
     title: "10 paling banyak dilaporkan",
-    intro: "Nombor telefon, akaun bank dan emel yang dilaporkan di ScamGuards, mengikut bilangan pelapor berasingan, kemudian yang terbaru. Ia dipaparkan secara automatik, dan satu entri boleh berdasarkan satu laporan pengguna sahaja yang tidak kami semak. Bukan bukti undang-undang; sesiapa yang dinamakan boleh membuat pertikaian.",
+    intro: "Nombor telefon, akaun bank dan e-mel yang dilaporkan di ScamGuards, mengikut bilangan pelapor berasingan, kemudian yang terbaru. Ia dipaparkan secara automatik, dan satu entri boleh berdasarkan satu laporan pengguna sahaja yang tidak kami semak. Bukan bukti undang-undang; sesiapa yang dinamakan boleh membuat pertikaian.",
     reporters: (n: number) => (n === 1 ? "1 pelapor" : `${n} pelapor berasingan`),
     categories: "Dilaporkan sebagai",
     seeAll: "Lihat senarai penuh",
-    listLabel: "10 nombor, akaun dan emel paling banyak dilaporkan",
+    browseAll: "Lihat semua nombor, akaun dan e-mel yang dilaporkan",
+    listLabel: "10 nombor, akaun dan e-mel paling banyak dilaporkan",
   },
 } as const;
 
@@ -83,6 +85,15 @@ export function MostReportedTop10View({ entries }: { entries: LeaderboardEntry[]
               </li>
             ))}
           </ol>
+          <p className="mt-3 text-right">
+            <Link
+              href="/check"
+              className={`inline-flex items-center gap-1 rounded-sm text-sm font-medium text-primary hover:underline ${FOCUS}`}
+            >
+              <span>{c.browseAll}</span>
+              <ArrowRight className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+            </Link>
+          </p>
         </div>
       </div>
     </section>

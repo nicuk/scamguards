@@ -13,7 +13,7 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from "lucide-react";
-import { loadCheckAggregate, type CheckAggregate } from "@/lib/check-page-data";
+import { checkPageRobots, loadCheckAggregate, type CheckAggregate } from "@/lib/check-page-data";
 import { SITE_URL, SITE_NAME, generateFAQSchema } from "@/lib/seo-config";
 import { buildReportPrefillPath } from "@/lib/report-prefill";
 import {
@@ -121,6 +121,7 @@ export async function generateMetadata({
 
   const title = checkPageTitle(type, canonical);
   const description = checkPageDescription(factsFor(type, canonical, aggregate));
+  const robots = checkPageRobots(aggregate);
 
   return {
     title,
@@ -137,9 +138,10 @@ export async function generateMetadata({
       modifiedTime: aggregate.latest,
     },
     twitter: { card: "summary_large_image", title, description },
-    // A moderator upheld a dispute on one of its reports: keep it reachable
-    // for whoever has the link, out of search results
-    ...(aggregate.disputeUpheld ? { robots: { index: false, follow: true } } : {}),
+    // A moderator upheld a dispute on one of its reports, or took it off the
+    // most-reported list: keep it reachable for whoever has the link, out of
+    // search results (checkPageRobots)
+    ...(robots ? { robots } : {}),
   };
 }
 

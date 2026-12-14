@@ -11,6 +11,7 @@ import {
   getRemovedIdentifiers,
   refreshLeaderboard,
 } from "@/lib/leaderboard-data";
+import { refreshAllCheckPages } from "@/lib/check-page-cache";
 
 export const dynamic = "force-dynamic";
 
@@ -84,6 +85,9 @@ export async function POST(request: NextRequest) {
     }
 
     refreshLeaderboard(change.action);
+    // A removed identifier is also left out of the /check index and sitemap,
+    // and its own page turns noindex (lib/check-pages.ts). Never throws.
+    refreshAllCheckPages(change.action);
 
     return NextResponse.json({ result });
   } catch (error) {

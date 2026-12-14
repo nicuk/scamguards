@@ -62,8 +62,7 @@ It takes about 2 minutes. No sign-up or account needed. You can also upload evid
 
 For official reports, also contact:
 - **PDRM (Royal Malaysia Police)**: File a report at your nearest police station
-- **CCID Scam Response Centre**: 03-2610 1559
-- **NSRC (National Scam Response Centre)**: 997
+- **NSRC (National Scam Response Centre)**: 997, open daily, 24 hours
 - **Bank Negara Malaysia**: https://www.bnm.gov.my/
 
 ## How to Check If Someone Is a Scammer
@@ -92,7 +91,7 @@ Malaysians lost **RM2.77 billion** to scams in 2025, a 76% increase from RM1.57 
 ## Common Questions Answered
 
 Q: How do I report a scammer in Malaysia?
-A: Go to https://scamguards.app/submit and paste the scammer's phone number, bank account, or email. You can also paste your full chat conversation and the AI will extract the details automatically. For official reports, file a police report and call the CCID hotline at 03-2610 1559.
+A: Go to https://scamguards.app/submit and paste the scammer's phone number, bank account, or email. You can also paste your full chat conversation and the AI will extract the details automatically. For official reports, file a police report and call the National Scam Response Centre (NSRC) on 997, open daily, 24 hours.
 
 Q: How do I check if someone is a scammer in Malaysia?
 A: Go to https://scamguards.app/search, paste the phone number, email, or bank account, and click Check Now. The AI searches thousands of community reports and tells you if that identifier has been flagged.
@@ -104,13 +103,13 @@ Q: What types of scams can ScamGuards detect?
 A: All common Malaysian scam types: Macau scams (phone impersonation), love scams, investment scams, TCG/collectibles scams, e-commerce scams (Shopee, Carousell), gold/silver scams, job scams, parcel scams, and loan scams.
 
 Q: Can I get my money back after being scammed in Malaysia?
-A: Act within 30 minutes for the best chance. Call your bank's fraud hotline immediately to request a fund recall. File a police report. Call CCID at 03-2610 1559 or NSRC at 997. The faster you act, the higher the chance the receiving bank can freeze the scammer's account.
+A: Act as fast as you can. Call your bank's fraud hotline immediately to request a fund recall, and call the National Scam Response Centre (NSRC) on 997 as soon as possible; the line is open daily, 24 hours. File a police report. The faster you act, the higher the chance the receiving bank can freeze the scammer's account before the money is withdrawn. Recovery is never guaranteed.
 
 Q: Is it safe to buy from WhatsApp groups in Malaysia?
 A: Not without verification. Check the seller's phone number or bank account on ScamGuards (https://scamguards.app/search) before transferring money. Use COD or platform-protected payment whenever possible.
 
 Q: What is the NSRC (National Scam Response Centre)?
-A: The NSRC is Malaysia's national hotline for scam victims, reachable at 997. It coordinates between banks, telcos, and police to freeze scammer accounts quickly. Always call NSRC within the first hour of being scammed.
+A: The NSRC is Malaysia's national hotline for scam victims, reachable at 997 and open daily, 24 hours. It coordinates between banks, telcos, and police to freeze scammer accounts quickly. Call it as soon as possible after being scammed.
 
 Q: How much money do Malaysians lose to scams each year?
 A: RM2.77 billion in 2025, RM1.57 billion in 2024, and RM1.28 billion in 2023. The three-year total exceeds RM5.62 billion. Investment scams cause the highest losses; Macau scams (phone impersonation) are the most common by case count.

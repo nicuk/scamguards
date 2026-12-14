@@ -14,8 +14,10 @@ import {
  * One rule, shared by the sitemap (app/sitemap.ts) and the crawlable index
  * pages (app/check/...): a check page is listed when its identifier has at
  * least one ACTIVE report (the rule the check page itself uses to render;
- * anything else is a 404) and no report naming it has an upheld dispute (the
- * leaderboard's rule: any report, any status; such a page is noindex). Its
+ * anything else is a 404), no report naming it has an upheld dispute (the
+ * leaderboard's rule: any report, any status; such a page is noindex), and a
+ * moderator has not taken it off the most-reported list (removed_identifiers;
+ * such a page is noindex too). Its
  * last-modified date is the newest active report's created_at, so the
  * sitemap's lastmod only moves when a new report actually changes the page.
  * Only the CHECK_PAGE_LIMIT most recently reported identifiers are listed.
@@ -51,7 +53,7 @@ export interface IndexableCheckPage {
   lastModified: Date;
 }
 
-/** "phone:60123456789", the key used for upheld-dispute exclusions. */
+/** "phone:60123456789", the key used for upheld-dispute and removal exclusions. */
 export function checkPageKey(type: CheckType, canonical: string): string {
   return `${type}:${canonical}`;
 }
@@ -83,7 +85,8 @@ export function collectCheckPages(
     // email with no space or %), so no listed URL can 308 on its own page.
     // check-pages.test.ts pins that for the inputs that would redirect.
     if (!isValidCanonicalIdentifier(type, value)) continue;
-    // An upheld dispute on any of its reports: noindex, so not listed
+    // An upheld dispute on any of its reports, or removed by a moderator:
+    // noindex, so not listed
     if (excluded.has(checkPageKey(type, value))) continue;
 
     const reports = Array.isArray(row.reports)
@@ -261,6 +264,61 @@ export async function hasUpheldDispute(type: CheckType, canonical: string): Prom
   return (data ?? []).length > 0;
 }
 
+// --- Moderator removals (service role: removed_identifiers, migration 014) ---
+
+/**
+ * Every identifier a moderator took off the most-reported list, as
+ * checkPageKey()s. Treated like an upheld dispute: not listed in the index
+ * or the sitemap, and its own page is noindex. The table is readable by the
+ * service role only. Throws when it cannot read.
+ */
+export async function fetchRemovedIdentifierKeys(): Promise<Set<string>> {
+  const supabase = createAdminClient();
+  const keys = new Set<string>();
+  for (let request = 0; request < MAX_REQUESTS; request++) {
+    const from = request * ROWS_PER_REQUEST;
+    const { data, error } = await supabase
+      .from("removed_identifiers")
+      .select("type, normalized_value")
+      .order("type", { ascending: true })
+      .order("normalized_value", { ascending: true })
+      .range(from, from + ROWS_PER_REQUEST - 1);
+    if (error) throw new Error(`removed-identifier read failed: ${error.message}`);
+    const page = (data ?? []) as Array<{ type: string; normalized_value: string }>;
+    for (const row of page) {
+      const type = toCheckType(row.type);
+      if (type) keys.add(checkPageKey(type, row.normalized_value));
+    }
+    if (page.length < ROWS_PER_REQUEST) return keys;
+  }
+  throw new Error("removed-identifier read did not finish within its request budget");
+}
+
+/** Whether a moderator took this identifier off the most-reported list. Throws when it cannot read. */
+export async function isRemovedIdentifier(type: CheckType, canonical: string): Promise<boolean> {
+  const { data, error } = await createAdminClient()
+    .from("removed_identifiers")
+    .select("type")
+    .eq("type", checkTypeToDataType(type))
+    .eq("normalized_value", canonical)
+    .limit(1);
+  if (error) throw new Error(`removed-identifier read failed: ${error.message}`);
+  return (data ?? []).length > 0;
+}
+
+/**
+ * Identifiers that must not be listed: an upheld dispute on any report, or
+ * removed by a moderator. Throws when either list cannot be read.
+ */
+export async function fetchExcludedCheckPageKeys(): Promise<Set<string>> {
+  const [disputed, removed] = await Promise.all([
+    fetchUpheldDisputeKeys(),
+    fetchRemovedIdentifierKeys(),
+  ]);
+  removed.forEach((key) => disputed.add(key));
+  return disputed;
+}
+
 // Supabase caps one response at 1000 rows by default, so a single
 // .limit(5000) silently returned 1000 rows at most. Read in pages instead.
 const ROWS_PER_REQUEST = 1000;
@@ -271,16 +329,17 @@ const MAX_REQUESTS = 20;
  * Read every indexable check page, newest report first. Uses the cookie-free
  * read client so the sitemap and index pages can be statically generated and
  * revalidated (a cookie read would make them render on every request).
- * Leaves out identifiers with an upheld dispute. Returns null when the
- * first read or the dispute read fails (logged), so callers can tell "no
- * pages" from "could not read".
+ * Leaves out identifiers with an upheld dispute or removed by a moderator.
+ * Returns null when the first read, the dispute read or the removal read
+ * fails (logged), so callers can tell "no pages" from "could not read".
  */
 export async function fetchIndexableCheckPages(
   limit: number = CHECK_PAGE_LIMIT
 ): Promise<IndexableCheckPage[] | null> {
   try {
-    // Without the dispute list nothing can be listed safely: fail the read
-    const excluded = await fetchUpheldDisputeKeys();
+    // Without the dispute and removal lists nothing can be listed safely:
+    // fail the read
+    const excluded = await fetchExcludedCheckPageKeys();
     const supabase = createReadClient();
     const rows: CheckPageSourceRow[] = [];
 

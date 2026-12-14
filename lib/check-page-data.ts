@@ -1,7 +1,7 @@
 import { createReadClient } from "@/lib/supabase/read";
 import { fetchIdentifierTrust, heatLevelFor, type HeatLevel } from "@/lib/trust";
 import { checkTypeToDataType, type CheckType } from "@/lib/utils/check-url";
-import { hasUpheldDispute } from "@/lib/check-pages";
+import { hasUpheldDispute, isRemovedIdentifier } from "@/lib/check-pages";
 
 /**
  * Everything one /check/<type>/<id> page shows, read once per render.
@@ -58,11 +58,30 @@ export interface CheckAggregate {
   disputedCount: number;
   /** A dispute was upheld on any report naming this identifier, any status. */
   disputeUpheld: boolean;
+  /**
+   * A moderator took it off the most-reported list (removed_identifiers).
+   * Only makes the page noindex; the page never says so.
+   */
+  removedByModerator: boolean;
   heatLevel: HeatLevel;
   scamTypes: string[];
   earliest: string;
   latest: string;
   reports: CheckReportRow[];
+}
+
+/**
+ * Robots for a check page that renders: noindex, follow when a moderator
+ * upheld a dispute on one of its reports or took it off the most-reported
+ * list (reachable for whoever has the link, out of search results, and left
+ * out of the index pages and sitemap by the same rule, lib/check-pages.ts).
+ */
+export function checkPageRobots(
+  aggregate: Pick<CheckAggregate, "disputeUpheld" | "removedByModerator">
+): { index: false; follow: true } | undefined {
+  return aggregate.disputeUpheld || aggregate.removedByModerator
+    ? { index: false, follow: true }
+    : undefined;
 }
 
 /**
@@ -105,8 +124,12 @@ export async function loadCheckAggregate(
   const disputedCount = trust?.disputedReports ?? reports.filter((r) => r.is_disputed).length;
 
   // A hidden or removed report keeps its upheld-dispute flag, and only the
-  // service role can see it (throws on failure, see above).
-  const disputeUpheld = disputedCount > 0 || (await hasUpheldDispute(type, canonical));
+  // service role can see it, as it alone can read moderator removals
+  // (both throw on failure, see above).
+  const [disputeUpheld, removedByModerator] = await Promise.all([
+    disputedCount > 0 ? true : hasUpheldDispute(type, canonical),
+    isRemovedIdentifier(type, canonical),
+  ]);
 
   return {
     totalReports,
@@ -116,6 +139,7 @@ export async function loadCheckAggregate(
     moderatorVerifiedCount,
     disputedCount,
     disputeUpheld,
+    removedByModerator,
     heatLevel: heatLevelFor(distinctSources),
     scamTypes: Array.from(new Set(reports.map((r) => r.scam_type).filter(Boolean) as string[])),
     earliest: reports[reports.length - 1].created_at,

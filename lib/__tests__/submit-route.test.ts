@@ -54,6 +54,12 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 const refreshLeaderboard = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/leaderboard-data", () => ({ refreshLeaderboard }));
+// lib/check-page-cache runs for real; only Next's cache calls are faked.
+const revalidatePath = vi.hoisted(() => vi.fn());
+vi.mock("next/cache", () => ({
+  revalidatePath: (...args: unknown[]) => revalidatePath(...args),
+  unstable_cache: (fn: () => Promise<unknown>) => fn,
+}));
 vi.mock("@/lib/rate-limit", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/rate-limit")>()),
   checkRateLimit: async () => ({ allowed: true, count: 1, limit: 5 }),
@@ -106,6 +112,7 @@ beforeEach(() => {
   db.templateRows = [];
   db.submitFails = false;
   refreshLeaderboard.mockReset();
+  revalidatePath.mockReset();
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -201,5 +208,51 @@ describe("POST /api/submit: most-reported list refresh", () => {
     const { status } = await submit({});
     expect(status).toBe(500);
     expect(refreshLeaderboard).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/submit: check page refresh", () => {
+  const revalidated = () => revalidatePath.mock.calls.map((c) => c[0]).sort();
+
+  it("refreshes the page of each reported identifier and the /check indexes after an active report", async () => {
+    const { body } = await submit({
+      dataPoints: [
+        { type: "phone", value: "012-345 6789" },
+        { type: "email", value: "Scam+X@Example.com" },
+        { type: "name", value: "Ali" },
+      ],
+    });
+    expect(body.isPending).toBe(false);
+    expect(revalidated()).toEqual([
+      "/check",
+      "/check/email",
+      "/check/email/scam%2Bx%40example.com",
+      "/check/phone",
+      "/check/phone/60123456789",
+    ]);
+  });
+
+  it("does not refresh after a pending report", async () => {
+    db.templateRows = Array.from({ length: 5 }, (_, i) => ({ source_hash: `other-${i}` }));
+    const { body } = await submit({});
+    expect(body.isPending).toBe(true);
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("does not refresh when the report could not be saved", async () => {
+    db.submitFails = true;
+    const { status } = await submit({});
+    expect(status).toBe(500);
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("still answers 200 for a saved report when the refresh fails", async () => {
+    revalidatePath.mockImplementation(() => {
+      throw new Error("static generation store missing");
+    });
+    const { status, body } = await submit({});
+    expect(status).toBe(200);
+    expect(body).toMatchObject({ success: true, reportId: "report-1", isPending: false });
+    expect(revalidatePath).toHaveBeenCalled();
   });
 });

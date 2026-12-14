@@ -154,7 +154,7 @@ export default async function MostReportedPage({ params }: { params: Promise<Par
         </p>
         <p lang="ms" className="mt-3 text-sm text-muted-foreground">
           <strong>Ringkasan:</strong> senarai scammer Malaysia, iaitu nombor telefon, akaun bank dan
-          emel yang dilaporkan di ScamGuards, disusun mengikut bilangan pelapor berasingan dan
+          e-mel yang dilaporkan di ScamGuards, disusun mengikut bilangan pelapor berasingan dan
           laporan terbaru. Entri dipaparkan secara automatik sebaik sahaja seorang pengguna
           melaporkannya, jadi satu entri boleh berdasarkan satu laporan pengguna sahaja. Laporan
           dihantar oleh pengguna dan tidak disemak satu persatu oleh kami. Ini laporan komuniti,

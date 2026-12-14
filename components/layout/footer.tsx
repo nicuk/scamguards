@@ -48,6 +48,14 @@ export function Footer() {
               </li>
               <li>
                 <Link
+                  href="/check"
+                  className="text-muted-foreground hover:text-primary transition-colors"
+                >
+                  Reported Numbers / <span lang="ms-MY">Nombor Dilaporkan</span>
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/how-it-works"
                   className="text-muted-foreground hover:text-primary transition-colors"
                 >
