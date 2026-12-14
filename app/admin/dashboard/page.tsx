@@ -31,7 +31,15 @@ import { HIDE_STATUS, buttonsFor, type DashboardButton, type LeaderboardAction }
 import { agreedNameQualifier, type AgreedName } from "@/lib/agreed-names";
 import { dataTypeToCheckType } from "@/lib/leaderboard";
 import { scamTypeShortLabel } from "@/lib/scam-type-labels";
-import { buildCheckPath } from "@/lib/utils/check-url";
+import {
+  CHECK_TYPES,
+  buildCheckPath,
+  canonicalizeIdentifier,
+  checkTypeLabel,
+  checkTypeToDataType,
+  isValidCanonicalIdentifier,
+  type CheckType,
+} from "@/lib/utils/check-url";
 import { evidenceBucketPrefix, evidenceObjectPath } from "@/lib/submission";
 
 interface Report {
@@ -94,6 +102,13 @@ interface HiddenName {
   note: string | null;
 }
 
+/** Every identifier that shows a name now, listed or not (migration 015). */
+interface NamedIdentifier {
+  type: string;
+  normalized_value: string;
+  agreed_name: AgreedName;
+}
+
 interface RemovedIdentifier {
   type: string;
   normalized_value: string;
@@ -108,6 +123,8 @@ interface Board {
   removed: RemovedIdentifier[];
   /** Null before migration 015 is applied. */
   hiddenNames: HiddenName[] | null;
+  /** Null before migration 015 is applied. */
+  namedIdentifiers: NamedIdentifier[] | null;
 }
 
 /** What the public list is, shown on the cards and in the confirmations. */
@@ -179,6 +196,8 @@ export default function AdminDashboard() {
   const [board, setBoard] = useState<Board | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [nameLookupType, setNameLookupType] = useState<CheckType>("phone");
+  const [nameLookupValue, setNameLookupValue] = useState("");
 
   // Check authentication on mount
   useEffect(() => {
@@ -248,6 +267,7 @@ export default function AdminDashboard() {
           heldByDispute: boardData.heldByDispute || [],
           removed: boardData.removed || [],
           hiddenNames: Array.isArray(boardData.hiddenNames) ? boardData.hiddenNames : null,
+          namedIdentifiers: Array.isArray(boardData.namedIdentifiers) ? boardData.namedIdentifiers : null,
         });
       } else {
         console.error("Failed to fetch the leaderboard");
@@ -993,6 +1013,111 @@ export default function AdminDashboard() {
                     disabled={actionLoading === `${l.type}:${l.normalized_value}`}
                   >
                     Restore
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Every identifier that shows a name now, and hide by lookup (migration 015) */}
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>
+            Names shown publicly{board?.namedIdentifiers ? ` (${board.namedIdentifiers.length})` : ""}
+          </CardTitle>
+          <CardDescription>
+            Every phone number, bank account or email that shows a name anywhere on the site (its check page, the
+            lists and its share card), whether or not it is on the list above. {HIDE_NAME_EXPLAINED}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <form
+            className="flex flex-wrap items-end gap-2"
+            onSubmit={(e) => e.preventDefault()}
+            aria-label="Hide or show the name of any phone number, bank account or email"
+          >
+            <label className="text-sm space-y-1">
+              <span className="block text-muted-foreground">Type</span>
+              <select
+                className="h-9 rounded-md border bg-background px-2 text-sm"
+                value={nameLookupType}
+                onChange={(e) => setNameLookupType(e.target.value as CheckType)}
+              >
+                {CHECK_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {checkTypeLabel(t)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-sm space-y-1 flex-1 min-w-[12rem]">
+              <span className="block text-muted-foreground">Number, account or email</span>
+              <input
+                className="h-9 w-full rounded-md border bg-background px-2 text-sm font-mono"
+                value={nameLookupValue}
+                onChange={(e) => setNameLookupValue(e.target.value)}
+                placeholder="012-345 6789"
+              />
+            </label>
+            {(["hide_name", "restore_name"] as const).map((action) => (
+              <Button
+                key={action}
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={actionLoading !== null || nameLookupValue.trim() === ""}
+                onClick={() => {
+                  const canonical = canonicalizeIdentifier(nameLookupType, nameLookupValue.trim());
+                  if (!isValidCanonicalIdentifier(nameLookupType, canonical)) {
+                    alert(`That is not a ${checkTypeLabel(nameLookupType).toLowerCase()} the site can show.`);
+                    return;
+                  }
+                  handleBoard(action, checkTypeToDataType(nameLookupType), canonical);
+                }}
+              >
+                {action === "hide_name" ? "Hide the name" : "Show names again"}
+              </Button>
+            ))}
+          </form>
+          {board === null ? (
+            <p className="text-center text-muted-foreground py-8">Could not load the names</p>
+          ) : board.namedIdentifiers === null ? (
+            <p className="text-center text-muted-foreground py-8">
+              Names are off until database migration 015 is applied.
+            </p>
+          ) : board.namedIdentifiers.length === 0 ? (
+            <p className="text-center text-muted-foreground py-8">No name is shown anywhere</p>
+          ) : (
+            <div className="space-y-3 max-h-[600px] overflow-y-auto">
+              {board.namedIdentifiers.map((n) => (
+                <div
+                  key={`${n.type}:${n.normalized_value}`}
+                  className="p-4 rounded-lg border flex flex-wrap items-center justify-between gap-2"
+                >
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 text-sm">
+                      <Badge variant="outline">{n.type}</Badge>
+                      <span className="font-mono font-medium break-all">{n.normalized_value}</span>
+                    </div>
+                    <p className="text-sm">
+                      <span className="font-medium">{n.agreed_name.display}</span>
+                      {n.agreed_name.otherNames > 0 && (
+                        <span className="text-muted-foreground"> (+{n.agreed_name.otherNames} other)</span>
+                      )}
+                      <span className="block text-xs text-muted-foreground">
+                        Shown publicly: {agreedNameQualifier(n.agreed_name, "en")}
+                      </span>
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => handleBoard("hide_name", n.type, n.normalized_value)}
+                    disabled={actionLoading === `${n.type}:${n.normalized_value}`}
+                  >
+                    Hide the name
                   </Button>
                 </div>
               ))}

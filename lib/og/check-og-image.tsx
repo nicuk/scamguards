@@ -136,9 +136,14 @@ function ellipsizeMiddle(text: string, fontSize: number, prefix = ""): string {
 export const HEADLINE_ONE_LINE_MAX = 104;
 export const HEADLINE_TWO_LINE_MAX = 52;
 export const HEADLINE_MIN = 40;
-/** With a name under it the identifier gives up a little height. */
-export const HEADLINE_ONE_LINE_MAX_NAMED = 88;
-export const HEADLINE_TWO_LINE_MAX_NAMED = 46;
+/**
+ * With a name under it the identifier gives up height, so the card keeps
+ * the same 64 px rhythm (brand row, then 56 px, then the block centred in
+ * what is left) with or without a name.
+ */
+export const HEADLINE_ONE_LINE_MAX_NAMED = 60;
+export const HEADLINE_TWO_LINE_MAX_NAMED = 34;
+export const HEADLINE_MIN_NAMED = 32;
 
 export interface HeadlineLayout {
   lines: string[];
@@ -150,39 +155,41 @@ export interface HeadlineLayout {
  * when that would be smaller than 64 px, two lines (up to 52 px). Emails
  * break only before the "@" (local part, then "@domain"); bank accounts only
  * between their groups of four; phones never. If a line still overflows at
- * 40 px its middle is cut, the email's local part first.
+ * 40 px its middle is cut, the email's local part first. With a name: up to
+ * 60 px on one line (two lines below 52 px), 34 px on two, 32 px at least.
  */
 export function layoutHeadline(type: CheckType, headline: string, named = false): HeadlineLayout {
   const oneMax = named ? HEADLINE_ONE_LINE_MAX_NAMED : HEADLINE_ONE_LINE_MAX;
   const twoMax = named ? HEADLINE_TWO_LINE_MAX_NAMED : HEADLINE_TWO_LINE_MAX;
+  const min = named ? HEADLINE_MIN_NAMED : HEADLINE_MIN;
   const one = fitSize([headline], oneMax);
-  if (one >= 64 || type === "phone") return { lines: [headline], fontSize: Math.max(one, HEADLINE_MIN) };
+  if (one >= (named ? 52 : 64) || type === "phone") return { lines: [headline], fontSize: Math.max(one, min) };
 
   if (type === "account") {
     const groups = headline.split(" ");
     const half = Math.ceil(groups.length / 2);
     const lines = [groups.slice(0, half).join(" "), groups.slice(half).join(" ")].filter(Boolean);
-    return { lines, fontSize: Math.max(fitSize(lines, twoMax), HEADLINE_MIN) };
+    return { lines, fontSize: Math.max(fitSize(lines, twoMax), min) };
   }
 
   const at = headline.lastIndexOf("@");
   if (at <= 0) {
-    const size = Math.max(fitSize([headline], twoMax), HEADLINE_MIN);
+    const size = Math.max(fitSize([headline], twoMax), min);
     return { lines: [textWidth(headline, size) <= HEADLINE_MAX_WIDTH ? headline : ellipsizeMiddle(headline, size)], fontSize: size };
   }
   let local = headline.slice(0, at);
   let domain = headline.slice(at + 1);
-  const size = Math.max(fitSize([local, "@" + domain], twoMax), HEADLINE_MIN);
+  const size = Math.max(fitSize([local, "@" + domain], twoMax), min);
   if (textWidth(local, size) > HEADLINE_MAX_WIDTH) local = ellipsizeMiddle(local, size);
   if (textWidth("@" + domain, size) > HEADLINE_MAX_WIDTH) domain = ellipsizeMiddle(domain, size, "@");
   return { lines: [local, "@" + domain], fontSize: size };
 }
 
-export const NAME_MAX = 32;
-export const NAME_MIN = 24;
-export const QUALIFIER_MAX = 20;
-export const QUALIFIER_MIN = 16;
-const OTHERS_FONT = 20;
+export const NAME_MAX = 26;
+export const NAME_MIN = 20;
+export const QUALIFIER_MAX = 17;
+export const QUALIFIER_MIN = 14;
+export const OTHERS_FONT = 17;
 
 export interface NameLayout {
   text: string;
@@ -204,9 +211,9 @@ function ellipsizeEnd(text: string, fontSize: number, width: number): string {
 }
 
 /**
- * The name line under the identifier: as large as fits between 24 and
- * 32 px (cut at the end with "…" if it still does not), any "+N other names"
- * after it, and the bilingual qualifier on one line below, 16 to 20 px.
+ * The name line under the identifier: as large as fits between 20 and
+ * 26 px (cut at the end with "…" if it still does not), any "+N other names"
+ * after it, and the bilingual qualifier on one line below, 14 to 17 px.
  */
 export function layoutName(name: AgreedName): NameLayout {
   const others = name.otherNames > 0
@@ -300,7 +307,7 @@ export function CheckOgImage({ subject }: { subject: CheckOgSubject }) {
         <div style={{ display: "flex", fontSize: 26, color: MUTED }}>scamguards.app</div>
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center", marginTop: named ? 24 : 56, marginBottom: named ? 12 : 20 }}>
+      <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center", marginTop: 56, marginBottom: 20 }}>
         <div style={{ display: "flex", fontSize: 22, color: MUTED, letterSpacing: 3, textTransform: "uppercase" }}>
           {`${typeNoun(subject.type, "en")} · ${typeNoun(subject.type, "ms")}`}
         </div>
@@ -322,7 +329,7 @@ export function CheckOgImage({ subject }: { subject: CheckOgSubject }) {
           ))}
         </div>
         {nameLayout && (
-          <div style={{ display: "flex", flexDirection: "column", marginTop: 8 }}>
+          <div style={{ display: "flex", flexDirection: "column", marginTop: 6 }}>
             <div style={{ display: "flex", alignItems: "baseline", whiteSpace: "nowrap" }}>
               <div style={{ display: "flex", fontSize: nameLayout.fontSize, color: SOFT, textShadow: heavy(SOFT, 0.75) }}>
                 {nameLayout.text}
@@ -341,20 +348,20 @@ export function CheckOgImage({ subject }: { subject: CheckOgSubject }) {
             display: "flex",
             flexDirection: "column",
             alignSelf: "flex-start",
-            marginTop: named ? 14 : 18,
-            padding: "6px 22px 8px",
+            marginTop: named ? 10 : 18,
+            padding: named ? "4px 22px 6px" : "6px 22px 8px",
             borderRadius: 20,
             backgroundColor: "rgba(245, 158, 11, 0.16)",
             border: "2px solid rgba(251, 191, 36, 0.75)",
           }}
         >
-          <div style={{ display: "flex", whiteSpace: "nowrap", color: "#fde68a", fontSize: 34, textShadow: heavy("#fde68a", 1) }}>
+          <div style={{ display: "flex", whiteSpace: "nowrap", color: "#fde68a", fontSize: named ? 30 : 34, textShadow: heavy("#fde68a", 1) }}>
             {reportersEn}
           </div>
-          <div style={{ display: "flex", whiteSpace: "nowrap", color: "#fef3c7", fontSize: 21, marginTop: 2 }}>{reportersMs}</div>
+          <div style={{ display: "flex", whiteSpace: "nowrap", color: "#fef3c7", fontSize: named ? 19 : 21, marginTop: 2 }}>{reportersMs}</div>
         </div>
         {types.length > 0 && (
-          <div style={{ display: "flex", alignItems: "center", marginTop: 14 }}>
+          <div style={{ display: "flex", alignItems: "center", marginTop: named ? 10 : 14 }}>
             <div style={{ display: "flex", fontSize: LABEL_FONT, color: SOFT, marginRight: 14 }}>{REPORTED_AS_LABEL}</div>
             {types.map((t) => (
               <div

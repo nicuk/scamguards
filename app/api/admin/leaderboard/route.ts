@@ -7,7 +7,7 @@ import {
   parseLeaderboardAction,
   type LeaderboardChange,
 } from "@/lib/moderation";
-import { getHiddenNames, isMissingFunction, readAgreedNames } from "@/lib/agreed-names-data";
+import { getHiddenNames, getNamedIdentifiers, isMissingFunction, readAgreedNames } from "@/lib/agreed-names-data";
 import { nameKey } from "@/lib/agreed-names";
 import {
   getLeaderboardAdmin,
@@ -35,8 +35,9 @@ export const dynamic = "force-dynamic";
  * for one identifier (migration 015), keeping the identifier on the list,
  * or show it again. Audited the same way. Before 015 is applied: 503.
  *
- * GET also gives each listed row's agreed name (agreed_name, or null) and
- * the hidden names (hiddenNames; null before 015 is applied).
+ * GET also gives each listed row's agreed name (agreed_name, or null), every
+ * identifier that shows a name now, listed or not (namedIdentifiers), and
+ * the hidden names (hiddenNames); both null before 015 is applied.
  */
 const RPC: Record<LeaderboardChange["action"], string> = {
   remove_identifier: "admin_remove_identifier",
@@ -55,10 +56,11 @@ const isNameAction = (a: LeaderboardChange["action"]) => a === "hide_name" || a 
 export async function GET() {
   try {
     if (!(await getAdminEmail())) return notAuthorized();
-    const [rows, removed, hiddenNames] = await Promise.all([
+    const [rows, removed, hiddenNames, namedIdentifiers] = await Promise.all([
       getLeaderboardAdmin(100),
       getRemovedIdentifiers(),
       getHiddenNames(),
+      getNamedIdentifiers(),
     ]);
     const onList = rows.filter((r) => r.state === "public");
     // never throws: no names before 015, or when the read fails (logged)
@@ -68,6 +70,7 @@ export async function GET() {
       heldByDispute: rows.filter((r) => r.state === "disputed"),
       removed,
       hiddenNames,
+      namedIdentifiers,
     });
   } catch (error) {
     console.error("Admin leaderboard API error:", error);

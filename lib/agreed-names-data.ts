@@ -94,6 +94,41 @@ export interface HiddenName {
   note: string | null;
 }
 
+export interface NamedIdentifier {
+  /** The database type: phone, email or bank_account. */
+  type: string;
+  normalized_value: string;
+  agreed_name: AgreedName;
+}
+
+/** At most this many identifiers in the dashboard's list of shown names. */
+export const NAMED_LIST_LIMIT = 500;
+
+/**
+ * Every identifier that shows a name now (any identifier, not only the
+ * list's top 100), newest report first, for the dashboard: each can have its
+ * name hidden. Null when the function is not there yet (migration 015 not
+ * applied). Throws on any other failure, like the dashboard's other reads.
+ */
+export async function getNamedIdentifiers(client?: RpcClient): Promise<NamedIdentifier[] | null> {
+  const { data, error } = await (client ?? createAdminClient()).rpc("get_named_identifier_candidates", {
+    p_limit: NAMED_LIST_LIMIT,
+  });
+  if (error) {
+    if (isMissingFunction(error)) return null;
+    throw new Error(`get_named_identifier_candidates: ${error.message}`);
+  }
+  const out: NamedIdentifier[] = [];
+  const rows = Array.isArray(data) ? (data as Array<{ type?: unknown; normalized_value?: unknown }>) : [];
+  const names = agreedNamesFromRows(rows);
+  for (const row of rows) {
+    if (typeof row?.type !== "string" || typeof row.normalized_value !== "string") continue;
+    const name = names.get(nameKey(row.type, row.normalized_value));
+    if (name) out.push({ type: row.type, normalized_value: row.normalized_value, agreed_name: name });
+  }
+  return out;
+}
+
 /** Postgres / PostgREST "no such table": 015 is not applied yet. */
 function isMissingTable(error: { code?: string; message?: string }): boolean {
   return error.code === "42P01" || error.code === "PGRST205" || /could not find the table|relation .* does not exist/i.test(error.message ?? "");

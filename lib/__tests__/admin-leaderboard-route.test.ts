@@ -12,6 +12,8 @@ const state = vi.hoisted(() => ({
   rpcArgs: [] as unknown[],
   hidden: { data: [] as unknown[] | null, error: null as null | { code?: string; message: string } },
   candidates: { data: [] as unknown[] | null, error: null as null | { code?: string; message: string } },
+  named: { data: [] as unknown[] | null, error: null as null | { code?: string; message: string } },
+  namedArgs: [] as unknown[],
 }));
 
 vi.mock("@/lib/admin-session", async (importOriginal) => ({
@@ -23,6 +25,10 @@ vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     rpc: async (name: string, args: unknown) => {
       if (name === "get_reported_name_candidates") return state.candidates;
+      if (name === "get_named_identifier_candidates") {
+        state.namedArgs.push(args);
+        return state.named;
+      }
       state.rpcCalls.push(name);
       state.rpcArgs.push(args);
       return state.rpc;
@@ -75,6 +81,8 @@ beforeEach(() => {
   state.rpcArgs = [];
   state.hidden = { data: [], error: null };
   state.candidates = { data: [], error: null };
+  state.named = { data: [], error: null };
+  state.namedArgs = [];
   refreshLeaderboard.mockReset();
   revalidatePath.mockReset();
 });
@@ -146,11 +154,20 @@ describe("hiding the name shown for an identifier (migration 015)", () => {
     expect(state.rpcCalls).toEqual([]);
   });
 
-  it("GET gives each listed row its agreed name and the hidden names; before 015, null and no name", async () => {
-    state.candidates = {
+  const twoSources = (name: string) => [
+    { name_type: "name", name_value: name, source_no: 1, reported_at: "2026-12-01T00:00:00Z" },
+    { name_type: "name", name_value: name, source_no: 2, reported_at: "2026-12-02T00:00:00Z" },
+  ];
+
+  it("GET gives each listed row its agreed name, every identifier that shows a name, and the hidden names; before 015, null and no name", async () => {
+    state.candidates = { data: [{ type: "phone", normalized_value: "60123456789", candidates: twoSources("Ahmad Faizal") }], error: null };
+    state.named = {
       data: [
-        { type: "phone", normalized_value: "60123456789", name_type: "name", name_value: "Ahmad Faizal", source_no: 1, reported_at: "2026-12-01T00:00:00Z" },
-        { type: "phone", normalized_value: "60123456789", name_type: "name", name_value: "Ahmad Faizal", source_no: 2, reported_at: "2026-12-02T00:00:00Z" },
+        // not on the list's top 100, still shows a name: listed for the moderator
+        { type: "bank_account", normalized_value: "5550002222", candidates: twoSources("Kumar Selvam") },
+        { type: "phone", normalized_value: "60123456789", candidates: twoSources("Ahmad Faizal") },
+        // candidates that do not agree: not listed
+        { type: "email", normalized_value: "x@y.my", candidates: [twoSources("Lim Mei Ling")[0]] },
       ],
       error: null,
     };
@@ -158,13 +175,33 @@ describe("hiding the name shown for an identifier (migration 015)", () => {
     let body = await (await GET()).json();
     expect(body.onList[0].agreed_name).toMatchObject({ display: "Ahmad Faizal", sources: 2 });
     expect(body.hiddenNames).toHaveLength(1);
+    expect(body.namedIdentifiers).toEqual([
+      { type: "bank_account", normalized_value: "5550002222", agreed_name: { kind: "person", display: "Kumar Selvam", sources: 2, otherNames: 0 } },
+      { type: "phone", normalized_value: "60123456789", agreed_name: { kind: "person", display: "Ahmad Faizal", sources: 2, otherNames: 0 } },
+    ]);
+    expect(state.namedArgs).toEqual([{ p_limit: 500 }]);
 
     state.candidates = { data: null, error: { code: "PGRST202", message: "Could not find the function" } };
+    state.named = { data: null, error: { code: "PGRST202", message: "Could not find the function" } };
     state.hidden = { data: null, error: { code: "PGRST205", message: "Could not find the table" } };
     const res = await GET();
     expect(res.status).toBe(200);
     body = await res.json();
     expect(body.onList[0].agreed_name).toBeNull();
     expect(body.hiddenNames).toBeNull();
+    expect(body.namedIdentifiers).toBeNull();
+  });
+
+  it("GET fails loudly (500, logged) when listing the named identifiers fails for another reason", async () => {
+    state.named = { data: null, error: { code: "57014", message: "statement timeout" } };
+    const res = await GET();
+    expect(res.status).toBe(500);
+    expect(console.error).toHaveBeenCalled();
+  });
+
+  it("a name can be hidden for an identifier off the list: the dashboard's lookup posts the canonical value", async () => {
+    expect(await post({ action: "hide_name", type: "email", normalized_value: "seller@x.my", note: "real person" })).toBe(200);
+    expect(state.rpcCalls).toEqual(["admin_hide_reported_name"]);
+    expect(state.rpcArgs).toEqual([{ p_type: "email", p_normalized_value: "seller@x.my", p_admin: "mod@example.com", p_note: "real person" }]);
   });
 });

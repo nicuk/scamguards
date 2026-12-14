@@ -11,7 +11,7 @@
  * which name, if any, is agreed. Pure functions, no I/O, safe in a client
  * bundle (the copy is used there).
  *
- * Matching only (the shown spelling is one a reporter typed):
+ * Matching only:
  *   - NFKC, case-folded, invisible / control characters dropped,
  *     punctuation removed, whitespace collapsed;
  *   - leading honorifics dropped (encik, puan, mr, dr, dato ...), and the
@@ -20,22 +20,32 @@
  *   - for a company, trailing suffixes dropped (sdn bhd, berhad,
  *     enterprise, ent, plt, (m) ...).
  * Not a name, never matched: 6 or more digits, an "@", a URL, a generic
- * word ("scammer", "penipu", "unknown", "tak tahu", "n/a" ...), a bank or
- * e-wallet name alone, or fewer than 2 words and 5 letters after the steps
- * above ("Ali" alone never qualifies).
+ * word ("scammer", "penipu", "unknown", "tak tahu", "n/a" ...), an insult
+ * ("bodoh", "babi", "idiot" ...) or an address word ("jalan", "taman",
+ * "lot" ...) as any word, a bank or e-wallet name alone, or fewer than 2
+ * words and 5 letters after the steps above ("Ali" alone never qualifies),
+ * unless it has 2 or more Han characters ("陈伟" qualifies).
  *
  * Agreed: 2 or more separate sources gave the same matching form (person
  * and company names are kept apart). With several agreed names, the one with
- * the most sources is shown (tie: the most recently given), and the others
- * only as a count. Shown with its qualifier every time
- * (agreedNameQualifier): it may be fake or stolen.
+ * the most sources is shown (tie: the most recently given, then
+ * alphabetical), and the others only as a count. Shown with its qualifier
+ * every time (agreedNameQualifier): it may be fake or stolen.
+ *
+ * The shown text is never one reporter's choice (displayName): only
+ * letters, combining marks, spaces and ' . - / ( ) & , are kept; a spelling
+ * is shown only when 2 or more separate sources typed it (ignoring case and
+ * spacing), and its exact capitals only when 2 or more typed those too;
+ * otherwise the matching form is shown, title-cased (so an honorific,
+ * "bin" / "binti" or a company suffix one reporter added is not shown).
+ * How often a source repeats itself never matters.
  */
 
 export type NameKind = "person" | "company";
 
 export interface AgreedName {
   kind: NameKind;
-  /** The spelling most of its sources typed, title-cased when typed in one case. */
+  /** What displayName chose: a spelling 2+ sources typed, else the matching form, title-cased. */
   display: string;
   /** Separate reporters who gave it (2 or more). */
   sources: number;
@@ -43,14 +53,23 @@ export interface AgreedName {
   otherNames: number;
 }
 
-/** One row of get_reported_name_candidates (migration 015). */
-export interface NameCandidateRow {
-  type: string;
-  normalized_value: string;
+/** One name given with an identifier on a counted report (migration 015). */
+export interface NameCandidateJson {
   name_type: string;
   name_value: string;
   source_no: number;
   reported_at: string;
+}
+
+/**
+ * One row of get_reported_name_candidates / get_named_identifier_candidates
+ * (migration 015): one identifier, all its candidates (so PostgREST's
+ * max-rows cap can never cut an identifier short).
+ */
+export interface NameCandidateRow {
+  type: string;
+  normalized_value: string;
+  candidates: NameCandidateJson[];
 }
 
 /** The fewest separate sources that make a name agreed. */
@@ -76,6 +95,11 @@ const NOT_WORD = re(String.raw`[^\p{L}\p{M}\p{N}\s]`, "gu");
 const WORD_START = re(String.raw`(^|[-(])(\p{Ll})`, "gu");
 const HAS_UPPER = re(String.raw`\p{Lu}`, "u");
 const HAS_LOWER = re(String.raw`\p{Ll}`, "u");
+const HAN = re(String.raw`\p{Script=Han}`, "gu");
+// What a shown name may contain: letters, combining marks, spaces and
+// ' . - / ( ) & , (anything else, digits and emoji included, is dropped)
+const NOT_SHOWN = re(String.raw`[^\p{L}\p{M}\s'.\-/()&,]`, "gu");
+const EDGE_PUNCT = re(String.raw`^[\s'.\-/&,]+|[\s'\-/&,]+$`, "gu");
 
 /** NFKC, control / format / invisible characters dropped, whitespace collapsed. */
 export function cleanSpelling(raw: string): string {
@@ -95,6 +119,19 @@ const SLASH_PARTICLES = /(^|\s)(?:a\s*\/\s*[lp]|s\s*\/\s*o|d\s*\/\s*o)(?=\s|$)/g
 const COMPANY_SUFFIXES = new Set([
   "sdn", "bhd", "berhad", "sendirian", "enterprise", "enterprises", "ent", "plt", "ltd", "limited",
   "pte", "co", "m",
+]);
+
+// Not a name when any word is one of these: insults (Malay, English,
+// romanised Chinese dialects) and address words.
+const INSULTS = new Set([
+  "bodoh", "babi", "sial", "bangsat", "anjing", "pukimak", "puki", "pukima", "lancau", "lanjiao", "lanjiau",
+  "cibai", "chibai", "cipai", "kanina", "knn", "kninabeh", "nabeh", "celaka", "keparat", "sundal", "jahanam",
+  "bangang", "bengap", "bebal", "bahlul", "sohai", "stupid", "idiot", "bastard", "moron", "dumb", "fuck",
+  "fucker", "fucking", "fk", "shit", "bitch", "asshole", "jerk", "loser", "thief", "pencuri", "penyamun",
+]);
+const ADDRESS_WORDS = new Set([
+  "jalan", "jln", "lorong", "lrg", "taman", "tmn", "kampung", "kampong", "kg", "blok", "no", "lot",
+  "tingkat", "persiaran", "lebuh",
 ]);
 
 // Values that are not a name. Matched as whole words in the matching form.
@@ -142,6 +179,7 @@ export function nameMatchKey(kind: NameKind, raw: string): string | null {
     .filter(Boolean);
 
   if (GENERIC_PHRASES.some((p) => hasPhrase(tokens, p))) return null;
+  if (tokens.some((t) => INSULTS.has(t) || ADDRESS_WORDS.has(t))) return null;
   const bankCore = tokens.filter((t) => !BANK_FILLER.has(t)).join(" ");
   if (BANK_NAMES.has(bankCore)) return null;
 
@@ -164,7 +202,8 @@ export function nameMatchKey(kind: NameKind, raw: string): string | null {
   if (tokens.length === 0) return null;
   const letters = (tokens.join("").match(LETTER) ?? []).length;
   if (letters === 0) return null;
-  if (tokens.length < 2 && letters < MIN_NAME_LETTERS) return null;
+  const han = (tokens.join("").match(HAN) ?? []).length;
+  if (tokens.length < 2 && letters < MIN_NAME_LETTERS && han < 2) return null;
   return tokens.join(" ");
 }
 
@@ -211,10 +250,46 @@ const time = (iso: string) => {
   return Number.isNaN(t) ? 0 : t;
 };
 
+/**
+ * A spelling as it may be shown: NFKC, invisible characters dropped, then
+ * only letters, combining marks, spaces and ' . - / ( ) & , kept (digits,
+ * emoji and other symbols dropped), whitespace collapsed, stray punctuation
+ * trimmed from the ends.
+ */
+export function shownCharacters(raw: string): string {
+  return cleanSpelling(raw).replace(NOT_SHOWN, " ").replace(SPACES, " ").replace(EDGE_PUNCT, "").trim();
+}
+
+type Tally = { sources: Set<number>; latest: number };
+const tally = (): Tally => ({ sources: new Set(), latest: 0 });
+const add = (t: Tally, sourceNo: number, at: number) => {
+  t.sources.add(sourceNo);
+  t.latest = Math.max(t.latest, at);
+};
+/** Most sources, then most recent, then alphabetical. Never how many rows. */
+function best<T extends Tally>(entries: Array<[string, T]>, min: number): [string, T] | null {
+  const ok = entries.filter(([, t]) => t.sources.size >= min);
+  ok.sort(([aText, a], [bText, b]) => b.sources.size - a.sources.size || b.latest - a.latest || (aText < bText ? -1 : aText > bText ? 1 : 0));
+  return ok[0] ?? null;
+}
+
+type SpellingGroup = Tally & { exact: Map<string, Tally> };
+
+/**
+ * The text shown for an agreed name: a spelling (case and spacing ignored)
+ * that 2 or more of its sources typed, with the capitals 2 or more typed
+ * if any did (title-cased otherwise); else the matching form, title-cased.
+ */
+function displayName(key: string, spellings: Map<string, SpellingGroup>): string {
+  const spelling = best(Array.from(spellings.entries()), MIN_AGREEING_SOURCES);
+  if (!spelling) return titleCaseName(key);
+  const exact = best(Array.from(spelling[1].exact.entries()), MIN_AGREEING_SOURCES);
+  return titleCaseName(exact ? exact[0] : spelling[0]);
+}
+
 /** The agreed name among one identifier's candidates, or null. */
 export function agreeOnName(candidates: NameCandidate[]): AgreedName | null {
-  type Spelling = { sources: Set<number>; rows: number; latest: number };
-  type Group = { kind: NameKind; key: string; sources: Set<number>; latest: number; spellings: Map<string, Spelling> };
+  type Group = Tally & { kind: NameKind; key: string; spellings: Map<string, SpellingGroup> };
   const groups = new Map<string, Group>();
 
   for (const c of candidates) {
@@ -225,20 +300,25 @@ export function agreeOnName(candidates: NameCandidate[]): AgreedName | null {
     const at = time(c.reportedAt);
     let g = groups.get(id);
     if (!g) {
-      g = { kind: c.kind, key, sources: new Set(), latest: 0, spellings: new Map() };
+      g = { kind: c.kind, key, ...tally(), spellings: new Map() };
       groups.set(id, g);
     }
-    g.sources.add(c.sourceNo);
-    g.latest = Math.max(g.latest, at);
-    const spelling = cleanSpelling(c.value);
-    let s = g.spellings.get(spelling);
+    add(g, c.sourceNo, at);
+    const shown = shownCharacters(c.value);
+    if (!shown) continue;
+    const folded = shown.toLowerCase();
+    let s = g.spellings.get(folded);
     if (!s) {
-      s = { sources: new Set(), rows: 0, latest: 0 };
-      g.spellings.set(spelling, s);
+      s = { ...tally(), exact: new Map() };
+      g.spellings.set(folded, s);
     }
-    s.sources.add(c.sourceNo);
-    s.rows++;
-    s.latest = Math.max(s.latest, at);
+    add(s, c.sourceNo, at);
+    let e = s.exact.get(shown);
+    if (!e) {
+      e = tally();
+      s.exact.set(shown, e);
+    }
+    add(e, c.sourceNo, at);
   }
 
   const agreed = Array.from(groups.values())
@@ -246,41 +326,42 @@ export function agreeOnName(candidates: NameCandidate[]): AgreedName | null {
     .sort((a, b) => b.sources.size - a.sources.size || b.latest - a.latest || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
   if (agreed.length === 0) return null;
 
-  const best = agreed[0];
-  const [spelling] = Array.from(best.spellings.entries()).sort(
-    ([aText, a], [bText, b]) =>
-      b.sources.size - a.sources.size || b.rows - a.rows || b.latest - a.latest || (aText < bText ? -1 : aText > bText ? 1 : 0)
-  )[0];
+  const top = agreed[0];
   return {
-    kind: best.kind,
-    display: titleCaseName(spelling),
-    sources: best.sources.size,
+    kind: top.kind,
+    display: displayName(top.key, top.spellings),
+    sources: top.sources.size,
     otherNames: agreed.length - 1,
   };
 }
 
 /**
  * Agreed names per identifier ("type:value", as storyKey) from the rows of
- * get_reported_name_candidates. Rows of any other shape are skipped.
+ * get_reported_name_candidates / get_named_identifier_candidates, in row
+ * order. Rows and candidates of any other shape are skipped.
  */
 export function agreedNamesFromRows(rows: unknown): Map<string, AgreedName> {
   const byKey = new Map<string, NameCandidate[]>();
   if (Array.isArray(rows)) {
-    for (const raw of rows as Partial<NameCandidateRow>[]) {
-      if (!raw || typeof raw !== "object") continue;
-      if (typeof raw.type !== "string" || typeof raw.normalized_value !== "string") continue;
-      if (raw.name_type !== "name" && raw.name_type !== "company") continue;
-      if (typeof raw.name_value !== "string" || typeof raw.reported_at !== "string") continue;
-      const sourceNo = Number(raw.source_no);
-      if (!Number.isInteger(sourceNo)) continue;
-      const key = nameKey(raw.type, raw.normalized_value);
+    for (const row of rows as Partial<NameCandidateRow>[]) {
+      if (!row || typeof row !== "object") continue;
+      if (typeof row.type !== "string" || typeof row.normalized_value !== "string") continue;
+      if (!Array.isArray(row.candidates)) continue;
+      const key = nameKey(row.type, row.normalized_value);
       const list = byKey.get(key) ?? [];
-      list.push({
-        kind: raw.name_type === "company" ? "company" : "person",
-        value: raw.name_value,
-        sourceNo,
-        reportedAt: raw.reported_at,
-      });
+      for (const raw of row.candidates as Partial<NameCandidateJson>[]) {
+        if (!raw || typeof raw !== "object") continue;
+        if (raw.name_type !== "name" && raw.name_type !== "company") continue;
+        if (typeof raw.name_value !== "string" || typeof raw.reported_at !== "string") continue;
+        const sourceNo = Number(raw.source_no);
+        if (!Number.isInteger(sourceNo)) continue;
+        list.push({
+          kind: raw.name_type === "company" ? "company" : "person",
+          value: raw.name_value,
+          sourceNo,
+          reportedAt: raw.reported_at,
+        });
+      }
       byKey.set(key, list);
     }
   }

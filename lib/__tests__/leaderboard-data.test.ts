@@ -277,8 +277,14 @@ describe("agreed names on the list (migration 015)", () => {
   it("reads the names for the whole list in one call and adds the agreed one to each row", async () => {
     nameRpc.mockResolvedValue({
       data: [
-        { type: "phone", normalized_value: "60123456789", name_type: "name", name_value: "AHMAD FAIZAL", source_no: 1, reported_at: "2026-12-01T00:00:00Z" },
-        { type: "phone", normalized_value: "60123456789", name_type: "name", name_value: "ahmad faizal", source_no: 2, reported_at: "2026-12-02T00:00:00Z" },
+        {
+          type: "phone",
+          normalized_value: "60123456789",
+          candidates: [
+            { name_type: "name", name_value: "AHMAD FAIZAL", source_no: 1, reported_at: "2026-12-01T00:00:00Z" },
+            { name_type: "name", name_value: "ahmad faizal", source_no: 2, reported_at: "2026-12-02T00:00:00Z" },
+          ],
+        },
       ],
       error: null,
     });
