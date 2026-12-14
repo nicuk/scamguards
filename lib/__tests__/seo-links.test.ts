@@ -164,12 +164,14 @@ describe("facts a reviewer could not confirm stay out", () => {
     /14-30 (working days|hari bekerja)/i,
   ];
 
-  it.each([
+  const copy: [string, string][] = [
     ["guides, posts and landing pages", corpus],
     ...["public/llms.txt", "lib/i18n.ts", ...sourceFilesUnder("app"), ...sourceFilesUnder("components")].map(
-      (file) => [file, readFileSync(join(__dirname, "..", "..", file), "utf8")] as const
+      (file): [string, string] => [file, readFileSync(join(REPO, file), "utf8")]
     ),
-  ])("%s state no unsourced recovery deadline or odds", (_name, text) => {
+  ];
+
+  it.each(copy)("%s state no unsourced recovery deadline or odds", (_name, text) => {
     for (const pattern of UNSOURCED_RECOVERY_TIMING) expect(text, String(pattern)).not.toMatch(pattern);
   });
 
