@@ -39,6 +39,7 @@ import {
   type CheckPageFacts,
 } from "@/lib/check-page-seo";
 import { CHECK_INDEX_LINKS, guidePathForScamTypeKey } from "@/lib/internal-links";
+import { ShareControl } from "@/components/leaderboard/share-control";
 
 // Rendered on first request, then cached for at most 5 minutes (ISR).
 // Moderator changes clear the cache at once (refreshAllCheckPages in the
@@ -267,6 +268,22 @@ export default async function CheckPage({
           <p className="mt-2 text-sm text-muted-foreground">
             Also written as {alternateForms.join(", ")}.
           </p>
+        )}
+        {/* No share button once a dispute was upheld or a moderator took it
+            off the list (the same rule that makes the page noindex). */}
+        {!checkPageRobots(aggregate) && (
+          <div className="mt-3">
+            <ShareControl
+              checkType={type}
+              canonical={canonical}
+              display={display}
+              distinctSources={aggregate.distinctSources}
+              surface="check_page"
+              align="start"
+              labelAlways
+              className="-ml-2.5 inline-block"
+            />
+          </div>
         )}
       </header>
 

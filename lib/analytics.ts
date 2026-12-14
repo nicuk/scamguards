@@ -51,6 +51,17 @@ export const EVENT_SPECS = {
   },
   /** The WhatsApp share button on the thank-you screen. */
   report_shared: { channel: ["whatsapp"] },
+  /**
+   * A share of a reported identifier's check page, from the home Top 10, the
+   * most-reported list or the check page. Never the identifier itself: its
+   * type, its rank on the list (none on the check page) and the channel.
+   */
+  leaderboard_shared: {
+    channel: ["whatsapp", "facebook", "copy", "native"],
+    id_type: ["phone", "email", "bank_account"],
+    rank: "number",
+    surface: ["home_top10", "most_reported", "check_page"],
+  },
 } as const satisfies Record<string, EventSpec>;
 
 export type AnalyticsEvent = keyof typeof EVENT_SPECS;

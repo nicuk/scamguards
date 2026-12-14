@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { ArrowRight, ListOrdered } from "lucide-react";
 import { HeatBadge } from "@/components/leaderboard/heat-badge";
+import { EntryStory } from "@/components/leaderboard/entry-story";
+import { ShareControl } from "@/components/leaderboard/share-control";
 import { useLanguage } from "@/lib/language-context";
 import { scamTypeList } from "@/components/leaderboard/leaderboard-list";
 import type { LeaderboardEntry } from "@/lib/leaderboard";
@@ -80,8 +82,19 @@ export function MostReportedTop10View({ entries }: { entries: LeaderboardEntry[]
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     {c.categories}: {scamTypeList(e.scamTypes, lang)}
                   </p>
+                  <EntryStory story={e.story} className="mt-2" />
                 </div>
-                <HeatBadge level={e.heatLevel} className="hidden sm:inline-flex" />
+                <div className="-my-1 -mr-1 flex flex-shrink-0 items-center gap-1 sm:-mr-2">
+                  <HeatBadge level={e.heatLevel} className="hidden sm:inline-flex" />
+                  <ShareControl
+                    checkType={e.checkType}
+                    canonical={e.canonical}
+                    display={e.display}
+                    distinctSources={e.distinctSources}
+                    rank={e.rank}
+                    surface="home_top10"
+                  />
+                </div>
               </li>
             ))}
           </ol>

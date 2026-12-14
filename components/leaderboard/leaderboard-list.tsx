@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { HeatBadge } from "@/components/leaderboard/heat-badge";
+import { EntryStory } from "@/components/leaderboard/entry-story";
+import { ShareControl } from "@/components/leaderboard/share-control";
 import {
   formatReportDate,
   scamTypeShortLabel,
@@ -35,14 +37,25 @@ export function LeaderboardList({
               {e.rank}
             </span>
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <Link
-                  href={e.path}
-                  className={`[overflow-wrap:anywhere] rounded-sm text-base font-semibold underline-offset-4 hover:text-primary hover:underline ${FOCUS_RING}`}
-                >
-                  {e.display}
-                </Link>
-                <HeatBadge level={e.heatLevel} />
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 pt-1.5">
+                  <Link
+                    href={e.path}
+                    className={`[overflow-wrap:anywhere] rounded-sm text-base font-semibold underline-offset-4 hover:text-primary hover:underline ${FOCUS_RING}`}
+                  >
+                    {e.display}
+                  </Link>
+                  <HeatBadge level={e.heatLevel} />
+                </div>
+                <ShareControl
+                  checkType={e.checkType}
+                  canonical={e.canonical}
+                  display={e.display}
+                  distinctSources={e.distinctSources}
+                  rank={e.rank}
+                  surface="most_reported"
+                  className="-mr-2 flex-shrink-0"
+                />
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
                 {e.typeLabel} · Reported as: {scamTypeList(e.scamTypes)}
@@ -71,6 +84,7 @@ export function LeaderboardList({
                   </dd>
                 </div>
               </dl>
+              <EntryStory story={e.story} className="mt-3" />
             </div>
           </div>
         </li>
