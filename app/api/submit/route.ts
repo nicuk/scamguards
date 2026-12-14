@@ -26,6 +26,8 @@ import {
   type IdentifierTrust,
 } from "@/lib/trust";
 import { SCAM_TYPES } from "@/lib/constants";
+import { scoreReportDetail } from "@/lib/report-detail";
+import { refreshLeaderboard } from "@/lib/leaderboard-data";
 
 export const dynamic = "force-dynamic";
 
@@ -79,14 +81,42 @@ async function recentTemplateCounts(
   };
 }
 
+/** Trust per data point; null where the lookup failed (logged in fetchIdentifierTrust). */
 async function trustFor(
   admin: AdminClient,
   dataPoints: { type: string; normalizedValue: string }[]
-): Promise<IdentifierTrust[]> {
-  const results = await Promise.all(
+): Promise<(IdentifierTrust | null)[]> {
+  return Promise.all(
     dataPoints.map((dp) => fetchIdentifierTrust(admin, dp.type, dp.normalizedValue))
   );
-  return results.map((t) => t ?? EMPTY_TRUST);
+}
+
+const orEmpty = (trusts: (IdentifierTrust | null)[]) => trusts.map((t) => t ?? EMPTY_TRUST);
+
+/**
+ * Whether any OTHER published (active) report names this detail: true /
+ * false, or null when the lookup failed (logged). Only a definite false lets
+ * the thank-you say "the first published report". Reports under review or
+ * removed are deliberately not counted, so the answer reveals nothing about
+ * them.
+ */
+async function otherReportsExist(
+  admin: AdminClient,
+  dp: { type: string; normalizedValue: string },
+  reportId: string
+): Promise<boolean | null> {
+  const { count, error } = await admin
+    .from("data_points")
+    .select("id, reports!inner(status)", { count: "exact", head: true })
+    .eq("type", dp.type)
+    .eq("normalized_value", dp.normalizedValue)
+    .neq("report_id", reportId)
+    .eq("reports.status", "active");
+  if (error || typeof count !== "number") {
+    console.error("Other-reports lookup failed:", { type: dp.type, error });
+    return null;
+  }
+  return count > 0;
 }
 
 export async function POST(request: NextRequest) {
@@ -208,7 +238,7 @@ export async function POST(request: NextRequest) {
     }
 
     const template = templateHash(description);
-    const [templateCounts, trustBefore] = await Promise.all([
+    const [templateCounts, trustBeforeRaw] = await Promise.all([
       recentTemplateCounts(admin, template, sourceHash),
       trustFor(admin, dataPoints),
     ]);
@@ -287,17 +317,39 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // The public most-reported list counts active reports from one reporter
+    // up, so a new active report should show there promptly. A pending one
+    // is not counted until a moderator makes it active (that path refreshes
+    // too). Never throws.
+    if (reportStatus === "active") refreshLeaderboard("report_submitted");
+
     // Separate sources before this report, and after it (a pending report is
     // not counted until a moderator makes it active). A repeat from the same
     // source leaves the count where it was.
-    const trustAfter =
-      reportStatus === "active" ? await trustFor(admin, dataPoints) : trustBefore;
+    const [trustAfterRaw, othersExist] = await Promise.all([
+      reportStatus === "active" ? trustFor(admin, dataPoints) : Promise.resolve(trustBeforeRaw),
+      Promise.all(dataPoints.map((dp) => otherReportsExist(admin, dp, reportId))),
+    ]);
+    const trustBefore = orEmpty(trustBeforeRaw);
+    const trustAfter = orEmpty(trustAfterRaw);
     const before = strongestTrust(trustBefore);
     const after = strongestTrust(trustAfter);
 
     const hasExistingReports = before.totalReports > 0;
     const heatLevel = heatLevelFor(after.distinctSources);
     const confidenceScore = confidenceFor(after.distinctSources);
+
+    // How complete the report is (lib/report-detail.ts), recorded for
+    // measurement only. Status above was decided without it, and nothing
+    // ranks or trusts a report by it.
+    const detail = scoreReportDetail({
+      scamType,
+      platform,
+      description,
+      amountLost,
+      hasEvidence: !!evidenceUrl,
+      dataPoints,
+    });
 
     await admin
       .from("audit_logs")
@@ -316,6 +368,7 @@ export async function POST(request: NextRequest) {
           credibility_level: credibility.level,
           credibility_flags: credibility.flags,
           has_reporter_hash: !!reporterHash,
+          detail_score: detail.score,
         },
       })
       .then(({ error }) => {
@@ -346,11 +399,19 @@ export async function POST(request: NextRequest) {
         confidenceScore,
         heatLevel,
         message,
+        // Per detail sent. sourceCount is separate reporters from
+        // get_identifier_trust; sourcesKnown is false when that lookup
+        // failed, and then sourceCount (0) must not be shown to anyone.
         dataPoints: dataPoints.map((dp, i) => ({
+          type: dp.type,
           value: dp.value,
+          normalizedValue: dp.normalizedValue,
           reportCount: trustAfter[i].totalReports,
           sourceCount: trustAfter[i].distinctSources,
+          sourcesKnown: trustAfterRaw[i] !== null && trustBeforeRaw[i] !== null,
           isNew: trustBefore[i].totalReports === 0,
+          // True only when a lookup confirmed no other published report.
+          firstReport: othersExist[i] === false,
         })),
       },
     });
