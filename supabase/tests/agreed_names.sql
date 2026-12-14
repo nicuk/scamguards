@@ -7,9 +7,13 @@
 --
 -- Order exercised here: 015 refused without 014 -> pre-011 reports -> 011
 -- -> fixtures -> 012 -> 013 -> 014 -> snapshot of the list -> 015 -> the
--- same list (015 changes nothing 014 serves) -> candidates -> hide /
--- restore -> privileges -> 015 again (a no-op) -> the commented UNDO block
--- (015 gone, 014 unchanged) -> 015 once more.
+-- same list (015 changes nothing 014 serves) -> candidates -> the named
+-- identifiers the dashboard lists -> hide / restore -> privileges -> 015
+-- again (a no-op) -> migrations/undo/015_agreed_names_undo.sql (015 gone,
+-- 014 unchanged) -> 015 once more. migrations/checks/015_agreed_names_verify.sql
+-- runs as written, and as a view (run_report_trust.sh) read before 015
+-- (every row FAIL), after it (every row ok), after the undo (FAIL) and at
+-- the end (ok).
 --
 -- Which name is "agreed" is decided by the app (lib/agreed-names.ts); this
 -- file checks what the database hands it: which reports count, how sources
@@ -164,7 +168,7 @@ SELECT pg_temp.add('phone', '60140000001', 'agr_1', ARRAY['Ahmad Faizal bin Isma
 SELECT pg_temp.add('phone', '60140000001', 'agr_2', ARRAY['AHMAD FAIZAL ISMAIL'], p_age => INTERVAL '2 hours');
 SELECT pg_temp.add('phone', '60140000001', 'agr_3', p_companies => ARRAY['Faizal Trading Enterprise'], p_age => INTERVAL '3 hours');
 -- ONE: one source gives the name twice -> one source number
-SELECT pg_temp.add('phone', '60140000002', 'one', ARRAY['Lim Mei Ling']) FROM generate_series(1, 2);
+SELECT pg_temp.add('phone', '60140000002', 'one', ARRAY['Lim Mei Ling'], p_age => i * INTERVAL '1 minute') FROM generate_series(1, 2) i;
 -- PEND: two sources, one report pending -> only the active one counts
 SELECT pg_temp.add('phone', '60140000003', 'pend_1', ARRAY['Raj Kumar a/l Muthu']);
 SELECT pg_temp.add('phone', '60140000003', 'pend_2', ARRAY['Raj Kumar a/l Muthu'], p_status => 'pending');
@@ -190,6 +194,9 @@ SELECT pg_temp.add('email', 'seller@x.test', 'mail_1', ARRAY['Farah Nadia', '   
 SELECT pg_temp.add('email', 'seller@x.test', 'mail_2', ARRAY['  Farah   Nadia  ', repeat('b', 120)]);
 -- LEGMIX's post-011 source
 SELECT pg_temp.add('phone', '60120000052', 'legmix_1', ARRAY['TAN AH KOW']);
+-- NAMEONE: two sources, but only one gives a name -> not a named identifier
+SELECT pg_temp.add('phone', '60140000009', 'nameone_1', ARRAY['Hafiz Rahman']);
+SELECT pg_temp.add('phone', '60140000009', 'nameone_2');
 -- OTHER: a report naming a DIFFERENT number with a name; its name must not
 -- leak into AGR
 SELECT pg_temp.add('phone', '60140000099', 'other_1', ARRAY['Someone Else Entirely']);
@@ -211,7 +218,20 @@ SELECT p.oid::regprocedure::TEXT AS fn, md5(pg_get_functiondef(p.oid)) AS def, p
   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
  WHERE n.nspname = 'public';
 
+-- 015's read-only check as a view (same query; run_report_trust.sh strips
+-- its BEGIN READ ONLY / ROLLBACK lines), and the file itself as written
+\ir generated/agreed_names_verify_view.sql
+\ir ../migrations/checks/015_agreed_names_verify.sql
+CREATE FUNCTION pg_temp.verify_rows(p_result TEXT) RETURNS BOOLEAN LANGUAGE sql AS $$
+  SELECT COUNT(*) = 42 AND bool_and(result = p_result) FROM verify_015
+$$;
+SELECT pg_temp.check('the 015 check says FAIL on every row (42) before 015, without erroring',
+  pg_temp.verify_rows('FAIL'));
+
 \ir ../migrations/015_agreed_names.sql
+
+SELECT pg_temp.check('the 015 check says ok on every row (42) after 015', pg_temp.verify_rows('ok'));
+\ir ../migrations/checks/015_agreed_names_verify.sql
 
 SELECT pg_temp.check('015 leaves 014''s list, its dashboard rows and every existing function and grant as they were',
   pg_temp.same('before_015_list',
@@ -224,12 +244,32 @@ SELECT pg_temp.check('015 leaves 014''s list, its dashboard rows and every exist
         WHERE n.nspname = 'public' AND p.oid::regprocedure::TEXT = b.fn
           AND md5(pg_get_functiondef(p.oid)) = b.def AND p.proacl::TEXT IS NOT DISTINCT FROM b.acl)));
 
+-- The candidates of get_reported_name_candidates / get_named_identifier_candidates
+-- rows (one row per identifier, its candidates in a JSONB array), flattened
+CREATE FUNCTION pg_temp.flat(p_rows JSONB)
+RETURNS TABLE(type TEXT, normalized_value TEXT, name_type TEXT, name_value TEXT, source_no INTEGER, reported_at TIMESTAMPTZ)
+LANGUAGE sql AS $$
+  SELECT r ->> 'type', r ->> 'normalized_value', e ->> 'name_type', e ->> 'name_value',
+         (e ->> 'source_no')::INTEGER, (e ->> 'reported_at')::TIMESTAMPTZ
+    FROM jsonb_array_elements(p_rows) r, jsonb_array_elements(r -> 'candidates') e
+$$;
+CREATE FUNCTION pg_temp.many(p_types TEXT[], p_values TEXT[])
+RETURNS TABLE(type TEXT, normalized_value TEXT, name_type TEXT, name_value TEXT, source_no INTEGER, reported_at TIMESTAMPTZ)
+LANGUAGE sql AS $$
+  SELECT * FROM pg_temp.flat((SELECT COALESCE(jsonb_agg(to_jsonb(c)), '[]')
+                                FROM public.get_reported_name_candidates(p_types, p_values) c))
+$$;
 -- The candidates for one identifier
 CREATE FUNCTION pg_temp.cands(p_type TEXT, p_value TEXT)
 RETURNS TABLE(name_type TEXT, name_value TEXT, source_no INTEGER, reported_at TIMESTAMPTZ)
 LANGUAGE sql AS $$
-  SELECT c.name_type, c.name_value, c.source_no, c.reported_at
-    FROM public.get_reported_name_candidates(ARRAY[p_type], ARRAY[p_value]) c
+  SELECT c.name_type, c.name_value, c.source_no, c.reported_at FROM pg_temp.many(ARRAY[p_type], ARRAY[p_value]) c
+$$;
+-- The identifiers the dashboard lists as named, in order
+CREATE FUNCTION pg_temp.named(p_limit INTEGER DEFAULT 200) RETURNS TEXT[]
+LANGUAGE sql AS $$
+  SELECT COALESCE(array_agg(c.normalized_value), ARRAY[]::TEXT[])
+    FROM public.get_named_identifier_candidates(p_limit) c
 $$;
 CREATE FUNCTION pg_temp.sources(p_type TEXT, p_value TEXT) RETURNS INTEGER
 LANGUAGE sql AS $$ SELECT COUNT(DISTINCT source_no)::INTEGER FROM pg_temp.cands(p_type, p_value) $$;
@@ -270,13 +310,14 @@ SELECT pg_temp.check('COMP: company names on a bank account, two sources',
 SELECT pg_temp.check('MAIL: trimmed; blank and over-120-character values dropped (exactly 120 kept)',
   (SELECT array_agg(name_value ORDER BY name_value COLLATE "C") FROM pg_temp.cands('email', 'seller@x.test'))
   = ARRAY['Farah   Nadia', 'Farah Nadia', repeat('b', 120)]);
-SELECT pg_temp.check('several identifiers in one call, each with its own source numbers',
-  (SELECT COUNT(DISTINCT (c.type, c.normalized_value))
-     FROM public.get_reported_name_candidates(
+SELECT pg_temp.check('several identifiers in one call: ONE row each (whatever PostgREST''s row cap), each with its own source numbers',
+  (SELECT COUNT(*) FROM public.get_reported_name_candidates(
             ARRAY['phone', 'bank_account', 'email', 'phone'],
-            ARRAY['60140000001', '5550002222', 'seller@x.test', '60140000001']) c) = 3
+            ARRAY['60140000001', '5550002222', 'seller@x.test', '60140000001'])) = 3
+  AND (SELECT jsonb_array_length(c.candidates) FROM public.get_reported_name_candidates(
+            ARRAY['phone', 'email'], ARRAY['60140000001', 'seller@x.test']) c WHERE c.type = 'phone') = 3
   AND (SELECT MAX(c.source_no)
-         FROM public.get_reported_name_candidates(ARRAY['phone', 'email'], ARRAY['60140000001', 'seller@x.test']) c
+         FROM pg_temp.many(ARRAY['phone', 'email'], ARRAY['60140000001', 'seller@x.test']) c
         WHERE c.type = 'email') = 2);
 SELECT pg_temp.check('values the list cannot show return nothing (other types, bad values, NULL arrays)',
   NOT EXISTS (SELECT 1 FROM public.get_reported_name_candidates(
@@ -284,6 +325,15 @@ SELECT pg_temp.check('values the list cannot show return nothing (other types, b
                 ARRAY['60140000001', 'ali bin abu bakar', '6014', 'Seller@x.test', NULL]))
   AND NOT EXISTS (SELECT 1 FROM public.get_reported_name_candidates(NULL, NULL))
   AND NOT EXISTS (SELECT 1 FROM public.get_reported_name_candidates(ARRAY['phone'], NULL)));
+SELECT pg_temp.check('the internal reader never takes more than 500 pairs',
+  NOT EXISTS (SELECT 1 FROM public.reported_name_candidates_for(
+                array_fill('phone'::TEXT, ARRAY[500]) || ARRAY['phone'],
+                array_fill('60149999999'::TEXT, ARRAY[500]) || ARRAY['60140000001'], 1000))
+  AND EXISTS (SELECT 1 FROM public.reported_name_candidates_for(
+                array_fill('phone'::TEXT, ARRAY[499]) || ARRAY['phone'],
+                array_fill('60149999999'::TEXT, ARRAY[499]) || ARRAY['60140000001'], 1000))
+  AND NOT EXISTS (SELECT 1 FROM public.reported_name_candidates_for(ARRAY['phone'], ARRAY['60140000001'], NULL))
+  AND NOT EXISTS (SELECT 1 FROM public.reported_name_candidates_for(ARRAY['phone'], ARRAY['60140000001'], -1)));
 SELECT pg_temp.check('at most 100 pairs are read: the 101st is ignored',
   NOT EXISTS (SELECT 1 FROM public.get_reported_name_candidates(
                 array_fill('phone'::TEXT, ARRAY[100]) || ARRAY['phone'],
@@ -292,14 +342,36 @@ SELECT pg_temp.check('at most 100 pairs are read: the 101st is ignored',
                 array_fill('phone'::TEXT, ARRAY[99]) || ARRAY['phone'],
                 array_fill('60149999999'::TEXT, ARRAY[99]) || ARRAY['60140000001'])));
 
+-- The dashboard's list of every identifier that could show a name
+SELECT pg_temp.check('named identifiers: exactly those with names from 2+ counted sources and nothing holding them back',
+  (SELECT array_agg(v ORDER BY v) FROM unnest(pg_temp.named()) v)
+  = ARRAY['5550002222', '60120000052', '60140000001', '60140000005', '60140000006', 'seller@x.test']);
+CREATE TEMP TABLE named_flat AS
+SELECT * FROM pg_temp.flat((SELECT jsonb_agg(to_jsonb(c)) FROM public.get_named_identifier_candidates() c));
+SELECT pg_temp.check('named identifiers: one row each, the same candidates as the list reads',
+  (SELECT COUNT(*) FROM public.get_named_identifier_candidates()) = 6
+  AND pg_temp.same(
+    'named_flat',
+    '(SELECT * FROM pg_temp.many(ARRAY[''bank_account'', ''phone'', ''phone'', ''phone'', ''phone'', ''email''], ARRAY[''5550002222'', ''60120000052'', ''60140000001'', ''60140000005'', ''60140000006'', ''seller@x.test''])) y'));
+SELECT pg_temp.check('named identifiers: newest first; the limit is at least 1 and at most 500',
+  pg_temp.named(1) = ARRAY[(SELECT c.normalized_value FROM public.get_named_identifier_candidates() c
+                              ORDER BY (SELECT MAX((e ->> 'reported_at')::TIMESTAMPTZ) FROM jsonb_array_elements(c.candidates) e) DESC
+                              LIMIT 1)]
+  AND pg_temp.named(1) = (pg_temp.named())[1:1]
+  AND cardinality(pg_temp.named(0)) = 1
+  AND cardinality(pg_temp.named(NULL)) = 6
+  AND cardinality(pg_temp.named(100000)) = 6);
+
 -- A moderator removal hides the names with the identifier; restoring it
 -- brings them back
 SELECT pg_temp.check('REM: names are there before the removal', pg_temp.sources('phone', '60140000005') = 2);
 SELECT public.admin_remove_identifier('phone', '60140000005', 'mod@x.test', 'test');
-SELECT pg_temp.check('REM: a removed identifier returns no names',
-  NOT EXISTS (SELECT 1 FROM pg_temp.cands('phone', '60140000005')));
+SELECT pg_temp.check('REM: a removed identifier returns no names, and is not a named identifier',
+  NOT EXISTS (SELECT 1 FROM pg_temp.cands('phone', '60140000005'))
+  AND NOT '60140000005' = ANY (pg_temp.named()));
 SELECT public.admin_restore_identifier('phone', '60140000005', 'mod@x.test');
-SELECT pg_temp.check('REM: restored, its names are back', pg_temp.sources('phone', '60140000005') = 2);
+SELECT pg_temp.check('REM: restored, its names are back', pg_temp.sources('phone', '60140000005') = 2
+  AND '60140000005' = ANY (pg_temp.named()));
 
 -- ---------------------------------------------------------------------------
 -- 6. Hide and restore a name
@@ -319,15 +391,23 @@ INSERT INTO step VALUES ('hide_1', pg_temp.hide_it('phone', '60140000006'));
 SELECT pg_temp.check('hide: no names for it any more, the identifier stays on the list, one audit row with the note trimmed',
   (SELECT v FROM step WHERE k = 'hide_1') = 'hidden'
   AND NOT EXISTS (SELECT 1 FROM pg_temp.cands('phone', '60140000006'))
+  AND NOT '60140000006' = ANY (pg_temp.named())
   AND EXISTS (SELECT 1 FROM public.get_public_leaderboard(NULL, NULL, 100) WHERE normalized_value = '60140000006')
   AND (SELECT hidden_by = 'mod@x.test' AND note = 'fake name, real person'
          FROM public.hidden_reported_names WHERE normalized_value = '60140000006')
   AND (SELECT COUNT(*) = 1 AND bool_and(metadata ->> 'admin' = 'mod@x.test' AND metadata ->> 'type' = 'phone')
          FROM public.audit_logs
         WHERE action = 'admin_hide_reported_name' AND metadata ->> 'normalized_value' = '60140000006'));
-SELECT pg_temp.add('phone', '60140000006', 'hid_3', ARRAY['Kumar Selvam']);
+-- dated an hour ahead so it is the newest report of all (the pre-011 ones
+-- were written without an age)
+SELECT pg_temp.add('phone', '60140000006', 'hid_3', ARRAY['Kumar Selvam'], p_age => INTERVAL '-1 hour');
 SELECT pg_temp.check('a hidden name stays hidden however many reports arrive',
   NOT EXISTS (SELECT 1 FROM pg_temp.cands('phone', '60140000006')));
+SELECT pg_temp.check('the dashboard list skips it before its limit: its newest report does not take the one slot',
+  NOT '60140000006' = ANY (pg_temp.named())
+  AND (SELECT max(created_at) FROM public.reports) = (SELECT max(r.created_at) FROM public.reports r
+         JOIN public.data_points dp ON dp.report_id = r.id WHERE dp.normalized_value = '60140000006')
+  AND cardinality(pg_temp.named(1)) = 1);
 SELECT pg_temp.check('hide refuses: already hidden (SG409), blank moderator, bad type or value, nobody reported it (SG422)',
   pg_temp.hide_it('phone', '60140000006') = 'SG409'
   AND pg_temp.hide_it('phone', '60140000001', '  ') = 'SG422'
@@ -368,11 +448,15 @@ SELECT pg_temp.check(format('%s: SECURITY INVOKER, empty search_path, service_ro
   AND NOT has_function_privilege('authenticated', p.oid, 'EXECUTE'))
   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
  WHERE n.nspname = 'public'
-   AND p.proname IN ('get_reported_name_candidates', 'admin_hide_reported_name', 'admin_restore_reported_name');
-SELECT pg_temp.check('015 adds exactly 3 functions',
+   AND p.proname IN ('reported_name_allowed', 'reported_name_candidates_for', 'get_reported_name_candidates',
+                     'get_named_identifier_candidates', 'admin_hide_reported_name', 'admin_restore_reported_name');
+SELECT pg_temp.check('015 adds exactly 6 functions',
   (SELECT COUNT(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public'
-      AND p.proname IN ('get_reported_name_candidates', 'admin_hide_reported_name', 'admin_restore_reported_name')) = 3);
+      AND p.proname IN ('reported_name_allowed', 'reported_name_candidates_for', 'get_reported_name_candidates',
+                        'get_named_identifier_candidates', 'admin_hide_reported_name', 'admin_restore_reported_name')) = 6
+  AND (SELECT COUNT(*) FROM before_015_defs) + 6
+      = (SELECT COUNT(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public'));
 SELECT pg_temp.check('hidden_reported_names: RLS on with no policies, nothing for anon / authenticated, service_role reads and writes',
   (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.hidden_reported_names'::regclass)
   AND NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'hidden_reported_names')
@@ -387,8 +471,11 @@ DECLARE
   n INTEGER;
 BEGIN
   SET ROLE service_role;
-  SELECT COUNT(*) INTO n FROM public.get_reported_name_candidates(ARRAY['phone'], ARRAY['60140000001']);
-  PERFORM pg_temp.check(format('service_role can read name candidates (%s rows)', n), n = 3);
+  SELECT jsonb_array_length(c.candidates) INTO n
+    FROM public.get_reported_name_candidates(ARRAY['phone'], ARRAY['60140000001']) c;
+  PERFORM pg_temp.check(format('service_role can read name candidates (%s)', n), n = 3);
+  SELECT COUNT(*) INTO n FROM public.get_named_identifier_candidates();
+  PERFORM pg_temp.check(format('service_role can list the named identifiers (%s)', n), n = 6);
   SELECT COUNT(*) INTO n FROM public.hidden_reported_names;
   PERFORM pg_temp.check('service_role can read hidden_reported_names', n = 1);
   PERFORM pg_temp.check('service_role can hide a name (audit row included)',
@@ -404,6 +491,24 @@ BEGIN
       RAISE EXCEPTION 'FAIL: % can execute get_reported_name_candidates', r;
     EXCEPTION WHEN insufficient_privilege THEN
       RAISE NOTICE 'PASS: % cannot execute get_reported_name_candidates', r;
+    END;
+    BEGIN
+      PERFORM 1 FROM public.get_named_identifier_candidates() LIMIT 1;
+      RAISE EXCEPTION 'FAIL: % can execute get_named_identifier_candidates', r;
+    EXCEPTION WHEN insufficient_privilege THEN
+      RAISE NOTICE 'PASS: % cannot execute get_named_identifier_candidates', r;
+    END;
+    BEGIN
+      PERFORM 1 FROM public.reported_name_candidates_for(ARRAY['phone'], ARRAY['60140000001'], 1) LIMIT 1;
+      RAISE EXCEPTION 'FAIL: % can execute reported_name_candidates_for', r;
+    EXCEPTION WHEN insufficient_privilege THEN
+      RAISE NOTICE 'PASS: % cannot execute reported_name_candidates_for', r;
+    END;
+    BEGIN
+      PERFORM public.reported_name_allowed('phone', '60140000001');
+      RAISE EXCEPTION 'FAIL: % can execute reported_name_allowed', r;
+    EXCEPTION WHEN insufficient_privilege THEN
+      RAISE NOTICE 'PASS: % cannot execute reported_name_allowed', r;
     END;
     BEGIN
       PERFORM public.admin_hide_reported_name('phone', '60140000001', 'x', NULL);
@@ -443,6 +548,7 @@ CREATE TEMP TABLE rerun_cands_before AS
 SELECT * FROM public.get_reported_name_candidates(
   ARRAY['phone', 'phone', 'phone', 'bank_account', 'email', 'phone'],
   ARRAY['60140000001', '60140000006', '60120000052', '5550002222', 'seller@x.test', '60140000007']);
+CREATE TEMP TABLE rerun_named_before AS SELECT * FROM public.get_named_identifier_candidates();
 CREATE TEMP TABLE rerun_hidden_before AS SELECT * FROM public.hidden_reported_names;
 CREATE TEMP TABLE rerun_defs_before AS
 SELECT p.oid::regprocedure::TEXT AS fn, md5(pg_get_functiondef(p.oid)) AS def, p.proacl::TEXT AS acl
@@ -458,6 +564,8 @@ SELECT pg_temp.check('015 again: the same candidates, hidden names, functions, g
   pg_temp.same('rerun_cands_before',
     '(SELECT * FROM public.get_reported_name_candidates(ARRAY[''phone'', ''phone'', ''phone'', ''bank_account'', ''email'', ''phone''], ARRAY[''60140000001'', ''60140000006'', ''60120000052'', ''5550002222'', ''seller@x.test'', ''60140000007''])) x')
   AND (SELECT COUNT(*) FROM rerun_cands_before) > 0
+  AND pg_temp.same('rerun_named_before', '(SELECT * FROM public.get_named_identifier_candidates()) x')
+  AND (SELECT COUNT(*) FROM rerun_named_before) > 0
   AND pg_temp.same('rerun_hidden_before', 'public.hidden_reported_names')
   AND pg_temp.same('rerun_defs_before',
     '(SELECT p.oid::regprocedure::TEXT, md5(pg_get_functiondef(p.oid)), p.proacl::TEXT FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = ''public'') x')
@@ -466,7 +574,8 @@ SELECT pg_temp.check('015 again: the same candidates, hidden names, functions, g
     '(SELECT relacl::TEXT, relrowsecurity FROM pg_class WHERE oid = ''public.hidden_reported_names''::regclass) x'));
 
 -- ---------------------------------------------------------------------------
--- 9. The commented UNDO block takes 015 back out and leaves 014 as it was
+-- 9. migrations/undo/015_agreed_names_undo.sql takes 015 back out and
+--    leaves 014 as it was
 -- ---------------------------------------------------------------------------
 CREATE TEMP TABLE before_undo_list AS
 SELECT w.days, m.*
@@ -474,10 +583,16 @@ SELECT w.days, m.*
   CROSS JOIN LATERAL public.get_public_leaderboard(w.days, NULL, 100) m;
 CREATE TEMP TABLE before_undo_audit AS SELECT COUNT(*) AS n FROM public.audit_logs;
 
-\ir generated/agreed_names_undo.sql
+\ir ../migrations/undo/015_agreed_names_undo.sql
 
-SELECT pg_temp.check('undo: 015''s table and functions are gone; 014''s list and the audit rows are untouched',
+SELECT pg_temp.check('undo: 015''s table and all 6 functions are gone; 014''s list, every other function and the audit rows are untouched',
   to_regclass('public.hidden_reported_names') IS NULL
+  AND to_regprocedure('public.reported_name_allowed(text, text)') IS NULL
+  AND to_regprocedure('public.reported_name_candidates_for(text[], text[], integer)') IS NULL
+  AND to_regprocedure('public.get_named_identifier_candidates(integer)') IS NULL
+  AND pg_temp.same('before_015_defs',
+    '(SELECT p.oid::regprocedure::TEXT, md5(pg_get_functiondef(p.oid)), p.proacl::TEXT FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = ''public'') x')
+  AND pg_temp.verify_rows('FAIL')
   AND to_regprocedure('public.get_reported_name_candidates(text[], text[])') IS NULL
   AND to_regprocedure('public.admin_hide_reported_name(text, text, text, text)') IS NULL
   AND to_regprocedure('public.admin_restore_reported_name(text, text, text)') IS NULL
@@ -488,8 +603,22 @@ SELECT pg_temp.check('undo: 015''s table and functions are gone; 014''s list and
 
 \ir ../migrations/015_agreed_names.sql
 
-SELECT pg_temp.check('015 applies again after the undo, with no hidden names',
+\ir ../migrations/undo/015_agreed_names_undo.sql
+SELECT pg_temp.check('the undo runs twice without error', to_regclass('public.hidden_reported_names') IS NULL);
+
+\ir ../migrations/015_agreed_names.sql
+
+SELECT pg_temp.check('015 applies again after the undo, with no hidden names, and its check says ok again',
   pg_temp.sources('phone', '60140000001') = 3
-  AND (SELECT COUNT(*) FROM public.hidden_reported_names) = 0);
+  AND (SELECT COUNT(*) FROM public.hidden_reported_names) = 0
+  AND pg_temp.verify_rows('ok'));
+
+-- The dashboard list reads at most 500 identifiers (200 by default)
+SELECT pg_temp.add('phone', '6015' || lpad(i::TEXT, 7, '0'), 'many_' || i || '_' || s, ARRAY['Siti Nurhaliza'])
+  FROM generate_series(1, 501) i, generate_series(1, 2) s;
+SELECT pg_temp.check('named identifiers: never more than 500, 200 by default',
+  cardinality(pg_temp.named(100000)) = 500
+  AND cardinality(pg_temp.named(NULL)) = 200
+  AND cardinality(pg_temp.named()) = 200);
 
 SELECT 'ALL AGREED NAMES CHECKS PASSED' AS result;

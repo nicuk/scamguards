@@ -27,13 +27,15 @@
 --    identifier whose name a moderator hid: who, when, an optional note.
 --    The identifier itself stays on the list.
 --
--- 2. get_reported_name_candidates(types[], values[]): for up to 100
---    (type, value) pairs, every name / company data point given alongside
---    that identifier, one row per (report, name), with an opaque source
---    number (1, 2, 3 ... within each identifier) instead of the source hash.
---    The app (lib/agreed-names.ts) normalises the names and decides which
---    one, if any, at least two separate sources agree on. It returns NO
---    rows at all for an identifier that:
+-- 2. reported_name_candidates_for(types[], values[], max) (internal): for
+--    up to max (type, value) pairs, every name / company data point given
+--    alongside that identifier, one row per (report, name), with an opaque
+--    source number (1, 2, 3 ... within each identifier) instead of the
+--    source hash. The ONE place the counting rules below live. The app
+--    (lib/agreed-names.ts) normalises the names and decides which one, if
+--    any, at least two separate sources agree on. It returns NO rows at all
+--    for an identifier that reported_name_allowed(type, value) (internal)
+--    refuses, i.e. one that:
 --      - is not a phone / bank account / email the check page accepts
 --        (leaderboard_value_ok, 014);
 --      - a moderator removed from the list (removed_identifiers, 014);
@@ -53,6 +55,18 @@
 --    A name value is trimmed; empty values and values over 120 characters
 --    are not returned. At most 200 rows per identifier, newest first.
 --
+--    get_reported_name_candidates(types[], values[]): the same for up to
+--    100 pairs, as ONE row per identifier with its candidates in a JSONB
+--    array (so PostgREST's max-rows cap can never cut an identifier's
+--    candidates in half). The list, the check pages and the share card
+--    read this.
+--
+--    get_named_identifier_candidates(limit): the same rows for every
+--    identifier that could show a name (names on at least two active,
+--    undisputed reports), newest first, at most 500 (default 200). The
+--    dashboard reads it to list every identifier that shows a name, each
+--    with Hide.
+--
 -- 3. admin_hide_reported_name(type, value, admin, note)
 --        refused with SG422 for a blank moderator, a type or value the list
 --        cannot show, or an identifier no report names; SG409 if its name
@@ -65,35 +79,15 @@
 --
 -- Unchanged and not redefined: everything from 011, 012, 013 and 014.
 --
--- AFTER APPLYING (read only). Run in the SQL editor. Expected: the first
--- four false, the last two true.
+-- AFTER APPLYING (read only): supabase/migrations/checks/015_agreed_names_verify.sql
+-- prints one row per invariant with ok / FAIL (it says FAIL, rather than
+-- erroring, when 015 is not applied). Expected: every row ok.
 --
---   SELECT has_function_privilege('anon', 'public.get_reported_name_candidates(text[], text[])', 'EXECUTE') AS anon_names,
---          has_function_privilege('anon', 'public.admin_hide_reported_name(text, text, text, text)', 'EXECUTE') AS anon_hide,
---          has_function_privilege('authenticated', 'public.get_reported_name_candidates(text[], text[])', 'EXECUTE') AS auth_names,
---          has_table_privilege('anon', 'public.hidden_reported_names', 'SELECT')                           AS anon_hidden_table,
---          has_function_privilege('service_role', 'public.get_reported_name_candidates(text[], text[])', 'EXECUTE') AS service_names,
---          (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.hidden_reported_names'::regclass)      AS hidden_table_rls;
---
--- And a preview of what the top of the list would be read with (names are
--- personal data: look, do not paste them anywhere):
---
---   SELECT c.type, c.normalized_value, c.name_type, c.name_value, c.source_no
---     FROM public.get_reported_name_candidates(
---            ARRAY(SELECT l.type FROM public.get_public_leaderboard(NULL, NULL, 10) l),
---            ARRAY(SELECT l.normalized_value FROM public.get_public_leaderboard(NULL, NULL, 10) l)) c
---    ORDER BY c.type, c.normalized_value, c.source_no;
---
--- UNDO (removes everything 015 added, including the moderators' hidden-name
--- decisions; the audit rows stay). Run only to take 015 back out, AFTER the
--- app code that reads it is gone or has been shown to degrade (it does).
--- supabase/tests/agreed_names.sql runs these lines (without the "--undo| "
--- prefix) and checks 014 still works afterwards.
---
---undo| DROP FUNCTION IF EXISTS public.admin_restore_reported_name(TEXT, TEXT, TEXT);
---undo| DROP FUNCTION IF EXISTS public.admin_hide_reported_name(TEXT, TEXT, TEXT, TEXT);
---undo| DROP FUNCTION IF EXISTS public.get_reported_name_candidates(TEXT[], TEXT[]);
---undo| DROP TABLE IF EXISTS public.hidden_reported_names;
+-- UNDO: supabase/migrations/undo/015_agreed_names_undo.sql removes
+-- everything 015 added, in one transaction, including the moderators'
+-- hidden-name decisions (their audit rows stay). Run it only to take 015
+-- back out; the app shows no names without 015 and nothing else changes.
+-- supabase/tests/agreed_names.sql runs it and checks 014 still works.
 
 -- ============================================
 -- PRECONDITION: 014 is applied
@@ -135,9 +129,34 @@ GRANT SELECT, INSERT, DELETE ON public.hidden_reported_names TO service_role;
 -- 2. NAME CANDIDATES (service role only)
 -- ============================================
 
-CREATE OR REPLACE FUNCTION public.get_reported_name_candidates(
+-- Whether an identifier may show a name at all: a value the check page
+-- accepts, not removed by a moderator, its name not hidden, and no upheld
+-- dispute on any report carrying it (any status, any age).
+CREATE OR REPLACE FUNCTION public.reported_name_allowed(p_type TEXT, p_normalized_value TEXT)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+  SELECT public.leaderboard_value_ok(p_type, p_normalized_value)
+     AND NOT EXISTS (SELECT 1 FROM public.removed_identifiers ri
+                      WHERE ri.type = p_type AND ri.normalized_value = p_normalized_value)
+     AND NOT EXISTS (SELECT 1 FROM public.hidden_reported_names h
+                      WHERE h.type = p_type AND h.normalized_value = p_normalized_value)
+     AND NOT EXISTS (SELECT 1
+                       FROM public.data_points dp
+                       JOIN public.reports r ON r.id = dp.report_id
+                      WHERE r.is_disputed
+                        AND dp.type = p_type AND dp.normalized_value = p_normalized_value);
+$$;
+
+-- The counting rules, in one place: one row per (counted report, name) for
+-- at most p_max (type, value) pairs (never more than 500).
+CREATE OR REPLACE FUNCTION public.reported_name_candidates_for(
   p_types TEXT[],
-  p_values TEXT[]
+  p_values TEXT[],
+  p_max INTEGER
 )
 RETURNS TABLE(
   type TEXT,
@@ -157,22 +176,12 @@ AS $$
     SELECT DISTINCT w.type, w.normalized_value
     FROM unnest(COALESCE(p_types, ARRAY[]::TEXT[]), COALESCE(p_values, ARRAY[]::TEXT[]))
            WITH ORDINALITY AS w(type, normalized_value, ord)
-    WHERE w.ord <= 100
-      AND public.leaderboard_value_ok(w.type, w.normalized_value)
+    WHERE w.ord <= LEAST(GREATEST(COALESCE(p_max, 0), 0), 500)
   ),
   eligible AS (
     SELECT w.type, w.normalized_value
     FROM wanted w
-    WHERE NOT EXISTS (SELECT 1 FROM public.removed_identifiers ri
-                       WHERE ri.type = w.type AND ri.normalized_value = w.normalized_value)
-      AND NOT EXISTS (SELECT 1 FROM public.hidden_reported_names h
-                       WHERE h.type = w.type AND h.normalized_value = w.normalized_value)
-      -- an upheld dispute on any report carrying it, any status, any age
-      AND NOT EXISTS (SELECT 1
-                        FROM public.data_points dp
-                        JOIN public.reports r ON r.id = dp.report_id
-                       WHERE r.is_disputed
-                         AND dp.type = w.type AND dp.normalized_value = w.normalized_value)
+    WHERE public.reported_name_allowed(w.type, w.normalized_value)
   ),
   counted AS (
     SELECT DISTINCT
@@ -189,6 +198,8 @@ AS $$
     JOIN public.report_source_keys k ON k.report_id = dp.report_id   -- active only
     LEFT JOIN public.report_sources rs ON rs.report_id = k.report_id
     WHERE k.has_source
+      -- defence in depth: an identifier with any disputed report is already
+      -- left out by reported_name_allowed, so this never removes a row today
       AND NOT k.is_disputed
   ),
   named AS (
@@ -221,8 +232,111 @@ AS $$
   ORDER BY x.type, x.normalized_value, x.created_at DESC;
 $$;
 
+-- What the list, the check pages and the share card read: up to 100 pairs,
+-- ONE row per identifier with its candidates as a JSONB array, so
+-- PostgREST's max-rows cap can never drop an identifier or cut one short.
+CREATE OR REPLACE FUNCTION public.get_reported_name_candidates(
+  p_types TEXT[],
+  p_values TEXT[]
+)
+RETURNS TABLE(
+  type TEXT,
+  normalized_value TEXT,
+  candidates JSONB
+)
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+  SELECT
+    c.type,
+    c.normalized_value,
+    jsonb_agg(jsonb_build_object(
+                'name_type', c.name_type,
+                'name_value', c.name_value,
+                'source_no', c.source_no,
+                'reported_at', c.reported_at)
+              ORDER BY c.reported_at DESC, c.source_no, c.name_value)
+  FROM public.reported_name_candidates_for(p_types, p_values, 100) c
+  GROUP BY c.type, c.normalized_value
+  ORDER BY c.type, c.normalized_value;
+$$;
+
+-- What the dashboard reads: every identifier that could show a name (a
+-- name or company on reports from at least two separate sources, counted
+-- as above), newest first, at most p_limit (default 200, never over 500),
+-- in the same shape. The app then keeps only those whose names agree.
+CREATE OR REPLACE FUNCTION public.get_named_identifier_candidates(
+  p_limit INTEGER DEFAULT 200
+)
+RETURNS TABLE(
+  type TEXT,
+  normalized_value TEXT,
+  candidates JSONB
+)
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+  WITH
+  named_reports AS (
+    SELECT DISTINCT
+      dp.type,
+      dp.normalized_value,
+      k.report_id,
+      COALESCE(rs.source_hash, 'legacy') AS source_key,
+      k.created_at
+    FROM public.data_points dp
+    JOIN public.report_source_keys k ON k.report_id = dp.report_id   -- active only
+    LEFT JOIN public.report_sources rs ON rs.report_id = k.report_id
+    WHERE dp.type IN ('phone', 'email', 'bank_account')
+      AND k.has_source
+      AND NOT k.is_disputed
+      AND EXISTS (SELECT 1 FROM public.data_points n
+                   WHERE n.report_id = dp.report_id
+                     AND n.type IN ('name', 'company')
+                     AND btrim(n.value) <> ''
+                     AND length(btrim(n.value)) <= 120)
+  ),
+  pick AS (
+    SELECT nr.type, nr.normalized_value, max(nr.created_at) AS latest
+    FROM named_reports nr
+    GROUP BY nr.type, nr.normalized_value
+    HAVING count(DISTINCT nr.source_key) >= 2
+       AND public.reported_name_allowed(nr.type, nr.normalized_value)
+    ORDER BY max(nr.created_at) DESC, nr.type, nr.normalized_value
+    LIMIT LEAST(GREATEST(COALESCE(p_limit, 200), 1), 500)
+  ),
+  arrays AS (
+    SELECT array_agg(p.type ORDER BY p.latest DESC, p.type, p.normalized_value) AS types,
+           array_agg(p.normalized_value ORDER BY p.latest DESC, p.type, p.normalized_value) AS vals
+    FROM pick p
+  )
+  SELECT
+    c.type,
+    c.normalized_value,
+    jsonb_agg(jsonb_build_object(
+                'name_type', c.name_type,
+                'name_value', c.name_value,
+                'source_no', c.source_no,
+                'reported_at', c.reported_at)
+              ORDER BY c.reported_at DESC, c.source_no, c.name_value)
+  FROM arrays a
+  CROSS JOIN LATERAL public.reported_name_candidates_for(a.types, a.vals, 500) c
+  GROUP BY c.type, c.normalized_value
+  ORDER BY max(c.reported_at) DESC, c.type, c.normalized_value;
+$$;
+
+REVOKE ALL ON FUNCTION public.reported_name_allowed(TEXT, TEXT) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.reported_name_candidates_for(TEXT[], TEXT[], INTEGER) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.get_reported_name_candidates(TEXT[], TEXT[]) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.get_named_identifier_candidates(INTEGER) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.reported_name_allowed(TEXT, TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.reported_name_candidates_for(TEXT[], TEXT[], INTEGER) TO service_role;
 GRANT EXECUTE ON FUNCTION public.get_reported_name_candidates(TEXT[], TEXT[]) TO service_role;
+GRANT EXECUTE ON FUNCTION public.get_named_identifier_candidates(INTEGER) TO service_role;
 
 -- ============================================
 -- 3. MODERATOR: HIDE / RESTORE A NAME (service role only)

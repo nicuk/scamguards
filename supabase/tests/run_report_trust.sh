@@ -33,9 +33,11 @@ done
 docker cp supabase "$NAME":/supabase
 
 # The reset file keeps its destructive RESET / UNDO blocks commented out
-# (lines starting "--| " and "--undo| "), and 015 its UNDO block ("--undo| ").
-# Uncomment them into files the tests include, so the tests run exactly the
-# text the owner would run.
+# (lines starting "--| " and "--undo| "): uncomment them into files the tests
+# include, so the tests run exactly the text the owner would run. 015's
+# read-only check (migrations/checks/015_agreed_names_verify.sql) becomes a
+# temporary view the 015 test reads at each step: the same query, without its
+# BEGIN READ ONLY / ROLLBACK lines.
 docker exec "$NAME" sh -c '
   set -e
   src=/supabase/migrations/optional_reset_auto_verified.sql
@@ -45,8 +47,11 @@ docker exec "$NAME" sh -c '
   sed -n "s/^--undo| \{0,1\}//p" "$src" > "$out/reset_undo.sql"
   test -s "$out/reset_apply.sql"
   test -s "$out/reset_undo.sql"
-  sed -n "s/^--undo| \{0,1\}//p" /supabase/migrations/015_agreed_names.sql > "$out/agreed_names_undo.sql"
-  test -s "$out/agreed_names_undo.sql"
+  sed -e "/^BEGIN READ ONLY;\r\{0,1\}\$/d" -e "/^ROLLBACK;\r\{0,1\}\$/d" \
+      -e "s/^WITH\r\{0,1\}\$/CREATE OR REPLACE TEMP VIEW verify_015 AS WITH/" \
+      /supabase/migrations/checks/015_agreed_names_verify.sql > "$out/agreed_names_verify_view.sql"
+  grep -q "^CREATE OR REPLACE TEMP VIEW verify_015 AS WITH" "$out/agreed_names_verify_view.sql"
+  if grep -q "^ROLLBACK\|^BEGIN" "$out/agreed_names_verify_view.sql"; then exit 1; fi
 '
 
 docker exec "$NAME" psql -U postgres -X -q -v ON_ERROR_STOP=1 \
