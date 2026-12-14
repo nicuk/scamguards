@@ -109,9 +109,9 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
     sections: [
       {
-        heading: "First 30 Minutes Are Critical",
+        heading: "Act Fast: Every Minute Counts",
         content:
-          "If you've just been scammed, the clock is ticking. The faster you act, the higher the chance of recovering your money. In 2025, Malaysians lost RM2.77 billion to scams — a 76% increase from 2024 (Source: Home Ministry/PDRM). Most of this money is unrecoverable because victims wait too long.\n\nHere's what to do right now, in this order:\n\n1. **Call your bank immediately** — Use the fraud/scam hotline, not the general line. Tell them you want to request a fund recall. The receiving bank can freeze the account if the money hasn't been withdrawn yet.\n\n2. **Screenshot everything** — Before the scammer blocks you, screenshot the entire WhatsApp conversation, their profile photo, phone number, and any bank account details they sent.\n\n3. **Do NOT delete the chat** — You'll need it as evidence for the police report.",
+          "If you've just been scammed, the clock is ticking. The faster you act, the higher the chance of recovering your money. In 2025, Malaysians lost RM2.77 billion to scams — a 76% increase from 2024 (Source: Home Ministry/PDRM). Recovery is never guaranteed, but the sooner your bank and the National Scam Response Centre (997, open 24 hours) hear about it, the better the chance the transfer can be frozen.\n\nHere's what to do right now, in this order:\n\n1. **Call your bank immediately** — Use the fraud/scam hotline, not the general line. Tell them you want to request a fund recall. The receiving bank can freeze the account if the money hasn't been withdrawn yet.\n\n2. **Screenshot everything** — Before the scammer blocks you, screenshot the entire WhatsApp conversation, their profile photo, phone number, and any bank account details they sent.\n\n3. **Do NOT delete the chat** — You'll need it as evidence for the police report.",
       },
       {
         heading: "File a Police Report",
@@ -212,7 +212,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Where to Report a Scammer in Malaysia (All Channels)",
         content:
-          "There is no single place to report scammers in Malaysia. You need to report to multiple channels to maximise your chance of recovering money and getting the scammer caught. Here is every channel available to Malaysians, in the order you should use them.\n\n**The golden rule: act within 30 minutes.** After 30 minutes, the scammer has likely withdrawn your money. Every minute counts.\n\nHere are the 6 channels, ranked by urgency:\n\n1. **Your bank's fraud hotline** — to freeze and recall the transfer\n2. **NSRC (National Scam Response Centre) — 997** — coordinates between banks, telcos, and police\n3. **Police report (PDRM)** — official record needed for bank investigation\n4. **CCID (Commercial Crime Investigation Department)** — the PDRM department that investigates scams after a police report\n5. **MCMC** — to report scam phone numbers, websites, and social media accounts\n6. **ScamGuards** — community database that warns the next person",
+          "There is no single place to report scammers in Malaysia. You need to report to multiple channels to maximise your chance of recovering money and getting the scammer caught. Here is every channel available to Malaysians, in the order you should use them.\n\n**The golden rule: act as soon as possible.** Call your bank and 997 (the National Scam Response Centre, open 24 hours) straight away: the sooner they hear about it, the better the chance the transfer can be frozen before the scammer withdraws it. Recovery is never guaranteed.\n\nHere are the 6 channels, ranked by urgency:\n\n1. **Your bank's fraud hotline** — to freeze and recall the transfer\n2. **NSRC (National Scam Response Centre) — 997** — coordinates between banks, telcos, and police\n3. **Police report (PDRM)** — official record needed for bank investigation\n4. **CCID (Commercial Crime Investigation Department)** — the PDRM department that investigates scams after a police report\n5. **MCMC** — to report scam phone numbers, websites, and social media accounts\n6. **ScamGuards** — community database that warns the next person",
       },
       {
         heading: "Step 1: Call Your Bank Immediately",
@@ -242,7 +242,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "What Happens After You Report?",
         content:
-          "**Realistic expectations:**\n\n- **Bank fund recall**: Success depends on speed. If reported within 30 minutes, there's a reasonable chance. After 24 hours, recovery drops to near zero for domestic transfers.\n- **Police investigation**: CCID investigates but cases take weeks to months. Complex syndicates may take longer.\n- **MCMC action**: Phone numbers get blocked, websites get taken down, social media accounts get removed. This prevents the scammer from reaching new victims.\n- **ScamGuards**: Reports with a proper description are published straight away; very thin ones are held for review first. Once published, anyone who checks that phone number or bank account sees the warning, and the number or account gets its own page.\n\n**Don't blame yourself.** In 2025, Malaysians lost RM2.77 billion to scams — a 76% increase from 2024. Scammers are professionals running industrial-scale operations. The fact that you're reporting means you're already helping to fight back.",
+          "**Realistic expectations:**\n\n- **Bank fund recall**: Success depends on speed. The sooner you call, the better the chance the money is still in the receiving account and can be frozen. Recovery is never guaranteed.\n- **Police investigation**: CCID investigates but cases take weeks to months. Complex syndicates may take longer.\n- **MCMC action**: Phone numbers get blocked, websites get taken down, social media accounts get removed. This prevents the scammer from reaching new victims.\n- **ScamGuards**: Reports with a proper description are published straight away; very thin ones are held for review first. Once published, anyone who checks that phone number or bank account sees the warning, and the number or account gets its own page.\n\n**Don't blame yourself.** In 2025, Malaysians lost RM2.77 billion to scams — a 76% increase from 2024. Scammers are professionals running industrial-scale operations. The fact that you're reporting means you're already helping to fight back.",
       },
     ],
   },
@@ -301,12 +301,12 @@ export const BLOG_POSTS: BlogPost[] = [
     metaTitle:
       "Get Money Back After Scam in Malaysia - Fund Recall Guide | ScamGuards",
     metaDescription:
-      "Scammed and want your money back? Step-by-step fund recall guide for Malaysia. 30-minute window, bank hotlines, NSRC 997, and realistic recovery expectations.",
+      "Scammed and want your money back? Step-by-step fund recall guide for Malaysia. Why speed matters, bank hotlines, NSRC 997, and realistic recovery expectations.",
     publishedAt: "2025-03-21",
     updatedAt: "2025-03-23",
     readingTime: "5 min read",
     excerpt:
-      "Lost money to a scammer? You have a 30-minute window to act. Here's exactly how the fund recall process works in Malaysia and what your realistic chances are.",
+      "Lost money to a scammer? Act as soon as possible. Here's exactly how the fund recall process works in Malaysia and what your realistic chances are.",
     keywords: [
       "get money back after scam malaysia",
       "fund recall malaysia",
@@ -317,9 +317,9 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
     sections: [
       {
-        heading: "The 30-Minute Window: Why Speed Is Everything",
+        heading: "Why Speed Is Everything",
         content:
-          "When you transfer money to a scammer, it doesn't disappear instantly. The money sits in the receiving bank account until someone withdraws it. This is your window.\n\n**Within 30 minutes:** High chance of recovery. The receiving bank can freeze the account before withdrawal.\n**Within 1-3 hours:** Moderate chance. Depends on whether the scammer has already moved the money.\n**Within 24 hours:** Low chance. Most scammers withdraw or transfer within hours.\n**After 24 hours:** Very low chance for domestic transfers. Near zero for international transfers.\n\nThis is why the first thing you must do — before screenshots, before police reports, before anything else — is **call your bank's fraud hotline**.",
+          "When you transfer money to a scammer, it doesn't disappear instantly. The money sits in the receiving bank account until someone withdraws it. This is your window.\n\nThe sooner your bank and the National Scam Response Centre (997, open 24 hours) know, the better the chance the transfer can be frozen before it is withdrawn or moved on. Scammers try to move money quickly, so every minute counts, but there is no fixed cut-off, and recovery is never guaranteed.\n\nThis is why the first thing you must do — before screenshots, before police reports, before anything else — is **call your bank's fraud hotline**.",
       },
       {
         heading: "Step 1: Call Your Bank's Fraud Hotline (Right Now)",
@@ -339,7 +339,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Realistic Expectations: Will I Actually Get My Money Back?",
         content:
-          "**Honest answer: it depends on speed and luck.**\n\n- **Reported within 30 minutes, money still in account:** Good chance of full recovery. The freeze works and the money is returned after investigation (typically 14-30 working days).\n- **Reported within hours, money partially withdrawn:** You may recover whatever remains in the account.\n- **Reported after 24 hours:** Recovery is unlikely for the original transfer. However, if the scammer is caught later, there may be restitution through the court process.\n- **International transfers:** Extremely difficult to recover. Cross-border fund recalls require coordination between countries and can take months with no guarantee.\n\n**What you should NOT do:**\n- Don't pay anyone who claims they can \"recover\" your money for a fee — this is a **recovery scam**, the second scam after the first.\n- Don't engage with the scammer further — they may try to extract more money.\n- Don't delete any evidence — screenshots, chat logs, transfer receipts.\n\n**Regardless of recovery chances, always report.** Your police report and ScamGuards report (scamguards.app/submit) help catch the scammer and protect others.",
+          "**Honest answer: it depends on speed and luck.**\n\n- **Money still in the receiving account when it is frozen:** It may be returned after the bank's investigation.\n- **Money partly withdrawn:** You may recover whatever remains in the account.\n- **Money already gone:** Recovery is unlikely for the original transfer. However, if the scammer is caught later, there may be restitution through the court process.\n- **International transfers:** Extremely difficult to recover. Cross-border fund recalls require coordination between countries and can take months with no guarantee.\n\n**What you should NOT do:**\n- Don't pay anyone who claims they can \"recover\" your money for a fee — this is a **recovery scam**, the second scam after the first.\n- Don't engage with the scammer further — they may try to extract more money.\n- Don't delete any evidence — screenshots, chat logs, transfer receipts.\n\n**Regardless of recovery chances, always report.** Your police report and ScamGuards report (scamguards.app/submit) help catch the scammer and protect others.",
       },
     ],
   },
@@ -438,7 +438,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "What to Do If You've Already Paid a WhatsApp Scammer",
         content:
-          "Act immediately — the first 30 minutes matter most.\n\n1. **Call your bank's fraud hotline** (not the general line) and request a fund recall:\n   - Maybank: 03-5891 4744\n   - CIMB: 03-6204 7788\n   - Public Bank: 03-2176 6000\n   - RHB: 03-9206 8118\n\n2. **Call NSRC at 997** — National Scam Response Centre coordinates cross-bank freezing of scammer accounts (open daily, 24 hours, according to the official MyGOV portal)\n\n3. **Make a police report** at your nearest police station\n\n4. **Report the number at ScamGuards** — go to **scamguards.app/submit**, paste the WhatsApp number and your conversation. This warns the next person who checks that number.\n\n5. **Report and block on WhatsApp** — open the chat → tap the contact name → Report → Block. This flags the account to WhatsApp for removal.\n\nFor a complete step-by-step guide: [How to Report a Scammer in Malaysia](/blog/how-to-report-scammer-malaysia)",
+          "Act immediately: the sooner your bank and 997 know, the better the chance the transfer can be frozen. Recovery is never guaranteed.\n\n1. **Call your bank's fraud hotline** (not the general line) and request a fund recall:\n   - Maybank: 03-5891 4744\n   - CIMB: 03-6204 7788\n   - Public Bank: 03-2176 6000\n   - RHB: 03-9206 8118\n\n2. **Call NSRC at 997** — National Scam Response Centre coordinates cross-bank freezing of scammer accounts (open daily, 24 hours, according to the official MyGOV portal)\n\n3. **Make a police report** at your nearest police station\n\n4. **Report the number at ScamGuards** — go to **scamguards.app/submit**, paste the WhatsApp number and your conversation. This warns the next person who checks that number.\n\n5. **Report and block on WhatsApp** — open the chat → tap the contact name → Report → Block. This flags the account to WhatsApp for removal.\n\nFor a complete step-by-step guide: [How to Report a Scammer in Malaysia](/blog/how-to-report-scammer-malaysia)",
       },
       {
         heading: "How to Report a WhatsApp Scammer's Number",
@@ -473,7 +473,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "6 Saluran Untuk Lapor Penipu di Malaysia",
         content:
-          "Tiada satu tempat sahaja untuk lapor penipu di Malaysia. Anda perlu lapor ke beberapa saluran untuk tingkatkan peluang dapat balik duit dan tangkap penipu tersebut.\n\n**Peraturan emas: bertindak dalam 30 minit.** Selepas 30 minit, penipu berkemungkinan besar sudah keluarkan duit anda. Setiap minit penting.\n\nIni 6 saluran, disusun mengikut keutamaan:\n\n1. **Hotline penipuan bank anda** — untuk bekukan dan tarik balik pemindahan\n2. **NSRC (Pusat Respons Scam Kebangsaan) — 997** — koordinasi antara bank, telco, dan polis\n3. **Laporan polis (PDRM)** — rekod rasmi yang diperlukan untuk siasatan bank\n4. **CCID (Jabatan Siasatan Jenayah Komersil)** — jabatan PDRM yang menyiasat penipuan selepas laporan polis dibuat\n5. **MCMC** — untuk lapor nombor telefon, laman web, dan akaun media sosial penipu\n6. **ScamGuards** — pangkalan data komuniti yang memberi amaran kepada orang seterusnya",
+          "Tiada satu tempat sahaja untuk lapor penipu di Malaysia. Anda perlu lapor ke beberapa saluran untuk tingkatkan peluang dapat balik duit dan tangkap penipu tersebut.\n\n**Peraturan emas: bertindak secepat mungkin.** Telefon bank anda dan 997 (Pusat Respons Scam Kebangsaan, dibuka 24 jam) dengan segera: lebih cepat mereka tahu, lebih tinggi peluang pemindahan dapat dibekukan sebelum penipu mengeluarkannya. Pemulihan wang tidak pernah dijamin.\n\nIni 6 saluran, disusun mengikut keutamaan:\n\n1. **Hotline penipuan bank anda** — untuk bekukan dan tarik balik pemindahan\n2. **NSRC (Pusat Respons Scam Kebangsaan) — 997** — koordinasi antara bank, telco, dan polis\n3. **Laporan polis (PDRM)** — rekod rasmi yang diperlukan untuk siasatan bank\n4. **CCID (Jabatan Siasatan Jenayah Komersil)** — jabatan PDRM yang menyiasat penipuan selepas laporan polis dibuat\n5. **MCMC** — untuk lapor nombor telefon, laman web, dan akaun media sosial penipu\n6. **ScamGuards** — pangkalan data komuniti yang memberi amaran kepada orang seterusnya",
       },
       {
         heading: "Langkah 1: Hubungi Hotline Penipuan Bank Anda SEKARANG",
@@ -508,12 +508,12 @@ export const BLOG_POSTS: BlogPost[] = [
     metaTitle:
       "Kena Tipu Online? Apa Nak Buat Segera | ScamGuards",
     metaDescription:
-      "Kena tipu online? Jangan panik. Panduan langkah demi langkah untuk dapatkan balik duit anda — dalam masa 30 minit. Nombor hotline bank, NSRC 997, dan cara buat laporan.",
+      "Kena tipu online? Jangan panik. Panduan langkah demi langkah untuk cuba dapatkan balik duit anda: bertindak secepat mungkin. Nombor hotline bank, NSRC 997, dan cara buat laporan.",
     publishedAt: "2025-03-22",
     updatedAt: "2025-03-23",
     readingTime: "5 minit bacaan",
     excerpt:
-      "Baru kena tipu? Anda ada 30 minit untuk bertindak. Ini cara dapat balik duit anda di Malaysia — dari fund recall bank hingga laporan polis.",
+      "Baru kena tipu? Bertindak secepat mungkin. Ini cara dapat balik duit anda di Malaysia — dari fund recall bank hingga laporan polis.",
     keywords: [
       "kena tipu online",
       "kena scam apa nak buat",
@@ -526,9 +526,9 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
     sections: [
       {
-        heading: "30 Minit Pertama: Masa Paling Penting",
+        heading: "Kenapa Kelajuan Paling Penting",
         content:
-          "Bila anda pindahkan duit kepada penipu, duit tu tidak hilang serta-merta. Duit masih berada dalam akaun bank penerima sehingga seseorang mengeluarkannya. Ini peluang anda.\n\n**Dalam 30 minit:** Peluang tinggi untuk dapat balik. Bank penerima boleh bekukan akaun sebelum pengeluaran.\n**Dalam 1-3 jam:** Peluang sederhana. Bergantung sama ada penipu sudah pindahkan duit.\n**Dalam 24 jam:** Peluang rendah. Kebanyakan penipu keluarkan duit dalam beberapa jam.\n**Selepas 24 jam:** Peluang sangat rendah untuk pemindahan domestik.\n\nJadi perkara PERTAMA yang anda perlu buat — sebelum tangkap layar, sebelum laporan polis, sebelum apa-apa pun — ialah **hubungi hotline penipuan bank anda**.",
+          "Bila anda pindahkan duit kepada penipu, duit tu tidak hilang serta-merta. Duit masih berada dalam akaun bank penerima sehingga seseorang mengeluarkannya. Ini peluang anda.\n\nLebih cepat bank anda dan Pusat Respons Scam Kebangsaan (997, dibuka 24 jam) tahu, lebih tinggi peluang pemindahan dapat dibekukan sebelum duit dikeluarkan atau dipindahkan. Penipu cuba pindahkan duit dengan cepat, jadi setiap minit penting, tetapi tiada had masa yang tetap, dan pemulihan tidak pernah dijamin.\n\nJadi perkara PERTAMA yang anda perlu buat — sebelum tangkap layar, sebelum laporan polis, sebelum apa-apa pun — ialah **hubungi hotline penipuan bank anda**.",
       },
       {
         heading: "Langkah 1: Hubungi Bank Anda Sekarang",
@@ -553,7 +553,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Boleh Dapat Balik Duit Ke? (Jujurnya)",
         content:
-          "**Jawapan jujur: bergantung kepada kelajuan anda bertindak.**\n\n- **Lapor dalam 30 minit, duit masih dalam akaun:** Peluang baik untuk pulihan penuh. Pembekuan berjaya dan duit dipulangkan selepas siasatan (biasanya 14-30 hari bekerja).\n- **Lapor dalam beberapa jam, duit sebahagian dikeluarkan:** Anda mungkin dapat balik baki yang masih ada.\n- **Lapor selepas 24 jam:** Pulihan tidak mungkin untuk pemindahan domestik.\n\n**JANGAN bayar sesiapa yang kata mereka boleh \"recover\" duit anda dengan bayaran** — ini adalah **recovery scam**, penipuan kedua selepas yang pertama.\n\n**JANGAN padam apa-apa bukti** — tangkap layar, log perbualan, resit pemindahan.\n\n**Walaupun peluang pulihan rendah, tetap lapor.** Laporan polis anda dan laporan ScamGuards (scamguards.app/submit) membantu tangkap penipu dan lindungi orang lain. Pada 2025, rakyat Malaysia kehilangan RM2.77 bilion kepada penipu. Setiap laporan penting.",
+          "**Jawapan jujur: bergantung kepada kelajuan anda bertindak.**\n\n- **Duit masih dalam akaun penerima ketika dibekukan:** Duit mungkin dipulangkan selepas siasatan bank.\n- **Duit sebahagian sudah dikeluarkan:** Anda mungkin dapat balik baki yang masih ada.\n- **Duit sudah habis dikeluarkan:** Pulihan pemindahan asal tidak mungkin.\n\n**JANGAN bayar sesiapa yang kata mereka boleh \"recover\" duit anda dengan bayaran** — ini adalah **recovery scam**, penipuan kedua selepas yang pertama.\n\n**JANGAN padam apa-apa bukti** — tangkap layar, log perbualan, resit pemindahan.\n\n**Walaupun peluang pulihan rendah, tetap lapor.** Laporan polis anda dan laporan ScamGuards (scamguards.app/submit) membantu tangkap penipu dan lindungi orang lain. Pada 2025, rakyat Malaysia kehilangan RM2.77 bilion kepada penipu. Setiap laporan penting.",
       },
     ],
   },
@@ -736,7 +736,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Soalan Lazim Tentang Love Scam",
         content:
-          "**Bolehkah saya dapat balik duit yang hilang?**\nIa bergantung kepada berapa cepat anda bertindak. Jika anda lapor dalam 30 minit, bank mungkin boleh bekukan akaun penerima. Selepas 24 jam, peluang sangat rendah. Untuk pemindahan antarabangsa, hampir mustahil.\n\n**Adakah love scam hanya berlaku pada orang tua?**\nTidak. CCID melaporkan mangsa merangkumi semua peringkat umur dari 20-an hingga 60-an. Penipu menyesuaikan pendekatan mereka mengikut profil mangsa.\n\n**Apa beza love scam dan sugar daddy/baby scam?**\nLove scam melibatkan hubungan romantik palsu. Sugar scam melibatkan tawaran kewangan palsu (\"Saya bayar RM5,000 sebulan untuk perbualan\") yang memerlukan anda membayar \"yuran pendaftaran\" terlebih dahulu. Kedua-duanya adalah penipuan.\n\n**Bagaimana kalau penipu mengugut nak sebar gambar/video peribadi saya?**\nIni dipanggil **sextortion** dan ia adalah jenayah serius. JANGAN bayar — pembayaran tidak akan menghentikan mereka. Lapor kepada polis segera dan buat aduan kepada MCMC di aduan.mcmc.gov.my untuk membuang kandungan tersebut.",
+          "**Bolehkah saya dapat balik duit yang hilang?**\nIa bergantung kepada berapa cepat anda bertindak. Telefon bank anda dan 997 (dibuka 24 jam) secepat mungkin: lebih cepat mereka tahu, lebih tinggi peluang bank dapat bekukan akaun penerima. Pemulihan tidak pernah dijamin. Untuk pemindahan antarabangsa, hampir mustahil.\n\n**Adakah love scam hanya berlaku pada orang tua?**\nTidak. CCID melaporkan mangsa merangkumi semua peringkat umur dari 20-an hingga 60-an. Penipu menyesuaikan pendekatan mereka mengikut profil mangsa.\n\n**Apa beza love scam dan sugar daddy/baby scam?**\nLove scam melibatkan hubungan romantik palsu. Sugar scam melibatkan tawaran kewangan palsu (\"Saya bayar RM5,000 sebulan untuk perbualan\") yang memerlukan anda membayar \"yuran pendaftaran\" terlebih dahulu. Kedua-duanya adalah penipuan.\n\n**Bagaimana kalau penipu mengugut nak sebar gambar/video peribadi saya?**\nIni dipanggil **sextortion** dan ia adalah jenayah serius. JANGAN bayar — pembayaran tidak akan menghentikan mereka. Lapor kepada polis segera dan buat aduan kepada MCMC di aduan.mcmc.gov.my untuk membuang kandungan tersebut.",
       },
     ],
   },
@@ -976,7 +976,7 @@ export const BLOG_POSTS: BlogPost[] = [
     updatedAt: "2026-09-15",
     readingTime: "7 min read",
     excerpt:
-      "The first hour is about stopping the money. After that come the bills, the debt, fake \"we can get your money back\" offers, and the shame. This guide shows you where to get free help.",
+      "Stopping the money comes first. After that come the bills, the debt, fake \"we can get your money back\" offers, and the shame. This guide shows you where to get free help.",
     keywords: [
       "scam victim help malaysia",
       "lost savings to scam malaysia",
@@ -997,7 +997,7 @@ export const BLOG_POSTS: BlogPost[] = [
         steps: [
           {
             title: "Report it",
-            body: "Call **997** and your bank. Make a police report within 24 hours. Keep the report number, because you will need it.",
+            body: "Call **997** and your bank. Make a police report as soon as you can. Keep the report number, because you will need it.",
           },
           {
             title: "Protect what you have left",
@@ -1046,7 +1046,7 @@ export const BLOG_POSTS: BlogPost[] = [
     updatedAt: "2026-09-15",
     readingTime: "7 minit bacaan",
     excerpt:
-      "Jam pertama ialah untuk menyekat duit. Selepas itu datang bil, hutang, tawaran palsu \"kami boleh dapatkan balik duit anda\", dan rasa malu. Panduan ini tunjuk di mana anda boleh dapat bantuan percuma.",
+      "Perkara pertama ialah menyekat duit. Selepas itu datang bil, hutang, tawaran palsu \"kami boleh dapatkan balik duit anda\", dan rasa malu. Panduan ini tunjuk di mana anda boleh dapat bantuan percuma.",
     keywords: [
       "bantuan mangsa scam",
       "mangsa scam malaysia",
@@ -1067,7 +1067,7 @@ export const BLOG_POSTS: BlogPost[] = [
         steps: [
           {
             title: "Buat laporan",
-            body: "Telefon **997** dan bank anda. Buat laporan polis dalam masa 24 jam. Simpan nombor laporan, sebab anda akan memerlukannya.",
+            body: "Telefon **997** dan bank anda. Buat laporan polis secepat mungkin. Simpan nombor laporan, sebab anda akan memerlukannya.",
           },
           {
             title: "Lindungi apa yang masih ada",
