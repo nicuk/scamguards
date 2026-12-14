@@ -5,10 +5,10 @@ import {
   RETRY_AFTER_FAILURE_SECONDS,
   getMostReported,
   getScamTrends,
-  getTeaserEntries,
+  getHomeTopEntries,
   refreshLeaderboard,
 } from "@/lib/leaderboard-data";
-import { LEADERBOARD_CACHE_TAG } from "@/lib/leaderboard";
+import { LEADERBOARD_CACHE_TAG, LEADERBOARD_REVALIDATE_SECONDS } from "@/lib/leaderboard";
 
 // vi.mock is hoisted above the imports. No Next.js runtime and no database here: the cache is a pass-through and
 // the service-role client returns whatever the test sets.
@@ -53,7 +53,7 @@ describe("a failed read", () => {
     vi.stubEnv("NEXT_PHASE", "");
     await expect(getMostReported(VIEW)).resolves.toEqual({ ok: false });
     await expect(getScamTrends(30)).resolves.toEqual({ ok: false });
-    expect(console.error).toHaveBeenCalledWith("most-reported read failed:", "get_most_reported: boom");
+    expect(console.error).toHaveBeenCalledWith("most-reported read failed:", "get_public_leaderboard: boom");
     expect(console.error).toHaveBeenCalledWith("scam-trends read failed:", "get_scam_trends: boom");
     rpc.mockRejectedValue(new Error("network down"));
     await expect(getMostReported(VIEW)).resolves.toEqual({ ok: false });
@@ -74,9 +74,29 @@ describe("a failed read", () => {
     await getMostReported(VIEW);
     await getScamTrends(30);
     expect(retryMarker().calls).toBe(before + 2);
-    rpc.mockResolvedValue({ data: [], error: null });
-    await getMostReported(VIEW);
+    rpc.mockResolvedValue({ data: [{ type: "phone", normalized_value: "60123456789", value: null, distinct_sources: 1, total_reports: 1, evidence_reports: 0, first_reported: null, last_reported: null, top_scam_type: "job_scam", scam_types: ["job_scam"], heat_level: "LOW" }], error: null });
+    await expect(getMostReported(VIEW)).resolves.toMatchObject({ ok: true, value: [{ canonical: "60123456789" }] });
     expect(retryMarker().calls).toBe(before + 2);
+  });
+
+  it("does not trust an empty cached list: reads once more past the cache and keeps the page short-lived", async () => {
+    const before = retryMarker().calls;
+    const cachedBefore = cached.get("most-reported")!.calls;
+    // cached empty (say, at build time); the database has a row now
+    rpc.mockResolvedValueOnce({ data: [], error: null }).mockResolvedValueOnce({
+      data: [{ type: "phone", normalized_value: "60123456789", value: null, distinct_sources: 1, total_reports: 1, evidence_reports: 0, first_reported: null, last_reported: null, top_scam_type: "job_scam", scam_types: ["job_scam"], heat_level: "LOW" }],
+      error: null,
+    });
+    await expect(getMostReported(VIEW)).resolves.toMatchObject({ ok: true, value: [{ canonical: "60123456789" }] });
+    expect(rpc).toHaveBeenCalledTimes(2);
+    expect(cached.get("most-reported")!.calls).toBe(cachedBefore + 1);
+    expect(retryMarker().calls).toBe(before + 1);
+    expect(console.error).not.toHaveBeenCalled();
+    // still empty: an honest empty list, short-lived, nothing logged as an error
+    rpc.mockResolvedValue({ data: [], error: null });
+    await expect(getMostReported(VIEW)).resolves.toEqual({ ok: true, value: [] });
+    expect(retryMarker().calls).toBe(before + 2);
+    expect(console.error).not.toHaveBeenCalled();
   });
 
   it("still returns could-not-load when shortening the page lifetime fails", async () => {
@@ -92,44 +112,48 @@ describe("a failed read", () => {
     }
   });
 
-  it("caches the rows for an hour under the tag a moderator change clears", () => {
+  it("caches the rows for 300 s, the page's own revalidate, under the tag a moderator change clears", () => {
+    expect(LEADERBOARD_REVALIDATE_SECONDS).toBe(300);
+    const page = readFileSync(fileURLToPath(new URL("../../app/most-reported/[[...filters]]/page.tsx", import.meta.url)), "utf8");
+    expect(page).toMatch(new RegExp(`export const revalidate = ${LEADERBOARD_REVALIDATE_SECONDS};`));
     for (const key of ["most-reported", "scam-trends"]) {
-      expect(cached.get(key), key).toMatchObject({ revalidate: 3600, tags: [LEADERBOARD_CACHE_TAG] });
+      expect(cached.get(key), key).toMatchObject({ revalidate: LEADERBOARD_REVALIDATE_SECONDS, tags: [LEADERBOARD_CACHE_TAG] });
     }
     expect(retryMarker().tags).toBeUndefined();
   });
 
-  it("never takes the home page down: the teaser hides itself (null) and logs, at run time too", async () => {
+  it("never takes the home page down: the Top 10 hides itself (null) and logs, at run time too", async () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("NEXT_PHASE", "");
-    await expect(getTeaserEntries()).resolves.toBeNull();
-    expect(console.error).toHaveBeenCalledWith("most-reported read failed:", "get_most_reported: boom");
+    await expect(getHomeTopEntries()).resolves.toBeNull();
+    expect(console.error).toHaveBeenCalledWith("most-reported read failed:", "get_public_leaderboard: boom");
     rpc.mockRejectedValue(new Error("network down"));
-    await expect(getTeaserEntries()).resolves.toBeNull();
+    await expect(getHomeTopEntries()).resolves.toBeNull();
     // a parse that blows up on a malformed row is caught as well
     rpc.mockResolvedValue({ data: [null], error: null });
-    await expect(getTeaserEntries()).resolves.toBeNull();
+    await expect(getHomeTopEntries()).resolves.toBeNull();
   });
 
-  it("the teaser falls back from 7 to 30 days, and hides when both are empty", async () => {
-    const listed = {
-      type: "phone", normalized_value: "60123456789", value: "60123456789", distinct_sources: 3,
-      total_reports: 3, evidence_reports: 0, first_reported: null, last_reported: null,
-      top_scam_type: "job_scam", heat_level: "MEDIUM", listed_at: "2026-12-01T00:00:00Z",
-    };
-    rpc.mockImplementation(async (_fn: string, args: { p_days: number }) => ({
-      data: args.p_days === 7 ? [] : [listed],
-      error: null,
-    }));
-    await expect(getTeaserEntries()).resolves.toMatchObject({ window: "30-days", entries: [{ canonical: "60123456789" }] });
+  it("the Top 10 reads the all-time list, 10 rows, with every scam type; hides when empty", async () => {
+    const entry = (n: number) => ({
+      type: "phone", normalized_value: `601234567${String(n).padStart(2, "0")}`, value: null,
+      distinct_sources: 20 - n, total_reports: 25, evidence_reports: 0, first_reported: null,
+      last_reported: null, top_scam_type: "job_scam", scam_types: ["job_scam", "love_scam"], heat_level: "HIGH",
+    });
+    rpc.mockResolvedValue({ data: Array.from({ length: 10 }, (_, i) => entry(i)), error: null });
+    const top = await getHomeTopEntries();
+    expect(rpc).toHaveBeenCalledWith("get_public_leaderboard", { p_days: null, p_type: null, p_limit: 10 });
+    expect(top).toHaveLength(10);
+    expect(top![0]).toMatchObject({ rank: 1, canonical: "60123456700", scamTypes: ["job_scam", "love_scam"] });
+    expect(top![9].rank).toBe(10);
     rpc.mockResolvedValue({ data: [], error: null });
-    await expect(getTeaserEntries()).resolves.toBeNull();
+    await expect(getHomeTopEntries()).resolves.toBeNull();
   });
 
   it("calls the service-role-only functions with the clamped arguments", async () => {
     rpc.mockResolvedValue({ data: [], error: null });
     await expect(getMostReported({ window: "7-days", type: "account" }, 5)).resolves.toEqual({ ok: true, value: [] });
-    expect(rpc).toHaveBeenCalledWith("get_most_reported", { p_days: 7, p_type: "bank_account", p_limit: 5 });
+    expect(rpc).toHaveBeenCalledWith("get_public_leaderboard", { p_days: 7, p_type: "bank_account", p_limit: 5 });
   });
 });
 
@@ -164,9 +188,10 @@ describe("refreshLeaderboard", () => {
     // uphold / reject
     expect(disputes.match(/refreshLeaderboard\(/g)).toHaveLength(1);
     // list / unlist an identifier
-    const listing = src("app/api/admin/leaderboard-candidates/route.ts");
-    expect(listing.match(/refreshLeaderboard\(/g)).toHaveLength(1);
-    expect(listing).toContain("getAdminEmail()");
+    // remove / restore an identifier
+    const board = src("app/api/admin/leaderboard/route.ts");
+    expect(board.match(/refreshLeaderboard\(/g)).toHaveLength(1);
+    expect(board.match(/getAdminEmail\(\)/g)).toHaveLength(2); // GET and POST
   });
 
   it("keeps the page reachable after the tag is cleared", () => {

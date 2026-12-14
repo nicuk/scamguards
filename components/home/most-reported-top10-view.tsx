@@ -1,0 +1,90 @@
+"use client";
+
+import Link from "next/link";
+import { ArrowRight, ListOrdered } from "lucide-react";
+import { HeatBadge } from "@/components/leaderboard/heat-badge";
+import { useLanguage } from "@/lib/language-context";
+import { scamTypeList } from "@/components/leaderboard/leaderboard-list";
+import type { LeaderboardEntry } from "@/lib/leaderboard";
+
+const FOCUS =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
+// Kept here rather than in lib/i18n.ts, so this section's wording lives in
+// one file.
+export const TOP10_COPY = {
+  en: {
+    title: "Top 10 most reported",
+    intro: "Phone numbers, bank accounts and emails reported on ScamGuards, by separate reporters, then the most recent. They appear automatically, and one can rest on a single user report that we have not checked. Not legal proof; anyone named can dispute an entry.",
+    reporters: (n: number) => (n === 1 ? "1 reporter" : `${n} separate reporters`),
+    categories: "Reported as",
+    seeAll: "See the full list",
+    listLabel: "Top 10 most reported numbers, accounts and emails",
+  },
+  ms: {
+    title: "10 paling banyak dilaporkan",
+    intro: "Nombor telefon, akaun bank dan emel yang dilaporkan di ScamGuards, mengikut bilangan pelapor berasingan, kemudian yang terbaru. Ia dipaparkan secara automatik, dan satu entri boleh berdasarkan satu laporan pengguna sahaja yang tidak kami semak. Bukan bukti undang-undang; sesiapa yang dinamakan boleh membuat pertikaian.",
+    reporters: (n: number) => (n === 1 ? "1 pelapor" : `${n} pelapor berasingan`),
+    categories: "Dilaporkan sebagai",
+    seeAll: "Lihat senarai penuh",
+    listLabel: "10 nombor, akaun dan emel paling banyak dilaporkan",
+  },
+} as const;
+
+export function MostReportedTop10View({ entries }: { entries: LeaderboardEntry[] }) {
+  const { lang } = useLanguage();
+  const c = TOP10_COPY[lang];
+
+  return (
+    <section aria-labelledby="most-reported-top10" className="border-b py-12">
+      <div className="container mx-auto px-4">
+        <div className="mx-auto max-w-3xl">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="most-reported-top10" className="flex items-center gap-2 text-2xl font-bold">
+                <ListOrdered className="h-6 w-6 flex-shrink-0 text-primary" aria-hidden="true" />
+                {c.title}
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">{c.intro}</p>
+            </div>
+            <Link
+              href="/most-reported"
+              className={`inline-flex items-center gap-1 rounded-sm text-sm font-medium text-primary hover:underline ${FOCUS}`}
+            >
+              <span>{c.seeAll}</span>
+              <ArrowRight className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+            </Link>
+          </div>
+          <ol aria-label={c.listLabel} className="divide-y rounded-lg border bg-card">
+            {entries.map((e) => (
+              <li key={`${e.checkType}:${e.canonical}`} className="flex items-start gap-3 p-3 sm:p-4">
+                <span
+                  aria-hidden="true"
+                  className="w-6 flex-shrink-0 pt-0.5 text-sm font-bold tabular-nums text-muted-foreground"
+                >
+                  {e.rank}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <Link
+                    href={e.path}
+                    className={`[overflow-wrap:anywhere] rounded-sm font-semibold hover:text-primary hover:underline ${FOCUS}`}
+                  >
+                    <span className="sr-only">{e.rank}. </span>
+                    {e.display}
+                  </Link>
+                  <p className="text-xs text-muted-foreground">
+                    {e.typeLabel} · {c.reporters(e.distinctSources)}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {c.categories}: {scamTypeList(e.scamTypes, lang)}
+                  </p>
+                </div>
+                <HeatBadge level={e.heatLevel} className="hidden sm:inline-flex" />
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+  );
+}

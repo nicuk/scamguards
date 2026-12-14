@@ -7,7 +7,6 @@ import { FOCUS_RING, LeaderboardList } from "@/components/leaderboard/leaderboar
 import { TrendsSection } from "@/components/leaderboard/trends-section";
 import { SITE_NAME, SITE_URL } from "@/lib/seo-config";
 import {
-  LEADERBOARD_BAR,
   LEADERBOARD_TYPES,
   LEADERBOARD_WINDOWS,
   TYPE_FILTER_LABELS,
@@ -28,9 +27,11 @@ import { jsonLdScript } from "@/lib/json-ld";
 // Every view is a static page. The page itself is rebuilt at most every 5
 // minutes: the sponsor board on it caches for 300 s (lib/sponsors.ts), and
 // Next uses the shortest cache on a page, so this says 300 to match what the
-// build actually does. The list and trend data underneath are cached for an
-// hour (LEADERBOARD_REVALIDATE_SECONDS) and cleared whenever a moderator
-// changes a report or a dispute (refreshLeaderboard in the admin routes).
+// build actually does. The list and trend data underneath are cached for the
+// same 300 s (LEADERBOARD_REVALIDATE_SECONDS; an empty list is re-read and
+// kept for 60 s, see lib/leaderboard-data.ts) and cleared whenever a moderator
+// changes a report, a dispute or a removal (refreshLeaderboard in the admin
+// routes).
 export const revalidate = 300;
 // NOT dynamicParams = false: on Next 14.2 a revalidateTag on such a route
 // turns every view into a 404 until the next deploy (reproduced with
@@ -117,7 +118,7 @@ export default async function MostReportedPage({ params }: { params: Promise<Par
   const entries = list.ok ? list.value : [];
 
   const { title, description } = leaderboardMeta(filters);
-  const heading = "Most Reported Numbers, Accounts and Emails";
+  const heading = "Senarai Scammer Malaysia: Most Reported Numbers, Accounts and Emails";
   const windowText = WINDOW_LABELS[filters.window].en.toLowerCase();
   const typeText = filters.type ? TYPE_FILTER_LABELS[filters.type].toLowerCase() : null;
   const listLabel = `Most reported${typeText ? ` ${typeText}` : ""}, ${windowText}`;
@@ -138,22 +139,26 @@ export default async function MostReportedPage({ params }: { params: Promise<Par
       <header className="mb-8">
         <p className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
           <ListOrdered className="h-3.5 w-3.5" aria-hidden="true" />
-          <span lang="ms">Senarai scammer dilaporkan</span>
+          <span lang="ms">Senarai scammer dilaporkan pengguna</span>
         </p>
         <h1 className="mt-4 text-3xl font-bold tracking-tight md:text-4xl">{heading}</h1>
         <p className="mt-3 text-lg text-muted-foreground">
-          Phone numbers, bank accounts and emails reported most often on ScamGuards. An entry
-          appears only when it was reported by at least {LEADERBOARD_BAR.minSeparateReporters}{" "}
-          separate reporters <strong className="font-semibold text-foreground">and</strong>{" "}
-          confirmed by a moderator, and no moderator has upheld a dispute about it. Being listed
-          means it was reported as a scam by the community, not that its owner has been proven to
-          be a scammer.
+          Phone numbers, bank accounts and emails reported on ScamGuards, ranked by how many
+          separate reporters named them, then by the most recent report. An entry appears{" "}
+          <strong className="font-semibold text-foreground">automatically</strong> as soon as one
+          user reports it, so it can rest on a single user report; each row shows how many separate
+          reporters named it. The reports are submitted by users and are not individually verified
+          by us. Being listed means someone reported it as a scam, not that its owner has been
+          proven to be a scammer. Anyone named can dispute an entry; an upheld dispute, or a
+          moderator removing it, takes it off this list.
         </p>
         <p lang="ms" className="mt-3 text-sm text-muted-foreground">
-          <strong>Ringkasan:</strong> senarai nombor telefon, akaun bank dan emel yang paling banyak
-          dilaporkan di ScamGuards. Setiap entri dilaporkan oleh sekurang-kurangnya{" "}
-          {LEADERBOARD_BAR.minSeparateReporters} pelapor berasingan dan disahkan oleh moderator.
-          Ini laporan komuniti, bukan bukti undang-undang.
+          <strong>Ringkasan:</strong> senarai scammer Malaysia, iaitu nombor telefon, akaun bank dan
+          emel yang dilaporkan di ScamGuards, disusun mengikut bilangan pelapor berasingan dan
+          laporan terbaru. Entri dipaparkan secara automatik sebaik sahaja seorang pengguna
+          melaporkannya, jadi satu entri boleh berdasarkan satu laporan pengguna sahaja. Laporan
+          dihantar oleh pengguna dan tidak disemak satu persatu oleh kami. Ini laporan komuniti,
+          bukan bukti undang-undang; sesiapa yang dinamakan boleh membuat pertikaian.
         </p>
       </header>
 
@@ -201,14 +206,12 @@ export default async function MostReportedPage({ params }: { params: Promise<Par
         ) : entries.length === 0 ? (
           <div className="rounded-lg border bg-muted/30 p-5 text-sm">
             <p className="font-medium">
-              No {typeText ?? "numbers, accounts or emails"} meet the bar
+              No {typeText ?? "numbers, accounts or emails"} have been reported
               {filters.window === "all-time" ? "" : ` in the ${windowText}`} yet.
             </p>
             <p className="mt-1 text-muted-foreground">
-              An entry appears once at least {LEADERBOARD_BAR.minSeparateReporters} separate
-              reporters have reported it and a moderator has confirmed it for this list after
-              reading those reports. So this list starts empty and grows slowly; we do not lower the
-              bar to fill it. If you were targeted, your report helps others spot it.
+              An entry appears by itself as soon as one user reports it. If you were targeted, your
+              report helps others spot it.
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
               <Link
@@ -232,8 +235,8 @@ export default async function MostReportedPage({ params }: { params: Promise<Par
           <LeaderboardList entries={entries} label={listLabel} />
         )}
         <p className="mt-4 text-xs text-muted-foreground">
-          ScamGuards reports are community-sourced and not legal proof of fraud. Each entry links
-          to its own page with the reports behind it.
+          ScamGuards reports are submitted by users, not individually verified, and not legal proof
+          of fraud. Each entry links to its own page with the reports behind it.
         </p>
       </section>
 
@@ -247,23 +250,24 @@ export default async function MostReportedPage({ params }: { params: Promise<Par
         </h2>
         <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted-foreground">
           <li>
-            Entries are ranked by the number of separate reporters, then by reports with evidence,
-            then by the most recent report. Several reports from the same source count as one
-            reporter.
+            Entries are ranked by the number of separate reporters, then by the most recent
+            report. Several reports from the same source count as one reporter, and one report is
+            enough for an entry to appear.
           </li>
           <li>
-            A moderator reads the reports behind a number, account or email before confirming it
-            for this list. Reports that arrive after that are counted, but not checked one by one.
-            &ldquo;With evidence&rdquo; counts reports with a file the reporter attached.
+            Entries appear automatically: no one checks an entry before it is shown, and the
+            reports behind it are not individually verified. &ldquo;With evidence&rdquo; counts
+            reports with a file the reporter attached; we do not vouch for the file.
           </li>
           <li>
-            Only published reports count. New reports reach this list within about an hour; a
+            Only published reports count. New reports reach this list within about five minutes; a
             moderator&rsquo;s decision takes effect when the page next rebuilds, usually within
             minutes.
           </li>
           <li>
             If you own a number, account or email on this list and the reports are wrong, submit a
-            dispute. A moderator reviews it, and an upheld dispute takes the entry off this list.
+            dispute. A moderator reviews it, and an upheld dispute takes the entry off this list. A
+            moderator can also remove an entry that does not hold up, and it then stays off.
           </li>
         </ul>
         <div className="mt-4 flex flex-wrap gap-3">
