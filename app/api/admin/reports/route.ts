@@ -9,6 +9,7 @@ import {
 } from "@/lib/moderation";
 import { evidenceBucketPrefix, evidenceObjectPath } from "@/lib/submission";
 import { refreshLeaderboard } from "@/lib/leaderboard-data";
+import { refreshAllCheckPages } from "@/lib/check-page-cache";
 
 export const dynamic = "force-dynamic";
 
@@ -141,6 +142,7 @@ export async function PATCH(request: NextRequest) {
     // verify / unverify / set_status / clear_disputed can all change the
     // most-reported list
     refreshLeaderboard(change.auditAction);
+    refreshAllCheckPages(change.auditAction);
 
     return NextResponse.json({ report: after });
   } catch (error) {
@@ -209,6 +211,7 @@ export async function DELETE(request: NextRequest) {
     if (logError) console.error("Delete audit log error:", logError);
 
     refreshLeaderboard("admin_delete");
+    refreshAllCheckPages("admin_delete");
 
     return NextResponse.json({ deleted: id, evidenceRemoved });
   } catch (error) {

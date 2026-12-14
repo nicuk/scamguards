@@ -9,12 +9,14 @@ import { jsonLdScript } from "@/lib/json-ld";
 export const metadata: Metadata = {
   title: "Common Scams in Malaysia - Know the Types | ScamGuards",
   description:
-    "Learn about the most common scams targeting Malaysians: Macau scams, love scams, TCG card scams, investment fraud, e-commerce scams, and gold scams. Protect yourself.",
+    "The most common scams targeting Malaysians: Macau scams, love scams, TCG card scams, investment fraud, e-commerce, gold, loan scams (scam pinjaman) and Telegram job scams.",
   keywords: [
     "scams in malaysia",
     "types of scams",
     "common scams malaysia",
     "jenis penipuan malaysia",
+    "scam pinjaman",
+    "telegram job scam malaysia",
   ],
   alternates: {
     canonical: `${SITE_URL}/scams`,

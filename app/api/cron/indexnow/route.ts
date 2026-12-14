@@ -1,14 +1,13 @@
 import { NextResponse } from "next/server";
 import sitemap from "@/app/sitemap";
-import { BLOG_POSTS } from "@/lib/blog-data";
-import { submitToIndexNow } from "@/lib/indexnow";
-import { SITE_URL } from "@/lib/seo-config";
+import { indexNowVersion, submitToIndexNow } from "@/lib/indexnow";
 import { createAdminClient } from "@/lib/supabase/server";
 
 // Daily IndexNow ping (scheduled in vercel.json). Submits only what the engines
 // have not been told about yet: URLs new to the sitemap (a published post, a
-// new /check page) and blog posts whose updatedAt changed. Resubmitting
-// unchanged URLs every day is what IndexNow asks sites not to do.
+// new /check page) and URLs whose sitemap lastModified changed (an edited
+// post or guide, a /check page with a new report). Resubmitting unchanged
+// URLs every day is what IndexNow asks sites not to do.
 //
 // The sitemap is the source of truth, so anything that should be indexed is
 // already listed there. indexnow_submissions remembers what was sent and at
@@ -16,11 +15,6 @@ import { createAdminClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function versionOf(url: string): string {
-  const post = BLOG_POSTS.find((p) => url === `${SITE_URL}/blog/${p.slug}`);
-  return post ? post.updatedAt : "1";
-}
 
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -30,7 +24,7 @@ export async function GET(request: Request) {
 
   const current = (await sitemap()).map((entry) => ({
     url: entry.url,
-    version: versionOf(entry.url),
+    version: indexNowVersion(entry),
   }));
 
   const supabase = createAdminClient();

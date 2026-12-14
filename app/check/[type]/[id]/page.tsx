@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -5,15 +6,15 @@ import { SponsoredProjectsSection } from "@/components/home/sponsored-projects-s
 import {
   AlertTriangle,
   ArrowLeft,
+  ArrowRight,
   FileText,
   Paperclip,
   Search,
   ShieldAlert,
   ShieldCheck,
 } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
-import { fetchIdentifierTrust, heatLevelFor } from "@/lib/trust";
-import { SITE_URL, SITE_NAME } from "@/lib/seo-config";
+import { loadCheckAggregate, type CheckAggregate } from "@/lib/check-page-data";
+import { SITE_URL, SITE_NAME, generateFAQSchema } from "@/lib/seo-config";
 import { buildReportPrefillPath } from "@/lib/report-prefill";
 import {
   buildCheckPath,
@@ -26,95 +27,59 @@ import {
   type CheckType,
 } from "@/lib/utils/check-url";
 import { jsonLdScript } from "@/lib/json-ld";
+import { scamTypeShortLabel } from "@/lib/scam-type-labels";
+import {
+  checkPageDescription,
+  checkPageFaqs,
+  checkPageQuestion,
+  checkPageSummary,
+  checkPageTitle,
+  identifierAlternateForms,
+  publicScamTypes,
+  type CheckPageFacts,
+} from "@/lib/check-page-seo";
+import { CHECK_INDEX_LINKS, guidePathForScamTypeKey } from "@/lib/internal-links";
 
-export const revalidate = 3600;
+// Rendered on first request, then cached for at most 5 minutes (ISR).
+// Moderator changes clear the cache at once (refreshAllCheckPages in the
+// admin routes). Shapes that can never be a phone, email or account are
+// answered 404 by middleware.ts before this renders, so they are never
+// cached. Pinned by lib/__tests__/check-page-routes.test.ts.
+export const revalidate = 300;
+
+// No page is built ahead of time. Listing this function, even empty, is what
+// marks the route as cacheable rather than rendered per request. NOT
+// dynamicParams = false (on Next 14.2 a revalidation then 404s the route).
+export function generateStaticParams(): { type: string; id: string }[] {
+  return [];
+}
 
 interface CheckPageParams {
   type: string;
   id: string;
 }
 
-interface ReportRow {
-  id: string;
-  scam_type: string | null;
-  description: string | null;
-  platform: string | null;
-  created_at: string;
-  evidence_url: string | null;
-  is_verified: boolean;
-  is_disputed: boolean;
-  status: string;
-}
+// One load shared by generateMetadata and the page. Throws when the
+// database cannot be read, so a failed read is never cached as a 404
+// (lib/check-page-data.ts).
+const loadAggregate = cache(loadCheckAggregate);
 
-async function loadAggregate(type: CheckType, canonical: string) {
-  const supabase = await createClient();
-  const dbType = checkTypeToDataType(type);
-
-  const [{ data, error }, trust] = await Promise.all([
-    supabase
-      .from("data_points")
-      .select("id, type, value, normalized_value, reports(*)")
-      .eq("type", dbType)
-      .eq("normalized_value", canonical),
-    fetchIdentifierTrust(supabase, dbType, canonical),
-  ]);
-
-  if (error) {
-    console.error("Check page query error:", error);
-    return null;
-  }
-
-  const reports: ReportRow[] = [];
-  const seen = new Set<string>();
-  for (const row of (data || []) as Array<{ reports: ReportRow | ReportRow[] | null }>) {
-    const r = row.reports;
-    const list = Array.isArray(r) ? r : r ? [r] : [];
-    for (const report of list) {
-      if (!report || report.status !== "active") continue;
-      if (seen.has(report.id)) continue;
-      seen.add(report.id);
-      reports.push(report);
-    }
-  }
-
-  if (reports.length === 0) return null;
-
-  reports.sort(
-    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-  );
-
-  // Counts come from get_identifier_trust, the single source of truth for
-  // separate reporters and heat. If that lookup fails (logged), fall back to
-  // the rows we loaded and claim no more than one reporter.
-  const totalReports = trust?.totalReports ?? reports.length;
-  const distinctSources = trust?.distinctSources ?? Math.min(1, reports.length);
-  const evidenceCount =
-    trust?.evidenceReports ?? reports.filter((r) => r.evidence_url).length;
-  const moderatorVerifiedCount =
-    trust?.moderatorVerifiedReports ?? reports.filter((r) => r.is_verified).length;
-  const disputedCount =
-    trust?.disputedReports ?? reports.filter((r) => r.is_disputed).length;
-  const heatLevel = heatLevelFor(distinctSources);
-
-  const scamTypes = Array.from(
-    new Set(reports.map((r) => r.scam_type).filter(Boolean) as string[])
-  );
-
-  const earliest = reports[reports.length - 1].created_at;
-  const latest = reports[0].created_at;
-
+function factsFor(
+  type: CheckType,
+  canonical: string,
+  aggregate: CheckAggregate
+): CheckPageFacts {
   return {
-    totalReports,
-    distinctSources,
-    sourcesKnown: trust !== null,
-    evidenceCount,
-    moderatorVerifiedCount,
-    disputedCount,
-    heatLevel,
-    scamTypes,
-    earliest,
-    latest,
-    reports,
+    type,
+    canonical,
+    totalReports: aggregate.totalReports,
+    distinctSources: aggregate.distinctSources,
+    sourcesKnown: aggregate.sourcesKnown,
+    scamTypes: aggregate.reports.map((r) => r.scam_type ?? ""),
+    platforms: aggregate.reports.map((r) => r.platform),
+    firstReported: aggregate.earliest,
+    lastReported: aggregate.latest,
+    disputeUpheld: aggregate.disputeUpheld,
   };
 }
 
@@ -143,12 +108,19 @@ export async function generateMetadata({
   }
 
   const { type, canonical } = parsed;
-  const display = formatIdentifierDisplay(type, canonical);
-  const label = checkTypeLabel(type);
   const url = `${SITE_URL}${buildCheckPath(type, canonical)}`;
+  const aggregate = await loadAggregate(type, canonical);
 
-  const title = `Is ${display} a Scammer? ${label} Reports | ScamGuards`;
-  const description = `Check if ${display} has been reported as a scammer in Malaysia. Community-sourced reports, AI risk assessment, and official reporting channels (NSRC 997, PDRM).`;
+  // No active report: the page 404s, and must never be indexed
+  if (!aggregate) {
+    return {
+      title: `Not Found | ${SITE_NAME}`,
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const title = checkPageTitle(type, canonical);
+  const description = checkPageDescription(factsFor(type, canonical, aggregate));
 
   return {
     title,
@@ -160,8 +132,14 @@ export async function generateMetadata({
       url,
       type: "article",
       siteName: SITE_NAME,
+      locale: "ms_MY",
+      alternateLocale: "en_MY",
+      modifiedTime: aggregate.latest,
     },
     twitter: { card: "summary_large_image", title, description },
+    // A moderator upheld a dispute on one of its reports: keep it reachable
+    // for whoever has the link, out of search results
+    ...(aggregate.disputeUpheld ? { robots: { index: false, follow: true } } : {}),
   };
 }
 
@@ -195,6 +173,14 @@ export default async function CheckPage({
   const display = formatIdentifierDisplay(type, canonical);
   const label = checkTypeLabel(type);
   const pageUrl = `${SITE_URL}${buildCheckPath(type, canonical)}`;
+  const facts = factsFor(type, canonical, aggregate);
+  const alternateForms = identifierAlternateForms(type, canonical);
+  const faqs = checkPageFaqs(facts);
+  const reportedTypes = publicScamTypes(facts.scamTypes);
+  const guideLinks = reportedTypes
+    .map((key) => ({ key, href: guidePathForScamTypeKey(key) }))
+    .filter((g): g is { key: string; href: string } => g.href !== null);
+  const indexLink = CHECK_INDEX_LINKS[type];
 
   const heatColors: Record<string, string> = {
     CRITICAL: "bg-red-500/10 text-red-700 border-red-500/30",
@@ -213,8 +199,8 @@ export default async function CheckPage({
           {
             "@type": "ListItem",
             position: 2,
-            name: "Check a Scammer",
-            item: `${SITE_URL}/search`,
+            name: indexLink.title,
+            item: `${SITE_URL}${indexLink.href}`,
           },
           { "@type": "ListItem", position: 3, name: display, item: pageUrl },
         ],
@@ -223,11 +209,16 @@ export default async function CheckPage({
         "@type": "WebPage",
         "@id": `${pageUrl}/#webpage`,
         url: pageUrl,
-        name: `Is ${display} a Scammer?`,
-        description: `Community scam reports for ${display}.`,
-        inLanguage: "en-MY",
+        name: checkPageQuestion(type, canonical, "ms"),
+        alternateName: checkPageQuestion(type, canonical, "en"),
+        description: checkPageDescription(facts),
+        inLanguage: ["ms-MY", "en-MY"],
+        datePublished: aggregate.earliest,
+        dateModified: aggregate.latest,
+        isPartOf: { "@id": `${SITE_URL}/#website` },
         about: { "@type": "Thing", name: `${label}: ${display}` },
       },
+      generateFAQSchema(faqs.map(({ question, answer }) => ({ question, answer }))),
     ],
   };
 
@@ -243,8 +234,8 @@ export default async function CheckPage({
           Home
         </Link>
         <span className="mx-2">/</span>
-        <Link href="/search" className="hover:text-primary">
-          Check a Scammer
+        <Link href={indexLink.href} className="hover:text-primary">
+          {indexLink.title}
         </Link>
         <span className="mx-2">/</span>
         <span className="text-foreground">{display}</span>
@@ -257,8 +248,11 @@ export default async function CheckPage({
           <ShieldAlert className="h-3.5 w-3.5" />
           {aggregate.heatLevel} risk
         </div>
-        <h1 className="mt-4 text-3xl md:text-4xl font-bold tracking-tight">
-          Is {display} a Scammer?
+        <h1 className="mt-4 text-3xl md:text-4xl font-bold tracking-tight break-words">
+          <span lang="ms-MY">{checkPageQuestion(type, canonical, "ms")}</span>
+          <span className="block mt-1 text-2xl md:text-3xl font-semibold text-muted-foreground">
+            {checkPageQuestion(type, canonical, "en")}
+          </span>
         </h1>
         <p className="mt-3 text-lg text-muted-foreground">
           {aggregate.totalReports === 1
@@ -267,6 +261,11 @@ export default async function CheckPage({
             ? `This ${label.toLowerCase()} has been reported ${aggregate.totalReports} times by ${aggregate.distinctSources} separate reporters in the ScamGuards Malaysia community database.`
             : `This ${label.toLowerCase()} has been reported ${aggregate.totalReports} times in the ScamGuards Malaysia community database${aggregate.sourcesKnown ? ", not yet by more than one reporter" : ""}.`}
         </p>
+        {alternateForms.length > 0 && (
+          <p className="mt-2 text-sm text-muted-foreground">
+            Also written as {alternateForms.join(", ")}.
+          </p>
+        )}
       </header>
 
       <section className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-8">
@@ -284,6 +283,16 @@ export default async function CheckPage({
         />
       </section>
 
+      <section className="mb-8 rounded-xl border p-5">
+        <h2 className="text-lg font-semibold mb-3">Ringkasan / Summary</h2>
+        <p className="text-sm leading-relaxed mb-3" lang="ms-MY">
+          {checkPageSummary(facts, "ms")}
+        </p>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          {checkPageSummary(facts, "en")}
+        </p>
+      </section>
+
       {aggregate.scamTypes.length > 0 && (
         <section className="mb-8">
           <h2 className="text-lg font-semibold mb-3">Reported Scam Types</h2>
@@ -294,10 +303,25 @@ export default async function CheckPage({
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-muted text-sm"
               >
                 <AlertTriangle className="h-3.5 w-3.5" />
-                {s}
+                {scamTypeShortLabel(s, "en")}
               </span>
             ))}
           </div>
+          {guideLinks.length > 0 && (
+            <ul className="mt-4 space-y-2">
+              {guideLinks.map((g) => (
+                <li key={g.key}>
+                  <Link
+                    href={g.href}
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                  >
+                    How a {scamTypeShortLabel(g.key, "en").toLowerCase()} works and what to do
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
 
@@ -311,7 +335,7 @@ export default async function CheckPage({
             >
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm font-medium">
-                  {r.scam_type || "Scam report"}
+                  {r.scam_type ? scamTypeShortLabel(r.scam_type, "en") : "Scam report"}
                 </span>
                 <time className="text-xs text-muted-foreground">
                   {new Date(r.created_at).toLocaleDateString("en-MY")}
@@ -371,7 +395,42 @@ export default async function CheckPage({
         </div>
       </section>
 
+      <section className="mb-10">
+        <h2 className="text-lg font-semibold mb-3">Soalan lazim / Questions</h2>
+        <div className="space-y-3">
+          {faqs.map((faq) => (
+            <div key={faq.question} className="rounded-lg border p-4" lang={faq.lang === "ms" ? "ms-MY" : "en-MY"}>
+              <h3 className="font-semibold mb-1">{faq.question}</h3>
+              <p className="text-sm text-muted-foreground">{faq.answer}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
       <SponsoredProjectsSection placement="inline" className="mb-8" />
+
+      <section className="mb-8">
+        <h2 className="text-lg font-semibold mb-3">More checks</h2>
+        <ul className="space-y-2 text-sm">
+          {type === "phone" && (
+            <li>
+              <Link href="/nombor-tidak-dikenali" className="text-primary hover:underline" lang="ms-MY">
+                Siapa call saya? Semak nombor tidak dikenali
+              </Link>
+            </li>
+          )}
+          <li>
+            <Link href="/semak-akaun-bank-scammer" className="text-primary hover:underline" lang="ms-MY">
+              Semak akaun bank scammer dan akaun keldai
+            </Link>
+          </li>
+          <li>
+            <Link href={indexLink.href} className="text-primary hover:underline">
+              {indexLink.title}
+            </Link>
+          </li>
+        </ul>
+      </section>
 
       <p className="text-xs text-muted-foreground">
         Disagree with a report?{" "}

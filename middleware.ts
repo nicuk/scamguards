@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { isPossibleCheckPath } from "@/lib/check-path-guard";
 
 // Rate limits configuration
 const RATE_LIMITS: Record<string, { limit: number; windowSeconds: number; banAfter: number }> = {
@@ -155,6 +156,13 @@ export async function middleware(request: NextRequest) {
     lastCleanup = now;
   }
 
+  // A /check URL that can never be a page (unknown type, an id that is no
+  // phone, email or account) is answered 404 here, before the cached (ISR)
+  // route renders, so it never writes a cache entry (lib/check-path-guard.ts)
+  if (request.nextUrl.pathname.startsWith("/check/") && !isPossibleCheckPath(request.nextUrl.pathname)) {
+    return NextResponse.rewrite(new URL("/check-not-found", request.url));
+  }
+
   // Only rate limit API routes
   if (!request.nextUrl.pathname.startsWith("/api/")) {
     return NextResponse.next();
@@ -281,5 +289,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: "/api/:path*",
+  matcher: ["/api/:path*", "/check/:path*"],
 };

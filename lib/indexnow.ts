@@ -14,6 +14,23 @@ const ENDPOINT = "https://api.indexnow.org/indexnow";
 // Protocol limit per request.
 const MAX_URLS_PER_REQUEST = 10_000;
 
+/**
+ * The version of a sitemap entry that the daily IndexNow run compares with
+ * what it last submitted: the entry's lastModified, so a URL is resubmitted
+ * exactly when the page changed (a new report on a /check page, an edited
+ * post). A date-only value (midnight UTC, as from a blog post's "2026-04-14")
+ * is written as that date, which is the version the cron stored for posts
+ * before this function existed. Entries with no lastModified are "1": sent
+ * once, when first seen.
+ */
+export function indexNowVersion(entry: { lastModified?: string | Date }): string {
+  if (!entry.lastModified) return "1";
+  const date = entry.lastModified instanceof Date ? entry.lastModified : new Date(entry.lastModified);
+  if (Number.isNaN(date.getTime())) return "1";
+  const iso = date.toISOString();
+  return iso.endsWith("T00:00:00.000Z") ? iso.slice(0, 10) : iso;
+}
+
 export interface IndexNowResult {
   ok: boolean;
   status: number;
