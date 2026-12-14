@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowRight, ListOrdered } from "lucide-react";
 import { HeatBadge } from "@/components/leaderboard/heat-badge";
+import { IdentifierText } from "@/components/leaderboard/identifier-text";
 import { EntryStory } from "@/components/leaderboard/entry-story";
 import { ShareControl } from "@/components/leaderboard/share-control";
 import { useLanguage } from "@/lib/language-context";
@@ -74,7 +75,7 @@ export function MostReportedTop10View({ entries }: { entries: LeaderboardEntry[]
                     className={`[overflow-wrap:anywhere] rounded-sm font-semibold hover:text-primary hover:underline ${FOCUS}`}
                   >
                     <span className="sr-only">{e.rank}. </span>
-                    {e.display}
+                    <IdentifierText type={e.checkType} value={e.display} />
                   </Link>
                   <p className="text-xs text-muted-foreground">
                     {e.typeLabel} · {c.reporters(e.distinctSources)}

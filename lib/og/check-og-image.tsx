@@ -79,31 +79,89 @@ export async function checkOgSubject(
   }
 }
 
-const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** Width of the identifier's column: the card's 1200 px less 64 px each side. */
+export const HEADLINE_MAX_WIDTH = 1072;
 
-/** Font size for the identifier, by length, so it fits in at most two lines. */
-export function headlineFontSize(text: string): number {
-  const n = Array.from(text).length;
-  if (n <= 14) return 112;
-  if (n <= 18) return 96;
-  if (n <= 24) return 80;
-  if (n <= 32) return 64;
-  return 52;
+// Advance widths of Noto Sans Regular (the one font next/og bundles), in em,
+// for the characters identifiers are made of. Unknown characters count wide.
+const ADVANCE: Record<string, number> = {
+  " ": 0.26, "-": 0.322, ".": 0.268, "@": 0.899, "_": 0.457, "+": 0.572, "…": 0.9,
+  a: 0.561, b: 0.615, c: 0.48, d: 0.615, e: 0.564, f: 0.344, g: 0.615, h: 0.618, i: 0.258, j: 0.258,
+  k: 0.534, l: 0.258, m: 0.935, n: 0.618, o: 0.605, p: 0.615, q: 0.615, r: 0.413, s: 0.479, t: 0.361,
+  u: 0.618, v: 0.508, w: 0.786, x: 0.529, y: 0.51, z: 0.47,
+};
+
+/** Estimated rendered width in px, with a margin for the faux bold. */
+export function textWidth(text: string, fontSize: number): number {
+  let em = 0;
+  for (const ch of Array.from(text)) em += ADVANCE[ch] ?? (/\d/.test(ch) ? 0.572 : /[A-Z]/.test(ch) ? 0.68 : 0.62);
+  return em * fontSize * 1.04 + boldOffset(fontSize);
 }
 
-/** Very long emails: keep both ends, cut the middle. */
-export function fitHeadline(text: string, max = 72): string {
+const boldOffset = (fontSize: number) => Math.max(1.5, Math.round(fontSize / 36));
+
+/** The largest size, at most max, at which every line fits. */
+function fitSize(lines: string[], max: number): number {
+  const widest = Math.max(...lines.map((l) => textWidth(l, 100) - boldOffset(100)));
+  return Math.min(max, Math.floor((HEADLINE_MAX_WIDTH - 4) / (widest / 100)));
+}
+
+/** Cut the middle of a string until it fits the width at this size. */
+function ellipsizeMiddle(text: string, fontSize: number, prefix = ""): string {
   const chars = Array.from(text);
-  if (chars.length <= max) return text;
-  const keep = Math.floor((max - 1) / 2);
-  return chars.slice(0, keep).join("") + "…" + chars.slice(chars.length - keep).join("");
+  for (let keep = Math.floor(chars.length / 2); keep >= 2; keep--) {
+    const cut = chars.slice(0, keep).join("") + "…" + chars.slice(chars.length - keep).join("");
+    if (textWidth(prefix + cut, fontSize) <= HEADLINE_MAX_WIDTH) return cut;
+  }
+  return chars.slice(0, 2).join("") + "…";
+}
+
+export const HEADLINE_ONE_LINE_MAX = 104;
+export const HEADLINE_TWO_LINE_MAX = 52;
+export const HEADLINE_MIN = 40;
+
+export interface HeadlineLayout {
+  lines: string[];
+  fontSize: number;
+}
+
+/**
+ * How the identifier is set: one line as large as fits (up to 104 px), or,
+ * when that would be smaller than 64 px, two lines (up to 52 px). Emails
+ * break only before the "@" (local part, then "@domain"); bank accounts only
+ * between their groups of four; phones never. If a line still overflows at
+ * 40 px its middle is cut, the email's local part first.
+ */
+export function layoutHeadline(type: CheckType, headline: string): HeadlineLayout {
+  const one = fitSize([headline], HEADLINE_ONE_LINE_MAX);
+  if (one >= 64 || type === "phone") return { lines: [headline], fontSize: Math.max(one, HEADLINE_MIN) };
+
+  if (type === "account") {
+    const groups = headline.split(" ");
+    const half = Math.ceil(groups.length / 2);
+    const lines = [groups.slice(0, half).join(" "), groups.slice(half).join(" ")].filter(Boolean);
+    return { lines, fontSize: Math.max(fitSize(lines, HEADLINE_TWO_LINE_MAX), HEADLINE_MIN) };
+  }
+
+  const at = headline.lastIndexOf("@");
+  if (at <= 0) {
+    const size = Math.max(fitSize([headline], HEADLINE_TWO_LINE_MAX), HEADLINE_MIN);
+    return { lines: [textWidth(headline, size) <= HEADLINE_MAX_WIDTH ? headline : ellipsizeMiddle(headline, size)], fontSize: size };
+  }
+  let local = headline.slice(0, at);
+  let domain = headline.slice(at + 1);
+  const size = Math.max(fitSize([local, "@" + domain], HEADLINE_TWO_LINE_MAX), HEADLINE_MIN);
+  if (textWidth(local, size) > HEADLINE_MAX_WIDTH) local = ellipsizeMiddle(local, size);
+  if (textWidth("@" + domain, size) > HEADLINE_MAX_WIDTH) domain = ellipsizeMiddle(domain, size, "@");
+  return { lines: [local, "@" + domain], fontSize: size };
 }
 
 const INK = "#0f172a";
 const RULE = "#1e293b";
-const MUTED = "#94a3b8";
-const SOFT = "#cbd5e1";
+const MUTED = "#94a3b8"; // 6.9:1 on INK
+const SOFT = "#cbd5e1"; // 12:1 on INK
 const BLUE = "#3b82f6";
+const PAD = 64;
 
 /** Faux bold for the one bundled (regular) font: the glyph drawn twice, a hair apart. */
 function heavy(color: string, px: number): string {
@@ -120,8 +178,7 @@ function Shield({ size }: { size: number }) {
 }
 
 export function CheckOgImage({ subject }: { subject: CheckOgSubject }) {
-  const headline = fitHeadline(subject.headline);
-  const size = headlineFontSize(headline);
+  const { lines, fontSize } = layoutHeadline(subject.type, subject.headline);
   const reportersEn = reportersPhrase(subject.distinctSources, "en") ?? "Reported on ScamGuards";
   const reportersMs = reportersPhrase(subject.distinctSources, "ms") ?? "Dilaporkan di ScamGuards";
   const types = subject.scamTypes.slice(0, 3).map((k) => scamTypeShortLabel(k, "en"));
@@ -138,89 +195,90 @@ export function CheckOgImage({ subject }: { subject: CheckOgSubject }) {
         backgroundImage: "radial-gradient(circle at 25px 25px, #1e293b 2%, transparent 0%), radial-gradient(circle at 75px 75px, #1e293b 2%, transparent 0%)",
         backgroundSize: "100px 100px",
         color: "white",
-        padding: "40px 64px 34px",
-        borderTop: `10px solid ${BLUE}`,
+        // 64 px on every side; the 8 px brand bar counts toward the top.
+        padding: `${PAD - 8}px ${PAD}px ${PAD}px`,
+        borderTop: `8px solid ${BLUE}`,
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: 48 }}>
         <div style={{ display: "flex", alignItems: "center" }}>
-          <Shield size={56} />
-          <div style={{ display: "flex", marginLeft: 16, fontSize: 36, color: "white", textShadow: heavy("white", 1) }}>
+          <Shield size={48} />
+          <div style={{ display: "flex", marginLeft: 14, fontSize: 32, color: "white", textShadow: heavy("white", 1) }}>
             ScamGuards Malaysia
           </div>
         </div>
-        <div style={{ display: "flex", fontSize: 28, color: MUTED }}>scamguards.app</div>
+        <div style={{ display: "flex", fontSize: 26, color: MUTED }}>scamguards.app</div>
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center" }}>
-        <div style={{ display: "flex", fontSize: 28, color: MUTED, letterSpacing: 3, textTransform: "uppercase" }}>
+      <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center", marginTop: 56, marginBottom: 20 }}>
+        <div style={{ display: "flex", fontSize: 22, color: MUTED, letterSpacing: 3, textTransform: "uppercase" }}>
           {`${typeNoun(subject.type, "en")} · ${typeNoun(subject.type, "ms")}`}
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", marginTop: 6 }}>
+          {lines.map((line, i) => (
+            <div
+              key={i}
+              style={{
+                display: "flex",
+                whiteSpace: "nowrap",
+                fontSize,
+                lineHeight: 1.06,
+                color: "white",
+                textShadow: heavy("white", boldOffset(fontSize)),
+              }}
+            >
+              {line}
+            </div>
+          ))}
         </div>
         <div
           style={{
             display: "flex",
-            marginTop: 6,
-            fontSize: size,
-            lineHeight: 1.08,
-            color: "white",
-            textShadow: heavy("white", Math.max(1.5, Math.round(size / 36))),
-            wordBreak: "break-all",
-            maxWidth: 1072,
+            flexDirection: "column",
+            alignSelf: "flex-start",
+            marginTop: 18,
+            padding: "6px 22px 8px",
+            borderRadius: 20,
+            backgroundColor: "rgba(245, 158, 11, 0.16)",
+            border: "2px solid rgba(251, 191, 36, 0.75)",
           }}
         >
-          {headline}
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", marginTop: 20 }}>
-          <div
-            style={{
-              display: "flex",
-              flexShrink: 0,
-              whiteSpace: "nowrap",
-              padding: "6px 24px 8px",
-              borderRadius: 999,
-              backgroundColor: "rgba(245, 158, 11, 0.16)",
-              border: "2px solid rgba(251, 191, 36, 0.75)",
-              color: "#fde68a",
-              fontSize: 40,
-              textShadow: heavy("#fde68a", 1),
-            }}
-          >
+          <div style={{ display: "flex", whiteSpace: "nowrap", color: "#fde68a", fontSize: 34, textShadow: heavy("#fde68a", 1) }}>
             {reportersEn}
           </div>
-          <div style={{ display: "flex", marginTop: 6, marginLeft: 26, fontSize: 26, color: SOFT }}>{reportersMs}</div>
+          <div style={{ display: "flex", whiteSpace: "nowrap", color: "#fef3c7", fontSize: 21, marginTop: 2 }}>{reportersMs}</div>
         </div>
         {types.length > 0 && (
-          <div style={{ display: "flex", flexWrap: "wrap", marginTop: 16 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", marginTop: 14 }}>
             {types.map((t) => (
               <div
                 key={t}
                 style={{
                   display: "flex",
-                  marginRight: 12,
-                  padding: "4px 18px 6px",
+                  marginRight: 10,
+                  padding: "3px 16px 5px",
                   borderRadius: 999,
                   backgroundColor: "#1e3a8a",
                   color: "#dbeafe",
-                  fontSize: 26,
+                  fontSize: 22,
                 }}
               >
                 {t}
               </div>
             ))}
             {more > 0 && (
-              <div style={{ display: "flex", padding: "4px 6px", color: MUTED, fontSize: 26 }}>{`+${more} more`}</div>
+              <div style={{ display: "flex", padding: "3px 6px", color: SOFT, fontSize: 22 }}>{`+${more} more`}</div>
             )}
           </div>
         )}
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", borderTop: `2px solid ${RULE}`, paddingTop: 16 }}>
-        <div style={{ display: "flex", fontSize: 32, color: "white", textShadow: heavy("white", 0.75) }}>
-          {`${NOT_VERIFIED_LINE.en}. Check before you pay.`}
+      <div style={{ display: "flex", alignItems: "center", borderTop: `2px solid ${RULE}`, paddingTop: 18 }}>
+        <div style={{ display: "flex", fontSize: 28, color: "white", textShadow: heavy("white", 0.75) }}>
+          {NOT_VERIFIED_LINE.en}
         </div>
-        <div style={{ display: "flex", fontSize: 26, color: MUTED, marginTop: 2 }}>
-          {`${capitalise(NOT_VERIFIED_LINE.ms)}. Semak dulu sebelum bayar.`}
-        </div>
+        <div style={{ display: "flex", fontSize: 28, color: MUTED, margin: "0 14px" }}>·</div>
+        <div style={{ display: "flex", fontSize: 25, color: SOFT }}>{NOT_VERIFIED_LINE.ms}</div>
       </div>
     </div>
   );

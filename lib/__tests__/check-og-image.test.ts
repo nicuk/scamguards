@@ -15,7 +15,18 @@ vi.mock("@/lib/check-page-data", async () => {
   return { ...actual, loadCheckAggregate: vi.fn() };
 });
 
-import { CHECK_OG_CACHE_CONTROL, CheckOgImage, checkOgSubject, fitHeadline, headlineFontSize } from "@/lib/og/check-og-image";
+import {
+  CHECK_OG_CACHE_CONTROL,
+  CheckOgImage,
+  HEADLINE_MAX_WIDTH,
+  HEADLINE_MIN,
+  checkOgSubject,
+  layoutHeadline,
+  textWidth,
+} from "@/lib/og/check-og-image";
+import { IdentifierText } from "@/components/leaderboard/identifier-text";
+import { renderToStaticMarkup } from "react-dom/server";
+import { formatIdentifierDisplay } from "@/lib/utils/check-url";
 import { GenericOgImage } from "@/lib/og/generic-og-image";
 import { loadCheckAggregate, type CheckAggregate } from "@/lib/check-page-data";
 import CheckOgImageRoute from "@/app/check/[type]/[id]/opengraph-image";
@@ -92,15 +103,67 @@ describe("checkOgSubject: who gets a card with the identifier", () => {
 });
 
 describe("the card", () => {
-  it("sizes the identifier to fit and cuts only absurdly long emails in the middle", () => {
-    expect(headlineFontSize("012-345 6789")).toBe(112);
-    expect(headlineFontSize("x".repeat(30))).toBe(64);
-    expect(fitHeadline("short@x.co")).toBe("short@x.co");
-    const long = "a".repeat(100) + "@example.com";
-    const cut = fitHeadline(long);
-    expect(Array.from(cut).length).toBe(71);
-    expect(cut.endsWith("example.com")).toBe(true);
-    expect(cut).toContain("…");
+  const fits = (l: { lines: string[]; fontSize: number }) =>
+    l.lines.every((line) => textWidth(line, l.fontSize) <= HEADLINE_MAX_WIDTH);
+
+  it("phones and short identifiers: one line, large", () => {
+    const phone = layoutHeadline("phone", "012-345 6789");
+    expect(phone).toEqual({ lines: ["012-345 6789"], fontSize: 104 });
+    const email = layoutHeadline("email", "seller.deals@shopmail.example");
+    expect(email.lines).toEqual(["seller.deals@shopmail.example"]);
+    expect(email.fontSize).toBeGreaterThanOrEqual(64);
+    expect(fits(email)).toBe(true);
+  });
+
+  it("long emails break only before the @, local part first, and each line fits", () => {
+    for (const value of [
+      "a.very.long.address.for.layout.testing@some-long-domain-name.example",
+      "firstname.middlename.lastname.work@company-mail.com.my",
+      "x@a-really-really-long-subdomain.of-a-very-long-domain-name.example.com.my",
+    ]) {
+      const l = layoutHeadline("email", value);
+      expect(l.lines, value).toHaveLength(2);
+      expect(l.lines[1].startsWith("@")).toBe(true);
+      expect(l.lines[0]).not.toContain("@");
+      expect(l.fontSize).toBeGreaterThanOrEqual(HEADLINE_MIN);
+      expect(fits(l), value).toBe(true);
+      if (!l.lines.join("").includes("…")) expect(l.lines.join("")).toBe(value);
+    }
+  });
+
+  it("only a local part too long for the line even at the smallest size is cut, in its middle", () => {
+    const local = "this.is.an.extremely.long.local.part.that.never.ends.at.all.and.keeps.going";
+    const l = layoutHeadline("email", local + "@tiny.my");
+    expect(l.fontSize).toBe(HEADLINE_MIN);
+    expect(l.lines[1]).toBe("@tiny.my");
+    expect(l.lines[0]).toMatch(/^this\.is\..+….+going$/);
+    expect(fits(l)).toBe(true);
+  });
+
+  it("bank accounts stay in groups of four: one line when it fits, never broken inside a group", () => {
+    for (const digits of ["1234567890", "12345678901234567890", "123456789012345678"]) {
+      const display = formatIdentifierDisplay("account", digits);
+      const l = layoutHeadline("account", display);
+      expect(fits(l)).toBe(true);
+      expect(l.lines.join(" ")).toBe(display);
+      for (const line of l.lines) expect(line).toMatch(/^\d{1,4}( \d{1,4})*$/);
+    }
+    // a narrow column forces two lines: split between groups
+    const many = layoutHeadline("account", "1234 5678 9012 3456 7890 1234 5678 9012 3456 7890 1234");
+    expect(many.lines.length).toBe(2);
+    expect(many.lines.join(" ")).toBe("1234 5678 9012 3456 7890 1234 5678 9012 3456 7890 1234");
+    expect(fits(many)).toBe(true);
+  });
+
+  it("in the lists an email may wrap only before its @", () => {
+    expect(renderToStaticMarkup(IdentifierText({ type: "email", value: "seller.deals@shopmail.example" }))).toBe(
+      "seller.deals<wbr/>@shopmail.example"
+    );
+    expect(renderToStaticMarkup(IdentifierText({ type: "phone", value: "+60 12-345 6789" }))).toBe("+60 12-345 6789");
+    expect(renderToStaticMarkup(IdentifierText({ type: "email", value: "no-at-sign" }))).toBe("no-at-sign");
+    for (const f of ["components/home/most-reported-top10-view.tsx", "components/leaderboard/leaderboard-list.tsx"]) {
+      expect(read(f)).toContain("<IdentifierText type={e.checkType} value={e.display} />");
+    }
   });
 
   it("always carries the not-verified line, in both languages", () => {

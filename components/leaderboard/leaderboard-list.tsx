@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { HeatBadge } from "@/components/leaderboard/heat-badge";
+import { IdentifierText } from "@/components/leaderboard/identifier-text";
 import { EntryStory } from "@/components/leaderboard/entry-story";
 import { ShareControl } from "@/components/leaderboard/share-control";
 import {
@@ -43,7 +44,7 @@ export function LeaderboardList({
                     href={e.path}
                     className={`[overflow-wrap:anywhere] rounded-sm text-base font-semibold underline-offset-4 hover:text-primary hover:underline ${FOCUS_RING}`}
                   >
-                    {e.display}
+                    <IdentifierText type={e.checkType} value={e.display} />
                   </Link>
                   <HeatBadge level={e.heatLevel} />
                 </div>
