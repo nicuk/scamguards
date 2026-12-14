@@ -39,18 +39,25 @@ vi.mock("@/lib/supabase/read", () => ({
 let disputedRows: { type: string; normalized_value: string }[] = [];
 let disputeFailWith: string | null = null;
 const disputeFilters: unknown[][] = [];
+// Moderator removals (removed_identifiers), also read with the service role
+let removedRows: { type: string; normalized_value: string }[] = [];
+let removedFailWith: string | null = null;
+const adminTables: string[] = [];
 
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
-    from: () => {
+    from: (table: string) => {
+      adminTables.push(table);
+      const removals = table === "removed_identifiers";
       const builder = {
-        select: (...args: unknown[]) => (disputeFilters.push(["select", ...args]), builder),
-        in: (...args: unknown[]) => (disputeFilters.push(["in", ...args]), builder),
-        eq: (...args: unknown[]) => (disputeFilters.push(["eq", ...args]), builder),
+        select: (...args: unknown[]) => (removals || disputeFilters.push(["select", ...args]), builder),
+        in: (...args: unknown[]) => (removals || disputeFilters.push(["in", ...args]), builder),
+        eq: (...args: unknown[]) => (removals || disputeFilters.push(["eq", ...args]), builder),
         order: () => builder,
         range: async (from: number, to: number) => {
-          if (disputeFailWith) return { data: null, error: { message: disputeFailWith } };
-          return { data: disputedRows.slice(from, to + 1), error: null };
+          const failure = removals ? removedFailWith : disputeFailWith;
+          if (failure) return { data: null, error: { message: failure } };
+          return { data: (removals ? removedRows : disputedRows).slice(from, to + 1), error: null };
         },
       };
       return builder;
@@ -78,6 +85,9 @@ beforeEach(() => {
   disputedRows = [];
   disputeFailWith = null;
   disputeFilters.length = 0;
+  removedRows = [];
+  removedFailWith = null;
+  adminTables.length = 0;
   shortLivedCalls.length = 0;
 });
 
@@ -195,6 +205,36 @@ describe("app/sitemap.ts", () => {
     expect(map.some((e) => e.url.includes("/check"))).toBe(false);
     expect(entry(map, "/blog")).toBeDefined();
     expect(errors).toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
+  it("leaves out identifiers a moderator removed from the most-reported list", async () => {
+    rows = [
+      { type: "phone", normalized_value: "60111111111", reports: active("2026-12-01T00:00:00Z") },
+      { type: "phone", normalized_value: "60122222222", reports: active("2026-12-01T00:00:00Z") },
+      { type: "email", normalized_value: "scam@example.com", reports: active("2026-12-01T00:00:00Z") },
+    ];
+    removedRows = [
+      { type: "phone", normalized_value: "60111111111" },
+      { type: "email", normalized_value: "scam@example.com" },
+    ];
+    const urls = (await sitemap()).map((e) => e.url);
+    expect(urls).not.toContain(`${SITE_URL}/check/phone/60111111111`);
+    expect(urls).not.toContain(`${SITE_URL}/check/email/scam%40example.com`);
+    expect(urls).not.toContain(`${SITE_URL}/check/email`); // its index is now empty
+    expect(urls).toContain(`${SITE_URL}/check/phone/60122222222`);
+    expect(adminTables).toContain("removed_identifiers");
+  });
+
+  it("lists no check page when the removal list cannot be read", async () => {
+    rows = [{ type: "phone", normalized_value: "60122222222", reports: active("2026-12-01T00:00:00Z") }];
+    removedFailWith = "permission denied";
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const map = await sitemap();
+    expect(map.some((e) => e.url.includes("/check"))).toBe(false);
+    expect(entry(map, "/blog")).toBeDefined();
+    expect(errors).toHaveBeenCalled();
+    expect(shortLivedCalls.length).toBe(1);
     errors.mockRestore();
   });
 

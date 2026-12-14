@@ -41,6 +41,21 @@ describe("ISR settings of the /check routes", () => {
     const disputes = read("app/api/admin/disputes/route.ts");
     expect(reports.match(/refreshAllCheckPages\(/g)?.length).toBe(2); // PATCH and DELETE
     expect(disputes.match(/refreshAllCheckPages\(/g)?.length).toBe(1);
+    // remove / restore (behaviour: admin-leaderboard-route.test.ts)
+    const board = read("app/api/admin/leaderboard/route.ts");
+    expect(board.match(/refreshAllCheckPages\(/g)?.length).toBe(1);
+  });
+
+  it("takes the identifier page's robots from checkPageRobots, and never tells readers a moderator removed it", () => {
+    const page = read("app/check/[type]/[id]/page.tsx");
+    expect(page).toContain("checkPageRobots(aggregate)");
+    expect(page).not.toMatch(/removedByModerator/);
+  });
+
+  it("builds the hub, type indexes and pagination from the one filtered list the sitemap uses", () => {
+    expect(read("app/check/_components/check-index.tsx")).toContain("await fetchIndexableCheckPages()");
+    expect(read("app/sitemap.ts")).toContain("await fetchIndexableCheckPages()");
+    expect(read("lib/check-pages.ts")).toMatch(/const excluded = await fetchExcludedCheckPageKeys\(\);/);
   });
 });
 
