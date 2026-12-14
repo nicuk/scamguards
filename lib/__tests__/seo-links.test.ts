@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { indexNowVersion } from "@/lib/indexnow";
@@ -103,6 +103,17 @@ describe("landing page content", () => {
   });
 });
 
+const REPO = join(__dirname, "..", "..");
+
+/** Every .ts/.tsx file under a folder, as repo-relative paths. */
+function sourceFilesUnder(dir: string): string[] {
+  return readdirSync(join(REPO, dir), { withFileTypes: true }).flatMap((entry) => {
+    const path = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) return sourceFilesUnder(path);
+    return /\.tsx?$/.test(entry.name) ? [path] : [];
+  });
+}
+
 describe("facts a reviewer could not confirm stay out", () => {
   const corpus = JSON.stringify([SCAM_TYPES, BLOG_POSTS, LANDING_PAGES]);
 
@@ -133,6 +144,36 @@ describe("facts a reviewer could not confirm stay out", () => {
       expect(text).toContain("997 as soon as possible");
     }
   );
+
+  // No source gives a recovery deadline or odds by how fast you act. The only
+  // time limits kept are attributed in the same passage (MyGOV's "within 24
+  // hours" for 997, the Deputy Home Minister's "golden period"), and those
+  // phrasings are not matched here.
+  const UNSOURCED_RECOVERY_TIMING = [
+    /30[\s-]?minute/i,
+    /30 minit/i,
+    /first hour/i,
+    /jam pertama/i,
+    /golden hour/i,
+    /near zero/i,
+    /hampir sifar/i,
+    /within 1-3 hours|dalam 1-3 jam/i,
+    /after 24 hours|selepas 24 jam/i,
+    /(high|good|reasonable|moderate|low) chance (of|for) (full )?recovery/i,
+    /peluang (tinggi|baik|sederhana) untuk (dapat balik|pulihan)/i,
+    /14-30 (working days|hari bekerja)/i,
+  ];
+
+  const copy: [string, string][] = [
+    ["guides, posts and landing pages", corpus],
+    ...["public/llms.txt", "lib/i18n.ts", ...sourceFilesUnder("app"), ...sourceFilesUnder("components")].map(
+      (file): [string, string] => [file, readFileSync(join(REPO, file), "utf8")]
+    ),
+  ];
+
+  it.each(copy)("%s state no unsourced recovery deadline or odds", (_name, text) => {
+    for (const pattern of UNSOURCED_RECOVERY_TIMING) expect(text, String(pattern)).not.toMatch(pattern);
+  });
 
   it("gives the NSRC 997 line the same hours everywhere (24 hours, per MyGOV)", () => {
     expect(corpus).not.toMatch(/8am to 8pm|8 pagi hingga 8 malam/);
