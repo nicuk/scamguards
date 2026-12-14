@@ -12,8 +12,16 @@ import {
   type LeaderboardEntry,
   type LeaderboardFilters,
   type LeaderboardWindow,
+  type MostReportedRow,
   type ScamTrends,
 } from "@/lib/leaderboard";
+import {
+  STORY_ROW_LIMIT,
+  pickStories,
+  storyKey,
+  type Story,
+  type StoryKey,
+} from "@/lib/leaderboard-stories";
 
 // Reads for the most-reported page, the home page's Top 10 and the admin
 // leaderboard cards.
@@ -50,13 +58,56 @@ import {
 //   bare "500: Internal Server Error" page. Never rethrow here.
 
 async function readMostReported(days: number | null, dataType: string | null, limit: number) {
-  const { data, error } = await createAdminClient().rpc("get_public_leaderboard", {
+  const client = createAdminClient();
+  const { data, error } = await client.rpc("get_public_leaderboard", {
     p_days: days,
     p_type: dataType,
     p_limit: limit,
   });
   if (error) throw new Error(`get_public_leaderboard: ${error.message}`);
-  return (data ?? []) as unknown[];
+  const rows = (data ?? []) as unknown[];
+  return withStories(client, rows);
+}
+
+type StoryClient = Pick<ReturnType<typeof createAdminClient>, "from">;
+
+/**
+ * Add each row's story (lib/leaderboard-stories.ts) with ONE read for the
+ * whole list. Only the masked snippet and a date are added, so the cached
+ * rows never hold a description. A failed read is logged and the rows come
+ * back without stories: a story never takes the list down.
+ */
+export async function withStories(client: StoryClient, rows: unknown[]): Promise<unknown[]> {
+  const keys: StoryKey[] = [];
+  for (const r of rows) {
+    const row = r as Partial<MostReportedRow> | null;
+    if (row && typeof row.type === "string" && typeof row.normalized_value === "string") {
+      keys.push({ type: row.type, normalized_value: row.normalized_value });
+    }
+  }
+  if (keys.length === 0) return rows;
+  let stories: Map<string, Story>;
+  try {
+    const { data, error } = await client
+      .from("reports")
+      .select("description, created_at, status, is_disputed, data_points!inner(type, normalized_value)")
+      .eq("status", "active")
+      .eq("is_disputed", false)
+      .in("data_points.type", Array.from(new Set(keys.map((k) => k.type))))
+      .in("data_points.normalized_value", Array.from(new Set(keys.map((k) => k.normalized_value))))
+      .order("created_at", { ascending: false })
+      .limit(STORY_ROW_LIMIT);
+    if (error) throw new Error(error.message);
+    stories = pickStories(data, keys);
+  } catch (error) {
+    console.error("most-reported stories read failed, showing the list without them:", error instanceof Error ? error.message : error);
+    return rows;
+  }
+  return rows.map((r) => {
+    const row = r as Partial<MostReportedRow>;
+    const story = stories.get(storyKey(String(row.type), String(row.normalized_value))) ?? null;
+    return { ...row, story };
+  });
 }
 
 async function readScamTrends(days: number) {

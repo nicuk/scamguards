@@ -30,8 +30,12 @@ vi.mock("next/cache", () => ({
   revalidateTag: (tag: string) => revalidateTag(tag),
 }));
 const retryMarker = () => cached.get("most-reported-retry-after-failure")!;
+// from(): the batched story read (withStories), which finds no stories here.
+const storyQuery: Record<string, unknown> = {};
+for (const m of ["select", "eq", "in", "order"]) storyQuery[m] = () => storyQuery;
+storyQuery.limit = async () => ({ data: [], error: null });
 vi.mock("@/lib/supabase/server", () => ({
-  createAdminClient: () => ({ rpc }),
+  createAdminClient: () => ({ rpc, from: () => storyQuery }),
 }));
 
 

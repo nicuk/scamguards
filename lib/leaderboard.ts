@@ -25,6 +25,7 @@ import {
   type CheckType,
 } from "@/lib/utils/check-url";
 import { heatLevelFor, type HeatLevel } from "@/lib/trust";
+import { parseStory, type Story } from "@/lib/leaderboard-story";
 import { scamTypeShortLabel } from "@/lib/scam-type-labels";
 import {
   SITE_URL,
@@ -199,6 +200,8 @@ export interface MostReportedRow {
   /** Every scam type reported for it, most reported first. */
   scam_types: string[] | null;
   heat_level: string | null;
+  /** Added by lib/leaderboard-data.ts after the read: a masked excerpt, or null. */
+  story?: Story | null;
 }
 
 export interface LeaderboardEntry {
@@ -217,6 +220,8 @@ export interface LeaderboardEntry {
   /** Known scam types reported for it, most reported first (never empty). */
   scamTypes: string[];
   heatLevel: HeatLevel;
+  /** One masked excerpt from its newest usable report (lib/leaderboard-stories.ts), or null. */
+  story: Story | null;
 }
 
 function count(v: unknown): number {
@@ -286,6 +291,7 @@ export function parseLeaderboardRows(data: unknown): LeaderboardEntry[] {
       topScamType,
       scamTypes: scamTypesOf(raw, topScamType),
       heatLevel: heatLevelFor(entry.distinctSources),
+      story: parseStory(raw.story),
     });
   }
 
