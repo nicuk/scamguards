@@ -202,6 +202,8 @@ export interface MostReportedRow {
   heat_level: string | null;
   /** Added by lib/leaderboard-data.ts after the read: a masked excerpt, or null. */
   story?: Story | null;
+  /** Set by withStories when the story read failed (lib/leaderboard-data.ts). */
+  story_read_failed?: boolean;
 }
 
 export interface LeaderboardEntry {

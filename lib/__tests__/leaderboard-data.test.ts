@@ -6,6 +6,7 @@ import {
   getMostReported,
   getScamTrends,
   getHomeTopEntries,
+  getLeaderboardCount,
   refreshLeaderboard,
 } from "@/lib/leaderboard-data";
 import { LEADERBOARD_CACHE_TAG, LEADERBOARD_REVALIDATE_SECONDS } from "@/lib/leaderboard";
@@ -30,10 +31,11 @@ vi.mock("next/cache", () => ({
   revalidateTag: (tag: string) => revalidateTag(tag),
 }));
 const retryMarker = () => cached.get("most-reported-retry-after-failure")!;
-// from(): the batched story read (withStories), which finds no stories here.
+// from(): the batched story read (withStories); finds no stories unless a test says so.
+const storyRead = vi.fn(async (): Promise<{ data: unknown; error: { message: string } | null }> => ({ data: [], error: null }));
 const storyQuery: Record<string, unknown> = {};
-for (const m of ["select", "eq", "in", "order"]) storyQuery[m] = () => storyQuery;
-storyQuery.limit = async () => ({ data: [], error: null });
+for (const m of ["select", "eq", "in", "or", "order"]) storyQuery[m] = () => storyQuery;
+storyQuery.limit = () => storyRead();
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({ rpc, from: () => storyQuery }),
 }));
@@ -101,6 +103,48 @@ describe("a failed read", () => {
     await expect(getMostReported(VIEW)).resolves.toEqual({ ok: true, value: [] });
     expect(retryMarker().calls).toBe(before + 2);
     expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("does not keep a story-less list cached after a failed story read: retries the stories past the cache, short-lived", async () => {
+    const before = retryMarker().calls;
+    const row = { type: "phone", normalized_value: "60123456789", value: null, distinct_sources: 1, total_reports: 1, evidence_reports: 0, first_reported: null, last_reported: null, top_scam_type: "job_scam", scam_types: ["job_scam"], heat_level: "LOW" };
+    rpc.mockResolvedValue({ data: [row], error: null });
+    storyRead
+      .mockResolvedValueOnce({ data: null, error: { message: "story boom" } })
+      .mockResolvedValueOnce({
+        data: [{ description: "Asked me to pay a release fee for a parcel that never existed.", created_at: "2026-12-01T00:00:00Z", status: "active", is_disputed: false, data_points: [{ type: "phone", normalized_value: "60123456789" }] }],
+        error: null,
+      });
+    const res = await getMostReported(VIEW);
+    expect(res).toMatchObject({ ok: true, value: [{ canonical: "60123456789", story: { reportedAt: "2026-12-01T00:00:00Z" } }] });
+    expect(storyRead).toHaveBeenCalledTimes(2);
+    expect(retryMarker().calls).toBe(before + 1);
+    expect(console.error).toHaveBeenCalledWith(
+      "most-reported stories read failed, showing the list without them:",
+      "story boom"
+    );
+    // the retry fails too: still the list, without stories, still short-lived
+    storyRead.mockResolvedValue({ data: null, error: { message: "still down" } });
+    const again = await getMostReported(VIEW);
+    expect(again).toMatchObject({ ok: true, value: [{ canonical: "60123456789", story: null }] });
+    expect(retryMarker().calls).toBe(before + 2);
+    storyRead.mockReset();
+    storyRead.mockResolvedValue({ data: [], error: null });
+  });
+
+  it("gives the count the public list shows for one identifier, or null off the list or on a failed read", async () => {
+    const row = { type: "phone", normalized_value: "60123456789", value: null, distinct_sources: 4, total_reports: 9, evidence_reports: 0, first_reported: null, last_reported: null, top_scam_type: "job_scam", scam_types: ["job_scam"], heat_level: "LOW" };
+    rpc.mockResolvedValue({ data: [row], error: null });
+    await expect(getLeaderboardCount("phone", "60123456789")).resolves.toBe(4);
+    expect(rpc).toHaveBeenLastCalledWith("get_public_leaderboard", { p_days: null, p_type: "phone", p_limit: 50 });
+    await expect(getLeaderboardCount("phone", "60199999999")).resolves.toBeNull();
+    await expect(getLeaderboardCount("account", "60123456789")).resolves.toBeNull();
+    rpc.mockResolvedValue({ data: null, error: { message: "boom" } });
+    await expect(getLeaderboardCount("phone", "60123456789")).resolves.toBeNull();
+    expect(console.error).toHaveBeenCalledWith(
+      "leaderboard count read failed, using the check page's count:",
+      "get_public_leaderboard: boom"
+    );
   });
 
   it("still returns could-not-load when shortening the page lifetime fails", async () => {

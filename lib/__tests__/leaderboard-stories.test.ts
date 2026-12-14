@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { STORY_ROW_LIMIT, pickStories, storyKey } from "@/lib/leaderboard-stories";
+import { STORY_FOLLOW_UP_ROWS, STORY_ROW_LIMIT, pickStories, storyKey } from "@/lib/leaderboard-stories";
 import { STORY_MAX_CHARS, parseStory, relativeDay } from "@/lib/leaderboard-story";
 import { parseLeaderboardRows, type MostReportedRow } from "@/lib/leaderboard";
 
@@ -132,21 +132,32 @@ describe("relativeDay", () => {
 describe("withStories (the batched read inside the cached list read)", () => {
   afterEach(() => vi.restoreAllMocks());
 
-  function fakeClient(result: { data: unknown; error: { message: string } | null } | Error) {
+  type Result = { data: unknown; error: { message: string } | null } | Error;
+  /** A query builder that records its calls; each query (from) gets its own call list. */
+  function fakeClient(result: Result | ((orFilter: string, limit: number) => Result)) {
     const calls: Array<[string, unknown[]]> = [];
-    const q: Record<string, unknown> = {};
-    for (const m of ["select", "eq", "in", "order"]) {
-      q[m] = (...args: unknown[]) => {
-        calls.push([m, args]);
-        return q;
+    const queries: Array<Array<[string, unknown[]]>> = [];
+    const from = vi.fn(() => {
+      const mine: Array<[string, unknown[]]> = [];
+      queries.push(mine);
+      const q: Record<string, unknown> = {};
+      for (const m of ["select", "eq", "in", "or", "order"]) {
+        q[m] = (...args: unknown[]) => {
+          calls.push([m, args]);
+          mine.push([m, args]);
+          return q;
+        };
+      }
+      q.limit = (...args: unknown[]) => {
+        calls.push(["limit", args]);
+        mine.push(["limit", args]);
+        const orFilter = String(mine.find(([m]) => m === "or")?.[1][0] ?? "");
+        const r = typeof result === "function" ? result(orFilter, Number(args[0])) : result;
+        return r instanceof Error ? Promise.reject(r) : Promise.resolve(r);
       };
-    }
-    q.limit = (...args: unknown[]) => {
-      calls.push(["limit", args]);
-      return result instanceof Error ? Promise.reject(result) : Promise.resolve(result);
-    };
-    const from = vi.fn(() => q);
-    return { client: { from } as never, from, calls };
+      return q;
+    });
+    return { client: { from } as never, from, calls, queries };
   }
 
   const rows = [
@@ -164,18 +175,68 @@ describe("withStories (the batched read inside the cached list read)", () => {
     expect(calls).toContainEqual(["eq", ["is_disputed", false]]);
     expect(calls).toContainEqual(["order", ["created_at", { ascending: false }]]);
     expect(calls).toContainEqual(["limit", [STORY_ROW_LIMIT]]);
+    // exact (type, value) pairs on the joined data point, not type IN x value IN
+    expect(calls).toContainEqual([
+      "or",
+      [
+        'and(type.eq."phone",normalized_value.eq."60123456789"),and(type.eq."bank_account",normalized_value.eq."1234567890")',
+        { referencedTable: "data_points" },
+      ],
+    ]);
+    expect(calls.some(([m]) => m === "in")).toBe(false);
     const select = calls.find(([m]) => m === "select")![1][0] as string;
     expect(select).not.toMatch(/\b(reporter_hash|reporter|ip|ip_hash|contact_email|email)\b|\*/);
     expect(out[0].story).toMatchObject({ reportedAt: "2026-12-10T10:00:00Z" });
     expect(out[1].story).toBeNull();
   });
 
-  it("a failed story read never breaks the list: logged, rows come back without stories", async () => {
+  it("quotes values, so a dot, comma or bracket in an email cannot change the filter", async () => {
+    const { storyPairFilter } = await import("@/lib/leaderboard-data");
+    expect(storyPairFilter([{ type: "email", normalized_value: 'a.b,c(d)"e\\@x.my' }])).toBe(
+      'and(type.eq."email",normalized_value.eq."a.b,c(d)\\"e\\\\@x.my")'
+    );
+  });
+
+  it("one heavily reported identifier cannot starve the others: a capped read is followed up per missing identifier", async () => {
+    const { withStories } = await import("@/lib/leaderboard-data");
+    const heavy = Array.from({ length: STORY_ROW_LIMIT }, (_, i) =>
+      report({ created_at: new Date(Date.parse("2026-12-12T00:00:00Z") - i * 60000).toISOString() })
+    );
+    const bankRow = report({
+      description: "Seller asked for a deposit by transfer and stopped replying after I paid it.",
+      created_at: "2026-10-01T00:00:00Z",
+      data_points: [BANK],
+    });
+    const { client, queries } = fakeClient((orFilter, limit) => {
+      if (limit === STORY_ROW_LIMIT) return { data: heavy, error: null };
+      return { data: orFilter.includes("1234567890") ? [bankRow] : [], error: null };
+    });
+    const out = (await withStories(client, rows)) as Array<Record<string, unknown>>;
+    expect(out[0].story).toMatchObject({ reportedAt: "2026-12-12T00:00:00.000Z" });
+    expect(out[1].story).toMatchObject({ reportedAt: "2026-10-01T00:00:00Z" });
+    // one follow-up, only for the identifier left without a story, small
+    expect(queries).toHaveLength(2);
+    expect(queries[1]).toContainEqual(["limit", [STORY_FOLLOW_UP_ROWS]]);
+    expect(String(queries[1].find(([m]) => m === "or")![1][0])).toBe(
+      'and(type.eq."bank_account",normalized_value.eq."1234567890")'
+    );
+  });
+
+  it("no follow-up when the read was not capped: a missing story means there is none", async () => {
+    const { withStories } = await import("@/lib/leaderboard-data");
+    const { client, queries } = fakeClient({ data: [report()], error: null });
+    await withStories(client, rows);
+    expect(queries).toHaveLength(1);
+  });
+
+  it("a failed story read never breaks the list: logged, rows come back without stories, marked for a retry", async () => {
     const { withStories } = await import("@/lib/leaderboard-data");
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     for (const result of [{ data: null, error: { message: "boom" } }, new Error("network down")]) {
       const { client } = fakeClient(result);
-      await expect(withStories(client, rows)).resolves.toEqual(rows);
+      await expect(withStories(client, rows)).resolves.toEqual(
+        rows.map((r) => ({ ...r, story: null, story_read_failed: true }))
+      );
     }
     expect(err).toHaveBeenCalledTimes(2);
     expect(String(err.mock.calls[0][0])).toMatch(/stories read failed/);

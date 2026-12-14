@@ -21,6 +21,8 @@ export type { Story };
 
 /** Newest matching reports read for a whole list at most. */
 export const STORY_ROW_LIMIT = 1000;
+/** Rows read for one identifier the capped list read left without a story. */
+export const STORY_FOLLOW_UP_ROWS = 25;
 
 /** One row of the batched read: a report with the data points it matched. */
 export interface StoryReportRow {
