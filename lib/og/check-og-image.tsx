@@ -17,6 +17,7 @@
 
 import { checkPageRobots, loadCheckAggregate } from "@/lib/check-page-data";
 import { keepCheckPageShortLived } from "@/lib/check-page-cache";
+import { getLeaderboardCount } from "@/lib/leaderboard-data";
 import { identifierHeadline, publicScamTypes, typeNoun } from "@/lib/check-page-seo";
 import { scamTypeShortLabel } from "@/lib/scam-type-labels";
 import { NOT_VERIFIED_LINE, reportersPhrase } from "@/lib/share";
@@ -47,12 +48,18 @@ export interface CheckOgSubject {
 }
 
 type Loader = typeof loadCheckAggregate;
+type Counter = typeof getLeaderboardCount;
 
-/** The card's facts, or null for the generic image. Never throws. */
+/**
+ * The card's facts, or null for the generic image. The count is the one the
+ * public list shows (getLeaderboardCount), the check page's own when the
+ * identifier is not on the list. Never throws.
+ */
 export async function checkOgSubject(
   rawType: string,
   rawId: string,
-  load: Loader = loadCheckAggregate
+  load: Loader = loadCheckAggregate,
+  listCount: Counter = getLeaderboardCount
 ): Promise<CheckOgSubject | null> {
   if (!isCheckType(rawType)) return null;
   let id = rawId;
@@ -69,7 +76,7 @@ export async function checkOgSubject(
     return {
       type: rawType,
       headline: identifierHeadline(rawType, canonical),
-      distinctSources: aggregate.distinctSources,
+      distinctSources: (await listCount(rawType, canonical)) ?? aggregate.distinctSources,
       scamTypes: publicScamTypes(aggregate.reports.map((r) => r.scam_type)),
     };
   } catch (error) {
@@ -156,6 +163,29 @@ export function layoutHeadline(type: CheckType, headline: string): HeadlineLayou
   return { lines: [local, "@" + domain], fontSize: size };
 }
 
+export const REPORTED_AS_LABEL = "Reported as · Dilaporkan sebagai";
+const CHIP_FONT = 22;
+const LABEL_FONT = 20;
+
+/**
+ * The scam-type chips that fit on one row after the "Reported as" label,
+ * first seen first, and how many are left over for a "+N more" chip.
+ */
+export function fitTypeChips(labels: string[]): { shown: string[]; more: number } {
+  const chip = (t: string) => textWidth(t, CHIP_FONT) - boldOffset(CHIP_FONT) + 32 + 10;
+  const moreChip = (n: number) => textWidth(`+${n} more`, CHIP_FONT) + 12;
+  let used = textWidth(REPORTED_AS_LABEL, LABEL_FONT) - boldOffset(LABEL_FONT) + 14;
+  const shown: string[] = [];
+  for (let i = 0; i < Math.min(labels.length, 3); i++) {
+    const left = labels.length - i - 1;
+    const need = chip(labels[i]) + (left > 0 ? moreChip(left) : 0);
+    if (used + need > HEADLINE_MAX_WIDTH && shown.length > 0) break;
+    shown.push(labels[i]);
+    used += chip(labels[i]);
+  }
+  return { shown, more: labels.length - shown.length };
+}
+
 const INK = "#0f172a";
 const RULE = "#1e293b";
 const MUTED = "#94a3b8"; // 6.9:1 on INK
@@ -181,8 +211,7 @@ export function CheckOgImage({ subject }: { subject: CheckOgSubject }) {
   const { lines, fontSize } = layoutHeadline(subject.type, subject.headline);
   const reportersEn = reportersPhrase(subject.distinctSources, "en") ?? "Reported on ScamGuards";
   const reportersMs = reportersPhrase(subject.distinctSources, "ms") ?? "Dilaporkan di ScamGuards";
-  const types = subject.scamTypes.slice(0, 3).map((k) => scamTypeShortLabel(k, "en"));
-  const more = subject.scamTypes.length - types.length;
+  const { shown: types, more } = fitTypeChips(subject.scamTypes.map((k) => scamTypeShortLabel(k, "en")));
 
   return (
     <div
@@ -249,7 +278,8 @@ export function CheckOgImage({ subject }: { subject: CheckOgSubject }) {
           <div style={{ display: "flex", whiteSpace: "nowrap", color: "#fef3c7", fontSize: 21, marginTop: 2 }}>{reportersMs}</div>
         </div>
         {types.length > 0 && (
-          <div style={{ display: "flex", flexWrap: "wrap", marginTop: 14 }}>
+          <div style={{ display: "flex", alignItems: "center", marginTop: 14 }}>
+            <div style={{ display: "flex", fontSize: LABEL_FONT, color: SOFT, marginRight: 14 }}>{REPORTED_AS_LABEL}</div>
             {types.map((t) => (
               <div
                 key={t}
@@ -260,14 +290,14 @@ export function CheckOgImage({ subject }: { subject: CheckOgSubject }) {
                   borderRadius: 999,
                   backgroundColor: "#1e3a8a",
                   color: "#dbeafe",
-                  fontSize: 22,
+                  fontSize: CHIP_FONT,
                 }}
               >
                 {t}
               </div>
             ))}
             {more > 0 && (
-              <div style={{ display: "flex", padding: "3px 6px", color: SOFT, fontSize: 22 }}>{`+${more} more`}</div>
+              <div style={{ display: "flex", padding: "3px 6px", color: SOFT, fontSize: CHIP_FONT }}>{`+${more} more`}</div>
             )}
           </div>
         )}

@@ -10,6 +10,8 @@ vi.mock("next/og", () => ({
     constructor(public element: unknown, public init: Record<string, unknown>) {}
   },
 }));
+const listCount = vi.fn(async (_t: string, _c: string): Promise<number | null> => null);
+vi.mock("@/lib/leaderboard-data", () => ({ getLeaderboardCount: (t: string, c: string) => listCount(t, c) }));
 vi.mock("@/lib/check-page-data", async () => {
   const actual = await vi.importActual<typeof import("@/lib/check-page-data")>("@/lib/check-page-data");
   return { ...actual, loadCheckAggregate: vi.fn() };
@@ -20,7 +22,9 @@ import {
   CheckOgImage,
   HEADLINE_MAX_WIDTH,
   HEADLINE_MIN,
+  REPORTED_AS_LABEL,
   checkOgSubject,
+  fitTypeChips,
   layoutHeadline,
   textWidth,
 } from "@/lib/og/check-og-image";
@@ -29,7 +33,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { formatIdentifierDisplay } from "@/lib/utils/check-url";
 import { GenericOgImage } from "@/lib/og/generic-og-image";
 import { loadCheckAggregate, type CheckAggregate } from "@/lib/check-page-data";
-import CheckOgImageRoute from "@/app/check/[type]/[id]/opengraph-image";
+import CheckOgImageRoute, { GENERIC_OG_PATH, GENERIC_REDIRECT_CACHE_CONTROL } from "@/app/check/[type]/[id]/opengraph-image";
 import CheckTwitterImageRoute from "@/app/check/[type]/[id]/twitter-image";
 
 const read = (p: string) => readFileSync(fileURLToPath(new URL(`../../${p}`, import.meta.url)), "utf8");
@@ -72,6 +76,14 @@ describe("checkOgSubject: who gets a card with the identifier", () => {
     expect(load).toHaveBeenCalledWith("phone", "60123456789");
     const email = await checkOgSubject("email", "seller%40shop.my", vi.fn(async () => aggregate()));
     expect(email?.headline).toBe("seller@shop.my");
+  });
+
+  it("uses the count the public list shows, the check page's own only when it is not on the list", async () => {
+    const load = vi.fn(async () => aggregate({ distinctSources: 3 }));
+    const onList = vi.fn(async () => 2);
+    await expect(checkOgSubject("phone", "60123456789", load, onList)).resolves.toMatchObject({ distinctSources: 2 });
+    expect(onList).toHaveBeenCalledWith("phone", "60123456789");
+    await expect(checkOgSubject("phone", "60123456789", load, async () => null)).resolves.toMatchObject({ distinctSources: 3 });
   });
 
   it.each([
@@ -155,6 +167,16 @@ describe("the card", () => {
     expect(fits(many)).toBe(true);
   });
 
+  it("labels the scam types and keeps the chips on one row", () => {
+    expect(REPORTED_AS_LABEL).toBe("Reported as · Dilaporkan sebagai");
+    expect(read("lib/og/check-og-image.tsx")).toContain("{REPORTED_AS_LABEL}");
+    expect(fitTypeChips(["Job scam", "Love scam"])).toEqual({ shown: ["Job scam", "Love scam"], more: 0 });
+    const many = fitTypeChips(["Investment scam", "Online shopping scam", "Collectibles scam", "Precious metals scam", "Job scam"]);
+    expect(many.shown.length).toBeGreaterThanOrEqual(1);
+    expect(many.shown.length + many.more).toBe(5);
+    expect(fitTypeChips(["Job scam", "Love scam", "Loan scam", "Phishing"])).toEqual({ shown: ["Job scam", "Love scam", "Loan scam"], more: 1 });
+  });
+
   it("in the lists an email may wrap only before its @", () => {
     expect(renderToStaticMarkup(IdentifierText({ type: "email", value: "seller.deals@shopmail.example" }))).toBe(
       "seller.deals<wbr/>@shopmail.example"
@@ -173,10 +195,11 @@ describe("the card", () => {
     expect(read("lib/share.ts")).toContain('en: "Reported by the public, not verified"');
   });
 
-  it("the routes fall back to the generic image, which shows no identifier", () => {
+  it("the routes send everything without a card to the generic image, which shows no identifier", () => {
     for (const f of ["app/check/[type]/[id]/opengraph-image.tsx"]) {
       const src = read(f);
-      expect(src).toContain("subject ? <CheckOgImage subject={subject} /> : <GenericOgImage />");
+      expect(src).toMatch(/if \(!subject\) \{[\s\S]*status: 307/);
+      expect(src).toContain("new ImageResponse(<CheckOgImage subject={subject} />");
       expect(src).toContain("export const revalidate = 300;");
       expect(src).not.toMatch(/runtime = "edge"/);
     }
@@ -209,19 +232,36 @@ describe("the /check/[type]/[id]/opengraph-image route", () => {
     ["moderator removal", "account", "1234567890", () => aggregate({ removedByModerator: true })],
     ["not found", "email", "a%40b.co", () => null],
     ["invalid type", "whatsapp", "60123456789", () => aggregate()],
-  ])("%s: the generic image, with no identifier in it", async (_why, type, id, agg) => {
+  ])("%s: a redirect to the site's generic image, nothing drawn per id", async (_why, type, id, agg) => {
     loadMock.mockResolvedValue(agg() as CheckAggregate | null);
     for (const route of [CheckOgImageRoute, CheckTwitterImageRoute]) {
-      const out = await draw(route, type, id);
-      expect(out.element.type).toBe(GenericOgImage);
-      expect(out.element.props).toEqual({});
+      const out = (await route({ params: { type, id } })) as unknown as Response;
+      expect(out).toBeInstanceOf(Response);
+      expect(out.status).toBe(307);
+      expect(out.headers.get("location")).toBe(GENERIC_OG_PATH);
+      expect(out.headers.get("cache-control")).toBe(GENERIC_REDIRECT_CACHE_CONTROL);
+      expect(out.body).toBeNull();
     }
+    expect(GENERIC_OG_PATH).toBe("/opengraph-image");
+    expect(GENERIC_REDIRECT_CACHE_CONTROL).toMatch(/s-maxage=60\b/);
+    // Next 14.2: unstable_noStore() in an ISR route at request time is a bare 500 (checked on next start)
+    expect(read("app/check/[type]/[id]/opengraph-image.tsx")).not.toMatch(/noStore\(|unstable_noStore|cookies\(|headers\(\)/);
   });
 
-  it("a read that throws: the generic image, not an error", async () => {
+  it("a read that throws: the same redirect, its entry kept 60 s instead of 300 s, not an error", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     loadMock.mockRejectedValue(new Error("db down"));
+    keepShort.mockClear();
+    const out = (await CheckOgImageRoute({ params: { type: "phone", id: "60123456789" } })) as unknown as Response;
+    expect(out.status).toBe(307);
+    expect(keepShort).toHaveBeenCalledTimes(1);
+  });
+
+  it("a card carries the list's count", async () => {
+    loadMock.mockResolvedValue(aggregate({ distinctSources: 3 }));
+    listCount.mockResolvedValueOnce(2);
     const out = await draw(CheckOgImageRoute, "phone", "60123456789");
-    expect(out.element.type).toBe(GenericOgImage);
+    expect(out.element.type).toBe(CheckOgImage);
+    expect(out.element.props.subject).toMatchObject({ distinctSources: 2 });
   });
 });

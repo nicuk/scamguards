@@ -118,6 +118,9 @@ describe("the share control", () => {
     expect(read("components/leaderboard/leaderboard-list.tsx")).toContain('surface="most_reported"');
     const page = read("app/check/[type]/[id]/page.tsx");
     expect(page).toContain('surface="check_page"');
+    // the count shared from the page is the one the list shows (014), the page's own only off the list
+    expect(page).toContain("const shareCount = (await getLeaderboardCount(type, canonical)) ?? aggregate.distinctSources;");
+    expect(page).toContain("distinctSources={shareCount}");
     // not offered on a page a dispute or a moderator took out of search
     expect(page).toMatch(/\{!checkPageRobots\(aggregate\) && \(\s*<div className="mt-3">\s*<ShareControl/);
   });
