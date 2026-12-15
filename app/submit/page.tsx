@@ -41,6 +41,8 @@ import { normalizeDataPoint } from "@/lib/utils/normalize";
 import { scoreReportDetail, type ReportDetail } from "@/lib/report-detail";
 import { buildReportImpact, type ReportImpact as Impact } from "@/lib/report-impact";
 import { reportEntryFrom, trackEvent, type ReportEntry } from "@/lib/analytics";
+import { IdentifierHintNote } from "@/components/submit/identifier-hint";
+import { addPhone } from "@/lib/report-identifier-hint";
 import { ReportDetailMeter } from "@/components/submit/report-detail-meter";
 import { ReportImpact } from "@/components/submit/report-impact";
 import { ReportDetailBadge } from "@/components/submit/report-detail-badge";
@@ -652,6 +654,10 @@ export default function SubmitPage() {
                     <DataPointInput
                       dataPoints={dataPoints}
                       onChange={setDataPoints}
+                    />
+                    <IdentifierHintNote
+                      dataPoints={dataPoints}
+                      onAddPhone={(value) => setDataPoints((points) => addPhone(points, value))}
                     />
                     <p className="text-xs text-muted-foreground">
                       Add the scammer's phone number, email, bank account, or username.

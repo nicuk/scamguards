@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { DATA_POINT_TYPES, DataPointType, SCAM_TYPES, ScamType } from "@/lib/constants";
+import { identifierHint } from "@/lib/report-identifier-hint";
 
 interface ExtractedPoint {
   type: DataPointType;
@@ -176,6 +177,8 @@ export function SmartReportPaste({ onAnalyzed, onBatchAnalyzed }: SmartReportPas
   };
 
   const selectedCount = result?.scammers?.filter(s => s.selected).length || 0;
+  const unlistedCount =
+    result?.scammers?.filter(s => s.selected && identifierHint(s.dataPoints) !== null).length || 0;
 
   return (
     <div className="space-y-4">
@@ -365,6 +368,14 @@ Yee Rong - Carousell - Labubu scam'"
                   )}
                 </div>
               ))}
+
+              {unlistedCount > 0 && (
+                <p className="text-sm text-muted-foreground">
+                  {unlistedCount === 1
+                    ? "1 of these has no phone number, bank account or email, so it will not be on the most-reported list."
+                    : `${unlistedCount} of these have no phone number, bank account or email, so they will not be on the most-reported list.`}
+                </p>
+              )}
 
               {/* Batch Actions */}
               <div className="flex flex-col gap-2 pt-2 sm:flex-row">
