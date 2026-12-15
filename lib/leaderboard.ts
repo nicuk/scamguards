@@ -26,6 +26,7 @@ import {
 } from "@/lib/utils/check-url";
 import { heatLevelFor, type HeatLevel } from "@/lib/trust";
 import { parseStory, type Story } from "@/lib/leaderboard-story";
+import { parseAgreedName, type AgreedName } from "@/lib/agreed-names";
 import { scamTypeShortLabel } from "@/lib/scam-type-labels";
 import {
   SITE_URL,
@@ -204,6 +205,8 @@ export interface MostReportedRow {
   story?: Story | null;
   /** Set by withStories when the story read failed (lib/leaderboard-data.ts). */
   story_read_failed?: boolean;
+  /** Added by withAgreedNames (lib/leaderboard-data.ts): the agreed name, or null. */
+  agreed_name?: AgreedName | null;
 }
 
 export interface LeaderboardEntry {
@@ -224,6 +227,11 @@ export interface LeaderboardEntry {
   heatLevel: HeatLevel;
   /** One masked excerpt from its newest usable report (lib/leaderboard-stories.ts), or null. */
   story: Story | null;
+  /**
+   * The name at least two separate reporters gave for it (lib/agreed-names.ts),
+   * or null. Always shown with its qualifier: it may be fake or stolen.
+   */
+  agreedName: AgreedName | null;
 }
 
 function count(v: unknown): number {
@@ -294,6 +302,7 @@ export function parseLeaderboardRows(data: unknown): LeaderboardEntry[] {
       scamTypes: scamTypesOf(raw, topScamType),
       heatLevel: heatLevelFor(entry.distinctSources),
       story: parseStory(raw.story),
+      agreedName: parseAgreedName(raw.agreed_name),
     });
   }
 

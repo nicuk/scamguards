@@ -36,8 +36,14 @@ const storyRead = vi.fn(async (): Promise<{ data: unknown; error: { message: str
 const storyQuery: Record<string, unknown> = {};
 for (const m of ["select", "eq", "in", "or", "order"]) storyQuery[m] = () => storyQuery;
 storyQuery.limit = () => storyRead();
+// The agreed-names read (migration 015) has its own mock, so rpc above sees
+// only the list's reads; it finds no names unless a test says so.
+const nameRpc = vi.fn(async (_name: string, _args: unknown): Promise<{ data: unknown; error: { code?: string; message: string } | null }> => ({ data: [], error: null }));
 vi.mock("@/lib/supabase/server", () => ({
-  createAdminClient: () => ({ rpc, from: () => storyQuery }),
+  createAdminClient: () => ({
+    rpc: (name: string, args: unknown) => (name === "get_reported_name_candidates" ? nameRpc(name, args) : rpc(name, args)),
+    from: () => storyQuery,
+  }),
 }));
 
 
@@ -252,5 +258,49 @@ describe("refreshLeaderboard", () => {
     );
     expect(page).not.toMatch(/export const dynamicParams\s*=\s*false/);
     expect(page).toContain("notFound()");
+  });
+});
+
+describe("agreed names on the list (migration 015)", () => {
+  const row = { type: "phone", normalized_value: "60123456789", value: null, distinct_sources: 3, total_reports: 3, evidence_reports: 0, first_reported: null, last_reported: null, top_scam_type: "job_scam", scam_types: ["job_scam"], heat_level: "MEDIUM" };
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    rpc.mockResolvedValue({ data: [row], error: null });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    rpc.mockReset();
+    nameRpc.mockReset();
+    nameRpc.mockResolvedValue({ data: [], error: null });
+  });
+
+  it("reads the names for the whole list in one call and adds the agreed one to each row", async () => {
+    nameRpc.mockResolvedValue({
+      data: [
+        {
+          type: "phone",
+          normalized_value: "60123456789",
+          candidates: [
+            { name_type: "name", name_value: "AHMAD FAIZAL", source_no: 1, reported_at: "2026-12-01T00:00:00Z" },
+            { name_type: "name", name_value: "ahmad faizal", source_no: 2, reported_at: "2026-12-02T00:00:00Z" },
+          ],
+        },
+      ],
+      error: null,
+    });
+    const res = await getMostReported(VIEW);
+    expect(res).toMatchObject({ ok: true, value: [{ canonical: "60123456789", agreedName: { display: "Ahmad Faizal", sources: 2 } }] });
+    expect(nameRpc).toHaveBeenCalledTimes(1);
+    expect(nameRpc).toHaveBeenCalledWith("get_reported_name_candidates", { p_types: ["phone"], p_values: ["60123456789"] });
+  });
+
+  it("before 015 is applied the list is unchanged, without names, and nothing is cut short", async () => {
+    const marker = cached.get("most-reported-retry-after-failure")!.calls;
+    nameRpc.mockResolvedValue({ data: null, error: { code: "PGRST202", message: "Could not find the function" } });
+    const res = await getMostReported(VIEW);
+    expect(res).toMatchObject({ ok: true, value: [{ canonical: "60123456789", distinctSources: 3, agreedName: null }] });
+    expect(cached.get("most-reported-retry-after-failure")!.calls).toBe(marker);
+    nameRpc.mockRejectedValue(new Error("network down"));
+    await expect(getMostReported(VIEW)).resolves.toMatchObject({ ok: true, value: [{ agreedName: null }] });
   });
 });

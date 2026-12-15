@@ -24,6 +24,8 @@ import {
   type Story,
   type StoryKey,
 } from "@/lib/leaderboard-stories";
+import { readAgreedNames, type IdentifierKey } from "@/lib/agreed-names-data";
+import { nameKey } from "@/lib/agreed-names";
 
 // Reads for the most-reported page, the home page's Top 10 and the admin
 // leaderboard cards.
@@ -68,7 +70,29 @@ async function readMostReported(days: number | null, dataType: string | null, li
   });
   if (error) throw new Error(`get_public_leaderboard: ${error.message}`);
   const rows = (data ?? []) as unknown[];
-  return withStories(client, rows);
+  return withAgreedNames(client, await withStories(client, rows));
+}
+
+/**
+ * Add each row's agreed name (lib/agreed-names.ts, migration 015), or null.
+ * One read for the whole list, inside the cached read, so the cached rows
+ * hold only the shown spelling and counts, never the names behind them.
+ * Before 015 is applied, or on any failure, every row gets null (logged by
+ * readAgreedNames): a name never takes the list down. Never throws.
+ */
+export async function withAgreedNames(client: Pick<ReturnType<typeof createAdminClient>, "rpc">, rows: unknown[]): Promise<unknown[]> {
+  const keys: IdentifierKey[] = [];
+  for (const r of rows) {
+    const row = r as Partial<MostReportedRow> | null;
+    if (row && typeof row.type === "string" && typeof row.normalized_value === "string") {
+      keys.push({ type: row.type, normalized_value: row.normalized_value });
+    }
+  }
+  const names = await readAgreedNames(keys, client);
+  return rows.map((r) => {
+    const row = r as Partial<MostReportedRow>;
+    return { ...row, agreed_name: names.get(nameKey(String(row.type), String(row.normalized_value))) ?? null };
+  });
 }
 
 type StoryClient = Pick<ReturnType<typeof createAdminClient>, "from">;

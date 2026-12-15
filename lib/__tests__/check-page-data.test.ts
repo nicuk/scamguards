@@ -39,6 +39,11 @@ vi.mock("@/lib/check-pages", () => ({
   },
 }));
 
+// The agreed name (migration 015); getAgreedName itself never throws.
+const NAME = { kind: "person" as const, display: "Ahmad Faizal", sources: 2, otherNames: 0 };
+let agreed: typeof NAME | null = null;
+vi.mock("@/lib/agreed-names-data", () => ({ getAgreedName: async () => agreed }));
+
 import { activeReportsFrom, checkPageRobots, loadCheckAggregate } from "@/lib/check-page-data";
 
 function report(id: string, created_at: string, extra: Partial<CheckReportRow> = {}): CheckReportRow {
@@ -61,6 +66,7 @@ beforeEach(() => {
   trust = null;
   upheld = false;
   removed = false;
+  agreed = null;
 });
 
 describe("activeReportsFrom", () => {
@@ -126,6 +132,20 @@ describe("loadCheckAggregate", () => {
     expect(aggregate?.sourcesKnown).toBe(false);
     expect(aggregate?.removedByModerator).toBe(false);
     expect(checkPageRobots(aggregate!)).toBeUndefined();
+  });
+
+  it("carries the agreed name, and drops it after an upheld dispute or a moderator removal", async () => {
+    dataPointsResult = { data: [{ reports: report("a", "2026-01-01T00:00:00Z") }], error: null };
+    agreed = NAME;
+    expect((await loadCheckAggregate("phone", "60123456789"))?.agreedName).toEqual(NAME);
+    upheld = true;
+    expect((await loadCheckAggregate("phone", "60123456789"))?.agreedName).toBeNull();
+    upheld = false;
+    removed = true;
+    expect((await loadCheckAggregate("phone", "60123456789"))?.agreedName).toBeNull();
+    removed = false;
+    agreed = null;
+    expect((await loadCheckAggregate("phone", "60123456789"))?.agreedName).toBeNull();
   });
 
   it("keeps a page a moderator removed from the list, with its reports, but noindex, follow", async () => {

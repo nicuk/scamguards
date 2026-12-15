@@ -3,6 +3,7 @@ import { HeatBadge } from "@/components/leaderboard/heat-badge";
 import { IdentifierText } from "@/components/leaderboard/identifier-text";
 import { EntryStory } from "@/components/leaderboard/entry-story";
 import { ShareControl } from "@/components/leaderboard/share-control";
+import { AgreedNameLine } from "@/components/leaderboard/agreed-name";
 import {
   formatReportDate,
   scamTypeShortLabel,
@@ -53,11 +54,13 @@ export function LeaderboardList({
                   canonical={e.canonical}
                   display={e.display}
                   distinctSources={e.distinctSources}
+                  name={e.agreedName}
                   rank={e.rank}
                   surface="most_reported"
                   className="-mr-2 flex-shrink-0"
                 />
               </div>
+              <AgreedNameLine name={e.agreedName} className="mt-1.5" />
               <p className="mt-1 text-xs text-muted-foreground">
                 {e.typeLabel} · Reported as: {scamTypeList(e.scamTypes)}
               </p>

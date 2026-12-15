@@ -12,6 +12,7 @@ import {
   whatsappShareUrl,
 } from "@/lib/share";
 import type { CheckType } from "@/lib/utils/check-url";
+import type { AgreedName } from "@/lib/agreed-names";
 
 const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
@@ -59,7 +60,9 @@ const ID_TYPE: Record<CheckType, NonNullable<EventParams<"leaderboard_shared">["
  * Buttons only, never links: GA4's Enhanced measurement records the full
  * href of every outbound link, and these URLs carry the identifier.
  * Analytics gets the channel, the identifier's type, its rank and where the
- * share started, never the identifier (lib/analytics.ts drops anything else).
+ * share started, never the identifier and never a reported name
+ * (lib/analytics.ts drops anything else). A name goes into the shared text
+ * only, after its qualifier (lib/share.ts).
  * Pinned by lib/__tests__/share.test.ts.
  */
 export function ShareControl({
@@ -67,6 +70,7 @@ export function ShareControl({
   canonical,
   display,
   distinctSources,
+  name = null,
   rank,
   surface,
   align = "end",
@@ -77,6 +81,8 @@ export function ShareControl({
   canonical: string;
   display: string;
   distinctSources: number;
+  /** The agreed name, put in the shared text with its qualifier. */
+  name?: AgreedName | null;
   rank?: number;
   surface: Surface;
   /** Which edge of the trigger the menu lines up with. */
@@ -121,7 +127,7 @@ export function ShareControl({
   }, [open]);
 
   const url = shareUrlFor(checkType, canonical);
-  const text = shareText({ display, distinctSources, url }, lang);
+  const text = shareText({ display, distinctSources, url, name }, lang);
   const track = (channel: Channel) =>
     trackEvent("leaderboard_shared", { channel, id_type: ID_TYPE[checkType], rank, surface });
 
