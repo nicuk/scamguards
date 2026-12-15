@@ -36,6 +36,7 @@ import {
   checkPageTitle,
   checkShareTitle,
   identifierAlternateForms,
+  identifierHeadline,
   publicScamTypes,
   type CheckPageFacts,
 } from "@/lib/check-page-seo";
@@ -43,6 +44,7 @@ import { CHECK_INDEX_LINKS, guidePathForScamTypeKey } from "@/lib/internal-links
 import { ShareControl } from "@/components/leaderboard/share-control";
 import { AgreedNameLine } from "@/components/leaderboard/agreed-name";
 import { getLeaderboardCount } from "@/lib/leaderboard-data";
+import { publicListSource } from "@/lib/report-origin";
 
 // Rendered on first request, then cached for at most 5 minutes (ISR).
 // Moderator changes clear the cache at once (refreshAllCheckPages in the
@@ -73,6 +75,7 @@ function factsFor(
   canonical: string,
   aggregate: CheckAggregate
 ): CheckPageFacts {
+  const sources = aggregate.reports.map((r) => publicListSource(r.description));
   return {
     type,
     canonical,
@@ -84,6 +87,8 @@ function factsFor(
     firstReported: aggregate.earliest,
     lastReported: aggregate.latest,
     disputeUpheld: aggregate.disputeUpheld,
+    listSources: Array.from(new Set(sources.filter((s): s is string => s !== null))),
+    fromListsOnly: sources.length > 0 && sources.every((s) => s !== null),
   };
 }
 
@@ -266,7 +271,9 @@ export default async function CheckPage({
           </span>
         </h1>
         <p className="mt-3 text-lg text-muted-foreground">
-          {aggregate.totalReports === 1
+          {facts.fromListsOnly
+            ? `This ${label.toLowerCase()} is on ScamGuards because it appeared on a public list. No user report about it is published here yet.`
+            : aggregate.totalReports === 1
             ? `This ${label.toLowerCase()} has been reported once in the ScamGuards Malaysia community database.`
             : aggregate.distinctSources >= 2
             ? `This ${label.toLowerCase()} has been reported ${aggregate.totalReports} times by ${aggregate.distinctSources} separate reporters in the ScamGuards Malaysia community database.`
@@ -303,13 +310,15 @@ export default async function CheckPage({
       </header>
 
       <section className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-8">
-        <Stat label="Reports" value={aggregate.totalReports} />
-        <Stat label="Separate reporters" value={aggregate.distinctSources} />
+        <Stat label={facts.fromListsOnly ? "List entries" : "Reports"} value={aggregate.totalReports} />
+        {!facts.fromListsOnly && (
+          <Stat label="Separate reporters" value={aggregate.distinctSources} />
+        )}
         <Stat label="With evidence" value={aggregate.evidenceCount} />
         <Stat label="Verified by moderator" value={aggregate.moderatorVerifiedCount} />
         <Stat label="Dispute upheld by moderator" value={aggregate.disputedCount} />
         <Stat
-          label="First Reported"
+          label={facts.fromListsOnly ? "Added" : "First Reported"}
           value={new Date(aggregate.earliest).toLocaleDateString("en-MY", {
             year: "numeric",
             month: "short",
@@ -360,7 +369,9 @@ export default async function CheckPage({
       )}
 
       <section className="mb-10">
-        <h2 className="text-lg font-semibold mb-3">Recent Reports</h2>
+        <h2 className="text-lg font-semibold mb-3">
+          {facts.fromListsOnly ? "What the list says" : "Recent Reports"}
+        </h2>
         <div className="space-y-3">
           {aggregate.reports.slice(0, 5).map((r) => (
             <article
@@ -400,6 +411,30 @@ export default async function CheckPage({
           ))}
         </div>
       </section>
+
+      {aggregate.related.length > 0 && (
+        <section className="mb-10">
+          <h2 className="text-lg font-semibold mb-1">
+            Disebut dalam laporan yang sama / Named in the same report
+          </h2>
+          <p className="mb-3 text-sm text-muted-foreground">
+            The same report named these too. That does not prove they belong to one person.
+          </p>
+          <ul className="space-y-2">
+            {aggregate.related.map((r) => (
+              <li key={`${r.type}:${r.canonical}`}>
+                <Link
+                  href={buildCheckPath(r.type, r.canonical)}
+                  className="inline-flex min-h-[44px] items-center gap-2 break-all text-sm font-medium text-primary hover:underline"
+                >
+                  {checkTypeLabel(r.type)}: {identifierHeadline(r.type, r.canonical)}
+                  <ArrowRight className="h-3.5 w-3.5 flex-shrink-0" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="rounded-xl border bg-muted/30 p-5 mb-8">
         <h2 className="text-lg font-semibold mb-2">

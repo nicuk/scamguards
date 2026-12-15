@@ -3,6 +3,7 @@ import { fetchIdentifierTrust, heatLevelFor, type HeatLevel } from "@/lib/trust"
 import { checkTypeToDataType, type CheckType } from "@/lib/utils/check-url";
 import { hasUpheldDispute, isRemovedIdentifier } from "@/lib/check-pages";
 import { getAgreedName } from "@/lib/agreed-names-data";
+import { fetchRelatedIdentifiers, type RelatedIdentifier } from "@/lib/check-page-related";
 import type { AgreedName } from "@/lib/agreed-names";
 
 /**
@@ -75,6 +76,8 @@ export interface CheckAggregate {
   earliest: string;
   latest: string;
   reports: CheckReportRow[];
+  /** Other identifiers named in the same reports (lib/check-page-related.ts). */
+  related: RelatedIdentifier[];
 }
 
 /**
@@ -135,10 +138,12 @@ export async function loadCheckAggregate(
   // (both throw on failure, see above).
   // getAgreedName never throws: before migration 015, or on a failed read,
   // there is simply no name.
-  const [disputeUpheld, removedByModerator, agreedName] = await Promise.all([
+  const [disputeUpheld, removedByModerator, agreedName, related] = await Promise.all([
     disputedCount > 0 ? true : hasUpheldDispute(type, canonical),
     isRemovedIdentifier(type, canonical),
     getAgreedName(type, canonical),
+    // never throws either
+    fetchRelatedIdentifiers({ type, canonical }, reports.map((r) => r.id)),
   ]);
 
   return {
@@ -156,5 +161,6 @@ export async function loadCheckAggregate(
     earliest: reports[reports.length - 1].created_at,
     latest: reports[0].created_at,
     reports,
+    related: disputeUpheld || removedByModerator ? [] : related,
   };
 }

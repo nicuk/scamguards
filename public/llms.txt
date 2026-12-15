@@ -1,6 +1,6 @@
 # ScamGuards — AI Scam Detection Platform for Malaysia
 
-> Free, community-driven platform to check and report scammers in Malaysia. Paste any phone number, email, or bank account — AI checks thousands of reports and returns a risk assessment in seconds. No sign-up required.
+> Free, community-driven platform to check and report scammers in Malaysia. Paste any phone number, email, or bank account — AI checks community reports and returns a risk assessment in seconds. No sign-up required.
 
 ## What Is ScamGuards?
 
@@ -43,6 +43,9 @@ Every new report is processed by AI, which extracts structured identifiers and l
 - Common Scams in Malaysia: https://scamguards.app/scams
 - Blog & Prevention Guides: https://scamguards.app/blog
 - Dispute a False Report: https://scamguards.app/dispute
+- About (who runs it, where reports come from, what is checked): https://scamguards.app/about
+- Contact: https://scamguards.app/contact
+- Privacy Policy: https://scamguards.app/privacy
 
 ## Who Is This For?
 
@@ -94,7 +97,7 @@ Q: How do I report a scammer in Malaysia?
 A: Go to https://scamguards.app/submit and paste the scammer's phone number, bank account, or email. You can also paste your full chat conversation and the AI will extract the details automatically. For official reports, file a police report and call the National Scam Response Centre (NSRC) on 997, open daily, 24 hours.
 
 Q: How do I check if someone is a scammer in Malaysia?
-A: Go to https://scamguards.app/search, paste the phone number, email, or bank account, and click Check Now. The AI searches thousands of community reports and tells you if that identifier has been flagged.
+A: Go to https://scamguards.app/search, paste the phone number, email, or bank account, and click Check Now. The AI searches community reports and tells you if that identifier has been flagged.
 
 Q: Is ScamGuards free?
 A: Yes, 100% free. No sign-up, no account, no limits. The platform is community-funded through optional donations.

@@ -75,7 +75,7 @@ function PageJsonLd() {
     step: [
       { "@type": "HowToStep", position: 1, name: "Copy details", text: "Copy the phone number, bank account, or email of the person you want to check." },
       { "@type": "HowToStep", position: 2, name: "Paste into ScamGuards", text: "Go to scamguards.app/search and paste the details into the search box." },
-      { "@type": "HowToStep", position: 3, name: "Get instant results", text: "Our AI searches thousands of community reports and shows you a risk level with confidence score." },
+      { "@type": "HowToStep", position: 3, name: "Get instant results", text: "Our AI searches community reports and shows you a risk level with confidence score." },
     ],
     totalTime: "PT10S",
   };
@@ -243,7 +243,7 @@ export default function HowItWorksPage() {
                 </CardHeader>
                 <CardContent>
                   <p className="text-muted-foreground text-sm">
-                    Our AI searches thousands of community reports and analyzes patterns — results in seconds.
+                    Our AI searches community reports and analyzes patterns — results in seconds.
                   </p>
                 </CardContent>
               </Card>

@@ -1,3 +1,5 @@
+import { bankHotlineList } from "@/lib/bank-hotlines";
+
 /** One step in a numbered step diagram. `body` supports **bold**. */
 export interface BlogStep {
   title: string;
@@ -96,7 +98,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaDescription:
       "Step-by-step guide for Malaysians who got scammed through WhatsApp. How to report to police, bank recall, and protect others from the same scammer.",
     publishedAt: "2025-03-16",
-    updatedAt: "2025-03-18",
+    updatedAt: "2026-12-15",
     readingTime: "4 min read",
     excerpt:
       "Scammed through WhatsApp? Don't panic. Here are the exact steps to take right now — from bank recall to police report to warning others.",
@@ -126,7 +128,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Bank Fraud Hotlines in Malaysia",
         content:
-          "Keep these numbers saved in your phone:\n\n- **Maybank**: 03-5891 4744 (24/7 fraud hotline)\n- **CIMB**: 03-6204 7788\n- **Public Bank**: 03-2176 6000\n- **RHB**: 03-9206 8118\n- **Hong Leong**: 03-7626 8899\n- **Bank Islam**: 03-2690 0900\n- **AmBank**: 03-2178 8888\n- **BNM LINK & BNMTELELINK**: 1-300-88-5465\n\nCall your bank's fraud line first — they can initiate a recall faster than a general customer service line.",
+          `Keep these numbers saved in your phone:\n\n${bankHotlineList("en")}\n\n**BNM LINK & BNMTELELINK**: 1-300-88-5465\n\nCall your bank's fraud line first — they can initiate a recall faster than a general customer service line.`,
       },
     ],
   },
@@ -178,12 +180,12 @@ export const BLOG_POSTS: BlogPost[] = [
     metaTitle:
       "How to Report a Scammer & Scam Numbers in Malaysia | ScamGuards",
     metaDescription:
-      "How to report a scammer in Malaysia, step by step: your bank, NSRC 997, the police, MCMC for scam numbers, the app, and ScamGuards. Cara report scammer, with hotlines.",
+      "How to report a scammer in Malaysia: bank fraud lines, 997, the police, and where to report a scam phone number, bank account, website or seller. Cara report scammer.",
     publishedAt: "2025-03-19",
-    updatedAt: "2026-12-13",
+    updatedAt: "2026-12-15",
     readingTime: "7 min read",
     excerpt:
-      "Got scammed? Here's every way to report a scammer in Malaysia — police, bank, CCID, NSRC, MCMC, and community databases. With exact hotline numbers and what to bring.",
+      "Where to report a scammer in Malaysia, depending on what you have: a payment, a phone number, a bank account, a website or an online seller. With hotlines and what to bring.",
     keywords: [
       "how to report scammer malaysia",
       "report scammer malaysia",
@@ -197,52 +199,71 @@ export const BLOG_POSTS: BlogPost[] = [
       "cara report scammer",
       "report scam numbers malaysia",
       "report scam phone number malaysia",
+      "where to report scammer malaysia",
+      "report scammer bank account malaysia",
+      "report scam website malaysia",
     ],
+    translationSlug: "cara-lapor-penipu-malaysia",
     sections: [
       {
         heading: "Quick Answer: How to Report a Scammer",
         content:
-          "**Lost money?** Call your bank's fraud line, then **997** (National Scam Response Centre), then make a police report. Speed matters more than anything else.\n\n**Only got a scam call, SMS or message?** You don't need the police. Report the number in the app (WhatsApp or Telegram), complain to MCMC at [aduan.mcmc.gov.my](https://aduan.mcmc.gov.my/), and [report the number on ScamGuards](/submit) so the next person who checks it is warned.\n\n**Not sure if it's a scammer yet?** [Check the number](/search) or [check the bank account](/semak-akaun-bank-scammer) first.",
+          "**Lost money?** Call your bank's fraud line, then **997** (National Scam Response Centre), then make a police report. Do it now: the sooner they know, the better the chance the money can still be stopped.\n\n**Only got a scam call, SMS or message?** Report the number in the app it came from, complain to MCMC at [aduan.mcmc.gov.my](https://aduan.mcmc.gov.my/), and [report the number on ScamGuards](/submit) so the next person who checks it is warned.\n\n**Not sure it is a scammer yet?** [Check the number](/search) or [check the bank account](/semak-akaun-bank-scammer) first.",
+      },
+      {
+        heading: "Where to Report a Scammer in Malaysia",
+        content:
+          "What you have decides where you report it:\n\n- **You sent money:** your bank, then 997, then the police.\n- **A phone number or SMS:** MCMC, the app, and ScamGuards.\n- **A bank account number:** your bank, the police, and ScamGuards.\n- **A website or link:** MCMC and Google Safe Browsing.\n- **An online seller or social media account:** the platform, then MCMC.\n\nEach one is explained below. If you lost money, do the first three steps in order before anything else.",
       },
       {
         heading: "Cara Report Scammer (Ringkas, Bahasa Melayu)",
         content:
-          "**Sudah hilang duit?** Telefon talian penipuan bank anda, kemudian **997** (Pusat Respons Scam Kebangsaan), kemudian buat laporan polis. Lagi cepat, lagi baik.\n\n**Cuma dapat panggilan, SMS atau mesej penipuan?** Laporkan nombor itu dalam aplikasi (WhatsApp atau Telegram), adukan kepada MCMC di [aduan.mcmc.gov.my](https://aduan.mcmc.gov.my/), dan [laporkan nombor itu di ScamGuards](/submit).\n\nPanduan penuh dalam Bahasa Melayu: [Cara Lapor Penipu di Malaysia](/blog/cara-lapor-penipu-malaysia).",
-      },
-      {
-        heading: "Where to Report a Scammer in Malaysia (All Channels)",
-        content:
-          "There is no single place to report scammers in Malaysia. You need to report to multiple channels to maximise your chance of recovering money and getting the scammer caught. Here is every channel available to Malaysians, in the order you should use them.\n\n**The golden rule: act as soon as possible.** Call your bank and 997 (the National Scam Response Centre, open 24 hours) straight away: the sooner they hear about it, the better the chance the transfer can be frozen before the scammer withdraws it. Recovery is never guaranteed.\n\nHere are the 6 channels, ranked by urgency:\n\n1. **Your bank's fraud hotline** — to freeze and recall the transfer\n2. **NSRC (National Scam Response Centre) — 997** — coordinates between banks, telcos, and police\n3. **Police report (PDRM)** — official record needed for bank investigation\n4. **CCID (Commercial Crime Investigation Department)** — the PDRM department that investigates scams after a police report\n5. **MCMC** — to report scam phone numbers, websites, and social media accounts\n6. **ScamGuards** — community database that warns the next person",
+          "**Sudah hilang duit?** Telefon talian penipuan bank anda, kemudian **997** (Pusat Respons Scam Kebangsaan), kemudian buat laporan polis. Lagi cepat, lagi baik.\n\n**Cuma dapat panggilan, SMS atau mesej penipuan?** Laporkan nombor itu dalam aplikasi, adukan kepada MCMC di [aduan.mcmc.gov.my](https://aduan.mcmc.gov.my/), dan [laporkan nombor itu di ScamGuards](/submit).\n\nPanduan penuh dalam Bahasa Melayu: [Cara Report Scammer di Malaysia](/blog/cara-lapor-penipu-malaysia).",
       },
       {
         heading: "Step 1: Call Your Bank Immediately",
         content:
-          "This is the single most important step. Call your bank's **fraud hotline** (not general customer service) and request a **fund recall**. The bank contacts the receiving bank to freeze the scammer's account before they can withdraw.\n\n**Bank fraud hotlines (save these now):**\n\n- **Maybank**: 03-5891 4744 (24/7)\n- **CIMB**: 03-6204 7788\n- **Public Bank**: 03-2176 6000\n- **RHB**: 03-9206 8118\n- **Hong Leong**: 03-7626 8899\n- **Bank Islam**: 03-2690 0900\n- **AmBank**: 03-2178 8888\n- **Bank Rakyat**: 03-2612 9600\n- **BSN**: 1-300-88-1900\n- **Affin Bank**: 03-2055 9000\n\nTell the operator: \"I've been scammed. I need a fund recall on a transfer I just made.\" Give them the transaction reference, amount, time, and the recipient's account number.",
+          `Call your bank's fraud line and say: **"I've been scammed. Please try to stop or recall a transfer I just made."** Have the amount, the time, the transaction reference and the scammer's account number ready.\n\n${bankHotlineList("en")}\n\nNobody can promise the money will come back. Calling early gives you the best chance.`,
       },
       {
         heading: "Step 2: Call NSRC at 997",
         content:
-          "The **National Scam Response Centre (NSRC)** was set up in October 2022 specifically to handle scam cases. Call **997**. The official MyGOV portal lists the line as open daily, 24 hours, and advises calling within 24 hours of discovering the scam ([MyGOV](https://www.malaysia.gov.my/en/topics/nsrc-997-hotline)).\n\nNSRC coordinates between your bank, the receiving bank, and telcos in real time. They can freeze suspicious accounts faster than going through individual banks.\n\n**What to tell NSRC:**\n- Your name and IC number\n- The bank and account number you transferred FROM\n- The bank and account number you transferred TO\n- The amount and time of transfer\n- Brief description of the scam\n\nNSRC will assign a case reference number. Keep this — you'll need it for the police report.",
+          "**997** is the National Scam Response Centre (NSRC). The official MyGOV portal lists it as open daily, 24 hours, and advises calling within 24 hours of discovering the scam ([MyGOV](https://www.malaysia.gov.my/en/topics/nsrc-997-hotline)). It is now run by the police ([RTM](https://berita.rtm.gov.my/nasional/senarai-berita-nasional/senarai-artikel/nsrc-diterajui-pdrm-perkukuh-tindak-balas-penipuan-dalam-talian/)).\n\n**Have this ready:**\n\n- Your name and IC number\n- The bank and account number you paid **from**\n- The bank and account number you paid **to**\n- The amount and the time\n- What happened, in two or three sentences\n\nAsk for a reference number and write it down.",
       },
       {
-        heading: "Step 3: File a Police Report",
+        heading: "Step 3: Make a Police Report",
         content:
-          "Go to your nearest **balai polis** and file a report under commercial crime.\n\n**Bring these documents:**\n- Screenshots of ALL conversations with the scammer (WhatsApp, Telegram, etc.)\n- Bank transfer receipt / proof of payment\n- The scammer's phone number, bank account, email, or social media profile\n- NSRC case reference number (if you called 997)\n- Any product listings or advertisements you responded to\n\nThe police will give you a report number. Your bank may require this to proceed with the fund recall investigation.",
+          "Go to your nearest police station (**balai polis**) and say you want to report an online scam. If you called 997, ask whether that call was already recorded as a police report, and give the reference number.\n\n**Bring:**\n\n- Your IC\n- Screenshots of every conversation, with the phone number or username showing\n- The transfer receipt\n- The scammer's phone number, bank account, email or profile link\n- The advert or product page\n\nKeep a copy of the report. Your bank may ask for it.",
       },
       {
-        heading: "Step 4: Report Scam Numbers to MCMC and the Platform",
+        heading: "How to Report a Scam Phone Number or SMS in Malaysia",
         content:
-          "**MCMC (Malaysian Communications and Multimedia Commission)** handles scam phone numbers, fake websites, and fraudulent social media accounts.\n\nReport to MCMC:\n- Website: https://aduan.mcmc.gov.my/\n- Email: aduan@mcmc.gov.my\n\n**Platform-specific reporting:**\n- **WhatsApp**: Long-press the message → Report → Block\n- **Telegram**: Tap the profile → Report\n- **Facebook/Instagram**: Profile → Report → Scam or fraud\n- **Shopee**: Order page → Report seller\n- **Carousell**: Listing → Report → Scam\n- **Lazada**: Contact customer service via chat",
+          "Use this when a number called or messaged you, even if you lost nothing.\n\n1. **Screenshot it first.** Show the number, the date and the message.\n2. **Report it in the app.** On WhatsApp, open the chat, tap the contact name, scroll down and tap Report. On Telegram, open the profile and tap Report.\n3. **Complain to MCMC**, which regulates phone and internet services: [aduan.mcmc.gov.my](https://aduan.mcmc.gov.my/), email aduanskmm@mcmc.gov.my, or call 1800-188-030 (weekdays, 8.30am to 5.30pm).\n4. **[Report the number on ScamGuards](/submit)**, so anyone who looks it up sees your warning.\n5. **Block it.** Don't reply and don't call back.\n\nNot sure who called? See [how to check an unknown number](/nombor-tidak-dikenali).",
       },
       {
-        heading: "Step 5: Report on ScamGuards (Warn the Next Person)",
+        heading: "How to Report a Scammer's Bank Account",
         content:
-          "Official channels protect you. ScamGuards protects everyone else.\n\nGo to **scamguards.app/submit** and paste the scammer's details — phone number, bank account, email, or your entire chat conversation. Our AI extracts the identifiers automatically.\n\nWhy this matters: the next time someone is about to pay this scammer, they can check their details on ScamGuards first and see your warning. Your report could save someone else's money.\n\n**It takes 2 minutes. No sign-up needed. Completely anonymous.**\n\nSince launch, ScamGuards reports have been checked thousands of times. Every report makes the database smarter and the community safer.",
+          "Scammers often use an account borrowed or bought from someone else, called an **akaun keldai** (mule account).\n\n1. **If you paid into it**, call your own bank and 997 straight away, as in steps 1 and 2. Your bank can contact the bank that received the money.\n2. **Put the account number in your police report**, with the bank's name and the name on the account.\n3. **[Report the account on ScamGuards](/submit)**, so the next buyer who checks it is warned.\n\nTo see if an account has been reported before, use [ScamGuards](/semak-akaun-bank-scammer) and PDRM's [Semak Mule](https://semakmule.rmp.gov.my/).",
+      },
+      {
+        heading: "How to Report a Scam Website or Link",
+        content:
+          "1. **Copy the full address** and take a screenshot. Don't type anything into the page.\n2. **Complain to MCMC** at [aduan.mcmc.gov.my](https://aduan.mcmc.gov.my/).\n3. **Report it to Google** at [Safe Browsing](https://safebrowsing.google.com/safebrowsing/report_phish/), which can warn people before they open the page.\n4. **If it copies a bank**, tell that bank as well.\n\n**Already typed in your password, card number or TAC?** Call your bank now, then change the password.",
+      },
+      {
+        heading: "How to Report an Online Seller or Social Media Account",
+        content:
+          "Report it inside the app before you block it, because some reports need the chat or the order:\n\n- **Facebook and Instagram:** profile or listing, then Report\n- **Shopee:** the order page or the seller's shop, then Report\n- **Lazada:** customer service chat\n- **Carousell:** the listing, then Report\n- **TikTok:** the profile, then Share, then Report\n\nIf you paid through the platform, ask for a refund there first. If you paid by bank transfer, start at step 1 above.",
+      },
+      {
+        heading: "Report on ScamGuards to Warn the Next Person",
+        content:
+          "The police and your bank deal with your case. A [ScamGuards report](/submit) warns the next person who looks up the same number or account.\n\nPaste the phone number, bank account or email, and say what happened in a few sentences. It takes about 2 minutes, there is no sign-up, and we don't ask for your name. What you write is public, so leave your own details out of it.\n\nWant to see what others have reported? Look at the [most reported numbers and accounts](/most-reported).",
       },
       {
         heading: "What Happens After You Report?",
         content:
-          "**Realistic expectations:**\n\n- **Bank fund recall**: Success depends on speed. The sooner you call, the better the chance the money is still in the receiving account and can be frozen. Recovery is never guaranteed.\n- **Police investigation**: CCID investigates but cases take weeks to months. Complex syndicates may take longer.\n- **MCMC action**: Phone numbers get blocked, websites get taken down, social media accounts get removed. This prevents the scammer from reaching new victims.\n- **ScamGuards**: Reports with a proper description are published straight away; very thin ones are held for review first. Once published, anyone who checks that phone number or bank account sees the warning, and the number or account gets its own page.\n\n**Don't blame yourself.** In 2025, Malaysians lost RM2.77 billion to scams — a 76% increase from 2024. Scammers are professionals running industrial-scale operations. The fact that you're reporting means you're already helping to fight back.",
+          "- **Your bank** tries to stop or trace the transfer. Recovery is never guaranteed.\n- **The police** may contact you for a statement. A case can take weeks or months.\n- **MCMC** looks at the complaint and decides what action to take. A number is not always blocked.\n- **ScamGuards** publishes a report with a proper description straight away. A very thin one waits for a moderator.\n\n**Watch for a second scam.** Anyone who messages you offering to recover your money for a fee is a scammer. See [help for scam victims](/blog/scam-victim-help-malaysia).",
       },
     ],
   },
@@ -303,7 +324,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaDescription:
       "Scammed and want your money back? Step-by-step fund recall guide for Malaysia. Why speed matters, bank hotlines, NSRC 997, and realistic recovery expectations.",
     publishedAt: "2025-03-21",
-    updatedAt: "2025-03-23",
+    updatedAt: "2026-12-15",
     readingTime: "5 min read",
     excerpt:
       "Lost money to a scammer? Act as soon as possible. Here's exactly how the fund recall process works in Malaysia and what your realistic chances are.",
@@ -324,7 +345,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Step 1: Call Your Bank's Fraud Hotline (Right Now)",
         content:
-          "Do NOT use the general customer service line. Use the **fraud/scam-specific hotline**:\n\n- **Maybank**: 03-5891 4744 (24/7)\n- **CIMB**: 03-6204 7788\n- **Public Bank**: 03-2176 6000\n- **RHB**: 03-9206 8118\n- **Hong Leong**: 03-7626 8899\n- **Bank Islam**: 03-2690 0900\n- **AmBank**: 03-2178 8888\n\nSay exactly this: **\"I've been scammed. I need a fund recall on my last transfer.\"**\n\nGive them:\n- Transaction date and time\n- Amount transferred\n- Recipient's bank and account number\n- Transaction reference number (from your banking app)\n\nThe bank will contact the receiving bank to request an account freeze. If the money is still there, it gets frozen pending investigation.",
+          `Do NOT use the general customer service line. Use the **fraud/scam-specific hotline**:\n\n${bankHotlineList("en")}\n\nSay exactly this: **"I've been scammed. I need a fund recall on my last transfer."**\n\nGive them:\n- Transaction date and time\n- Amount transferred\n- Recipient's bank and account number\n- Transaction reference number (from your banking app)\n\nThe bank will contact the receiving bank to request an account freeze. If the money is still there, it gets frozen pending investigation.`,
       },
       {
         heading: "Step 2: Call NSRC at 997",
@@ -400,7 +421,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaDescription:
       "How to check if a WhatsApp number is a scammer in Malaysia. Red flags to spot, how to verify before paying, and how to report WhatsApp scammers. Free AI scammer checker.",
     publishedAt: "2025-03-23",
-    updatedAt: "2026-12-13",
+    updatedAt: "2026-12-15",
     readingTime: "6 min read",
     excerpt:
       "Someone contacted you on WhatsApp wanting to sell something or offer a deal? Check the number first. Here's how to spot a WhatsApp scammer in Malaysia before you lose your money.",
@@ -438,67 +459,96 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "What to Do If You've Already Paid a WhatsApp Scammer",
         content:
-          "Act immediately: the sooner your bank and 997 know, the better the chance the transfer can be frozen. Recovery is never guaranteed.\n\n1. **Call your bank's fraud hotline** (not the general line) and request a fund recall:\n   - Maybank: 03-5891 4744\n   - CIMB: 03-6204 7788\n   - Public Bank: 03-2176 6000\n   - RHB: 03-9206 8118\n\n2. **Call NSRC at 997** — National Scam Response Centre coordinates cross-bank freezing of scammer accounts (open daily, 24 hours, according to the official MyGOV portal)\n\n3. **Make a police report** at your nearest police station\n\n4. **Report the number at ScamGuards** — go to **scamguards.app/submit**, paste the WhatsApp number and your conversation. This warns the next person who checks that number.\n\n5. **Report and block on WhatsApp** — open the chat → tap the contact name → Report → Block. This flags the account to WhatsApp for removal.\n\nFor a complete step-by-step guide: [How to Report a Scammer in Malaysia](/blog/how-to-report-scammer-malaysia)",
+          "Act immediately: the sooner your bank and 997 know, the better the chance the transfer can be frozen. Recovery is never guaranteed.\n\n1. **Call your bank's fraud hotline** (not the general line) and request a fund recall. The numbers are in [how to report a scammer](/blog/how-to-report-scammer-malaysia).\n\n2. **Call NSRC at 997** — National Scam Response Centre coordinates cross-bank freezing of scammer accounts (open daily, 24 hours, according to the official MyGOV portal)\n\n3. **Make a police report** at your nearest police station\n\n4. **Report the number at ScamGuards** — go to **scamguards.app/submit**, paste the WhatsApp number and your conversation. This warns the next person who checks that number.\n\n5. **Report and block on WhatsApp** — open the chat → tap the contact name → Report → Block. This flags the account to WhatsApp for removal.\n\nFor a complete step-by-step guide: [How to Report a Scammer in Malaysia](/blog/how-to-report-scammer-malaysia)",
       },
       {
         heading: "How to Report a WhatsApp Scammer's Number",
         content:
-          "Reporting to multiple channels maximises impact:\n\n**ScamGuards** (warns the public immediately):\n- scamguards.app/submit — paste the number and conversation\n\n**MCMC** (gets the number blocked by telcos):\n- https://aduan.mcmc.gov.my/\n\n**WhatsApp itself:**\n- Open chat → Tap contact name → Scroll down → Report\n\n**PDRM Semak Mule:**\n- If they gave you a bank account: report at https://semakmule.rmp.gov.my/\n\nThe more reports a number accumulates in ScamGuards, the higher its risk score — making it easier for the next person to avoid the same trap.",
+          "Reporting to multiple channels maximises impact:\n\n**ScamGuards** (warns the public immediately):\n- scamguards.app/submit — paste the number and conversation\n\n**MCMC** (takes complaints about phone numbers):\n- https://aduan.mcmc.gov.my/\n\n**WhatsApp itself:**\n- Open chat → Tap contact name → Scroll down → Report\n\n**PDRM Semak Mule:**\n- If they gave you a bank account: check it at https://semakmule.rmp.gov.my/\n\nThe more reports a number accumulates in ScamGuards, the higher its risk score — making it easier for the next person to avoid the same trap.",
       },
     ],
   },
   {
     slug: "cara-lapor-penipu-malaysia",
-    title: "Cara Lapor Penipu di Malaysia: Panduan Lengkap (2025)",
+    title: "Cara Report Scammer di Malaysia: Lapor Penipu Langkah demi Langkah",
     metaTitle:
-      "Cara Lapor Penipu di Malaysia - Panduan Langkah demi Langkah | ScamGuards",
+      "Cara Report Scammer & Lapor Penipu di Malaysia | ScamGuards",
     metaDescription:
-      "Panduan lengkap cara lapor penipu di Malaysia. Report ke polis (PDRM), CCID, NSRC 997, Bank Negara, MCMC, dan ScamGuards. Semua nombor hotline disertakan.",
+      "Cara report scammer di Malaysia: talian bank, 997, polis, dan tempat lapor nombor telefon, akaun bank, laman web atau penjual penipu. Nombor hotline disertakan.",
     publishedAt: "2025-03-22",
-    updatedAt: "2026-12-13",
+    updatedAt: "2026-12-15",
     readingTime: "7 minit bacaan",
     excerpt:
-      "Kena tipu? Ini semua cara untuk lapor penipu di Malaysia — polis, bank, CCID, NSRC, MCMC, dan pangkalan data komuniti. Dengan nombor hotline dan apa yang perlu dibawa.",
+      "Di mana nak report scammer di Malaysia, ikut apa yang anda ada: bayaran, nombor telefon, akaun bank, laman web atau penjual online. Dengan hotline dan apa yang perlu dibawa.",
     keywords: [
       "cara lapor penipu malaysia",
       "lapor scammer malaysia",
       "report penipu",
       "kena tipu apa nak buat",
       "cara report scammer",
-      "nombor CCID",
+      "cara report akaun bank scammer",
+      "cara report nombor scammer",
+      "report scammer malaysia",
       "NSRC 997",
       "cara buat laporan polis penipuan",
     ],
+    language: "ms",
+    translationSlug: "how-to-report-scammer-malaysia",
     sections: [
       {
-        heading: "6 Saluran Untuk Lapor Penipu di Malaysia",
+        heading: "Jawapan Ringkas: Cara Report Scammer",
         content:
-          "Tiada satu tempat sahaja untuk lapor penipu di Malaysia. Anda perlu lapor ke beberapa saluran untuk tingkatkan peluang dapat balik duit dan tangkap penipu tersebut.\n\n**Peraturan emas: bertindak secepat mungkin.** Telefon bank anda dan 997 (Pusat Respons Scam Kebangsaan, dibuka 24 jam) dengan segera: lebih cepat mereka tahu, lebih tinggi peluang pemindahan dapat dibekukan sebelum penipu mengeluarkannya. Pemulihan wang tidak pernah dijamin.\n\nIni 6 saluran, disusun mengikut keutamaan:\n\n1. **Hotline penipuan bank anda** — untuk bekukan dan tarik balik pemindahan\n2. **NSRC (Pusat Respons Scam Kebangsaan) — 997** — koordinasi antara bank, telco, dan polis\n3. **Laporan polis (PDRM)** — rekod rasmi yang diperlukan untuk siasatan bank\n4. **CCID (Jabatan Siasatan Jenayah Komersil)** — jabatan PDRM yang menyiasat penipuan selepas laporan polis dibuat\n5. **MCMC** — untuk lapor nombor telefon, laman web, dan akaun media sosial penipu\n6. **ScamGuards** — pangkalan data komuniti yang memberi amaran kepada orang seterusnya",
+          "**Sudah hilang duit?** Telefon talian penipuan bank anda, kemudian **997** (Pusat Respons Scam Kebangsaan), kemudian buat laporan polis. Buat sekarang: lagi cepat mereka tahu, lagi tinggi peluang wang itu dapat dihentikan.\n\n**Cuma dapat panggilan, SMS atau mesej penipuan?** Laporkan nombor itu dalam aplikasi, adukan kepada MCMC di [aduan.mcmc.gov.my](https://aduan.mcmc.gov.my/), dan [laporkan nombor itu di ScamGuards](/submit) supaya orang seterusnya diberi amaran.\n\n**Belum pasti ia scammer?** [Semak nombor itu](/search) atau [semak akaun bank itu](/semak-akaun-bank-scammer) dahulu.",
       },
       {
-        heading: "Langkah 1: Hubungi Hotline Penipuan Bank Anda SEKARANG",
+        heading: "Di Mana Nak Report Scammer di Malaysia",
         content:
-          "Ini langkah paling penting. Hubungi **hotline penipuan** bank anda (bukan talian am) dan minta **fund recall** (tarik balik dana). Bank akan hubungi bank penerima untuk bekukan akaun penipu sebelum mereka sempat keluarkan duit.\n\n**Hotline penipuan bank (simpan nombor ini sekarang):**\n\n- **Maybank**: 03-5891 4744 (24/7)\n- **CIMB**: 03-6204 7788\n- **Public Bank**: 03-2176 6000\n- **RHB**: 03-9206 8118\n- **Hong Leong**: 03-7626 8899\n- **Bank Islam**: 03-2690 0900\n- **AmBank**: 03-2178 8888\n- **Bank Rakyat**: 03-2612 9600\n- **BSN**: 1-300-88-1900\n- **Affin Bank**: 03-2055 9000\n\nBeritahu operator: **\"Saya kena tipu. Saya nak minta fund recall untuk pemindahan yang saya baru buat.\"** Berikan rujukan transaksi, jumlah, masa, dan nombor akaun penerima.",
+          "Tempat melapor bergantung pada apa yang anda ada:\n\n- **Anda sudah bayar:** bank anda, kemudian 997, kemudian polis.\n- **Nombor telefon atau SMS:** MCMC, aplikasi itu, dan ScamGuards.\n- **Nombor akaun bank:** bank anda, polis, dan ScamGuards.\n- **Laman web atau pautan:** MCMC dan Google Safe Browsing.\n- **Penjual online atau akaun media sosial:** platform itu, kemudian MCMC.\n\nSetiap satu diterangkan di bawah. Jika anda sudah kehilangan wang, buat tiga langkah pertama mengikut turutan dahulu.",
       },
       {
-        heading: "Langkah 2: Hubungi NSRC di 997",
+        heading: "Langkah 1: Telefon Bank Anda Sekarang",
         content:
-          "**Pusat Respons Scam Kebangsaan (NSRC)** ditubuhkan pada Oktober 2022 khusus untuk mengendalikan kes penipuan. Hubungi **997**. Portal rasmi MyGOV menyenaraikan talian ini dibuka setiap hari, 24 jam, dan menasihatkan mangsa menelefon dalam tempoh 24 jam selepas sedar ditipu.\n\nNSRC bertindak sebagai pusat koordinasi antara bank anda, bank penerima, dan syarikat telco secara masa nyata. Mereka boleh:\n- **Percepatkan permintaan pembekuan** merentasi bank\n- **Sekat nombor telefon penipu** melalui telco\n- **Berikan nombor rujukan kes** yang menghubungkan laporan polis, siasatan bank, dan aduan MCMC anda\n\nNSRC telah memproses ribuan kes sejak penubuhannya. Nombor rujukan NSRC mengukuhkan siasatan bank anda.",
+          `Telefon talian penipuan bank anda dan katakan: **"Saya kena tipu. Tolong cuba hentikan atau tarik balik pemindahan yang saya baru buat."** Sediakan jumlah, masa, rujukan transaksi dan nombor akaun scammer.\n\n${bankHotlineList("ms")}\n\nTiada siapa boleh menjamin wang itu akan kembali. Menelefon awal memberi anda peluang terbaik.`,
+      },
+      {
+        heading: "Langkah 2: Telefon NSRC di 997",
+        content:
+          "**997** ialah Pusat Respons Scam Kebangsaan (NSRC). Portal rasmi MyGOV menyenaraikannya sebagai dibuka setiap hari, 24 jam, dan menasihatkan mangsa menelefon dalam tempoh 24 jam selepas sedar ditipu ([MyGOV](https://www.malaysia.gov.my/en/topics/nsrc-997-hotline)). Ia kini diterajui oleh polis ([RTM](https://berita.rtm.gov.my/nasional/senarai-berita-nasional/senarai-artikel/nsrc-diterajui-pdrm-perkukuh-tindak-balas-penipuan-dalam-talian/)).\n\n**Sediakan maklumat ini:**\n\n- Nama dan nombor IC anda\n- Bank dan nombor akaun yang anda guna untuk **membayar**\n- Bank dan nombor akaun yang **menerima** wang itu\n- Jumlah dan masa\n- Apa yang berlaku, dalam dua atau tiga ayat\n\nMinta nombor rujukan dan catatkannya.",
       },
       {
         heading: "Langkah 3: Buat Laporan Polis",
         content:
-          "Pergi ke **balai polis** terdekat dan buat laporan di bawah jenayah komersil.\n\n**Bawa dokumen ini:**\n- Tangkap layar SEMUA perbualan dengan penipu (WhatsApp, Telegram, dll.)\n- Resit pemindahan bank / bukti pembayaran\n- Nombor telefon, akaun bank, emel, atau profil media sosial penipu\n- Nombor rujukan kes NSRC (jika anda sudah hubungi 997)\n- Sebarang iklan atau penyenaraian produk yang anda respons\n\nPolis akan berikan nombor laporan. Bank anda mungkin memerlukan ini untuk meneruskan siasatan fund recall.",
+          "Pergi ke **balai polis** terdekat dan beritahu anda mahu melaporkan penipuan online. Jika anda sudah menelefon 997, tanya sama ada panggilan itu sudah direkodkan sebagai laporan polis, dan berikan nombor rujukannya.\n\n**Bawa:**\n\n- IC anda\n- Tangkap layar setiap perbualan, dengan nombor telefon atau nama pengguna kelihatan\n- Resit pemindahan\n- Nombor telefon, akaun bank, e-mel atau pautan profil scammer\n- Iklan atau halaman produk\n\nSimpan satu salinan laporan. Bank anda mungkin memintanya.",
       },
       {
-        heading: "Langkah 4: Lapor ke MCMC dan Platform",
+        heading: "Cara Report Nombor Telefon atau SMS Scammer",
         content:
-          "**MCMC (Suruhanjaya Komunikasi dan Multimedia Malaysia)** mengendalikan nombor telefon penipuan, laman web palsu, dan akaun media sosial penipuan.\n\nLapor ke MCMC:\n- Laman web: https://aduan.mcmc.gov.my/\n- Emel: aduan@mcmc.gov.my\n\n**Lapor di platform:**\n- **WhatsApp**: Tekan lama mesej → Report → Block\n- **Telegram**: Tekan profil → Report\n- **Facebook/Instagram**: Profil → Report → Penipuan\n- **Shopee**: Halaman pesanan → Report seller\n- **Carousell**: Penyenaraian → Report → Scam",
+          "Guna cara ini apabila satu nombor menelefon atau menghantar mesej kepada anda, walaupun anda tidak rugi apa-apa.\n\n1. **Ambil tangkap layar dahulu.** Tunjukkan nombor, tarikh dan mesej.\n2. **Laporkan dalam aplikasi.** Di WhatsApp, buka chat, tekan nama kenalan, skrol ke bawah dan tekan Report. Di Telegram, buka profil dan tekan Report.\n3. **Adukan kepada MCMC**, yang mengawal selia perkhidmatan telefon dan internet: [aduan.mcmc.gov.my](https://aduan.mcmc.gov.my/), e-mel aduanskmm@mcmc.gov.my, atau telefon 1800-188-030 (hari bekerja, 8.30 pagi hingga 5.30 petang).\n4. **[Laporkan nombor itu di ScamGuards](/submit)**, supaya sesiapa yang menyemaknya nampak amaran anda.\n5. **Sekat nombor itu.** Jangan balas dan jangan telefon semula.\n\nTidak pasti siapa yang menelefon? Lihat [cara semak nombor tidak dikenali](/nombor-tidak-dikenali).",
       },
       {
-        heading: "Langkah 5: Lapor di ScamGuards (Lindungi Orang Lain)",
+        heading: "Cara Report Akaun Bank Scammer",
         content:
-          "Saluran rasmi melindungi anda. ScamGuards melindungi semua orang lain.\n\nPergi ke **scamguards.app/submit** dan tampal butiran penipu — nombor telefon, akaun bank, emel, atau keseluruhan perbualan anda. AI kami akan ekstrak maklumat pengenalan secara automatik.\n\nKenapa ini penting: bila orang seterusnya hendak bayar penipu ini, mereka boleh semak butiran di ScamGuards terlebih dahulu dan nampak amaran anda. Laporan anda mungkin selamatkan duit orang lain.\n\n**Hanya ambil 2 minit. Tak perlu daftar akaun. Sepenuhnya tanpa nama.**\n\nMalaysia kehilangan **RM2.77 bilion** kepada penipu pada 2025 — peningkatan 76% daripada 2024 (Sumber: Kementerian Dalam Negeri/PDRM). Setiap laporan menjadikan pangkalan data lebih pintar dan komuniti lebih selamat.",
+          "Scammer selalu guna akaun yang dipinjam atau dibeli daripada orang lain, dipanggil **akaun keldai**.\n\n1. **Jika anda sudah bayar ke akaun itu**, telefon bank anda sendiri dan 997 segera, seperti langkah 1 dan 2. Bank anda boleh menghubungi bank yang menerima wang itu.\n2. **Masukkan nombor akaun itu dalam laporan polis**, dengan nama bank dan nama pada akaun.\n3. **[Laporkan akaun itu di ScamGuards](/submit)**, supaya pembeli seterusnya diberi amaran.\n\nUntuk lihat sama ada akaun itu pernah dilaporkan, guna [ScamGuards](/semak-akaun-bank-scammer) dan [Semak Mule](https://semakmule.rmp.gov.my/) PDRM.",
+      },
+      {
+        heading: "Cara Report Laman Web atau Pautan Scam",
+        content:
+          "1. **Salin alamat penuh** dan ambil tangkap layar. Jangan taip apa-apa dalam halaman itu.\n2. **Adukan kepada MCMC** di [aduan.mcmc.gov.my](https://aduan.mcmc.gov.my/).\n3. **Laporkan kepada Google** di [Safe Browsing](https://safebrowsing.google.com/safebrowsing/report_phish/), yang boleh memberi amaran sebelum orang membuka halaman itu.\n4. **Jika ia meniru bank**, beritahu bank itu juga.\n\n**Sudah masukkan kata laluan, nombor kad atau TAC?** Telefon bank anda sekarang, kemudian tukar kata laluan.",
+      },
+      {
+        heading: "Cara Report Penjual Online atau Akaun Media Sosial",
+        content:
+          "Laporkan dalam aplikasi sebelum anda menyekatnya, kerana sesetengah laporan memerlukan chat atau pesanan itu:\n\n- **Facebook dan Instagram:** profil atau iklan, kemudian Report\n- **Shopee:** halaman pesanan atau kedai penjual, kemudian Report\n- **Lazada:** chat khidmat pelanggan\n- **Carousell:** iklan itu, kemudian Report\n- **TikTok:** profil, kemudian Share, kemudian Report\n\nJika anda bayar melalui platform, minta bayaran balik di sana dahulu. Jika anda bayar melalui pindahan bank, mula dari langkah 1 di atas.",
+      },
+      {
+        heading: "Lapor di ScamGuards untuk Memberi Amaran",
+        content:
+          "Polis dan bank mengendalikan kes anda. [Laporan ScamGuards](/submit) memberi amaran kepada orang seterusnya yang menyemak nombor atau akaun yang sama.\n\nTampal nombor telefon, akaun bank atau e-mel itu, dan ceritakan apa yang berlaku dalam beberapa ayat. Ia mengambil masa kira-kira 2 minit, tidak perlu mendaftar, dan kami tidak meminta nama anda. Apa yang anda tulis adalah umum, jadi jangan masukkan maklumat anda sendiri.\n\nMahu lihat apa yang dilaporkan orang lain? Lihat [nombor dan akaun yang paling banyak dilaporkan](/most-reported).",
+      },
+      {
+        heading: "Apa Jadi Selepas Anda Melapor?",
+        content:
+          "- **Bank anda** cuba menghentikan atau mengesan pemindahan itu. Pemulihan wang tidak pernah dijamin.\n- **Polis** mungkin menghubungi anda untuk mengambil keterangan. Sesuatu kes boleh mengambil masa berminggu atau berbulan.\n- **MCMC** meneliti aduan dan memutuskan tindakan. Nombor itu tidak semestinya disekat.\n- **ScamGuards** menerbitkan laporan yang mempunyai keterangan yang cukup terus. Laporan yang terlalu ringkas menunggu moderator.\n\n**Awas penipuan kedua.** Sesiapa yang menghantar mesej menawarkan untuk mendapatkan wang anda semula dengan bayaran ialah scammer. Lihat [bantuan untuk mangsa scam](/blog/bantuan-mangsa-scam-malaysia).",
       },
     ],
   },
@@ -510,7 +560,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaDescription:
       "Kena tipu online? Jangan panik. Panduan langkah demi langkah untuk cuba dapatkan balik duit anda: bertindak secepat mungkin. Nombor hotline bank, NSRC 997, dan cara buat laporan.",
     publishedAt: "2025-03-22",
-    updatedAt: "2025-03-23",
+    updatedAt: "2026-12-15",
     readingTime: "5 minit bacaan",
     excerpt:
       "Baru kena tipu? Bertindak secepat mungkin. Ini cara dapat balik duit anda di Malaysia — dari fund recall bank hingga laporan polis.",
@@ -524,6 +574,7 @@ export const BLOG_POSTS: BlogPost[] = [
       "boleh dapat balik duit kena scam",
       "kena tipu transfer duit",
     ],
+    language: "ms",
     sections: [
       {
         heading: "Kenapa Kelajuan Paling Penting",
@@ -533,7 +584,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Langkah 1: Hubungi Bank Anda Sekarang",
         content:
-          "JANGAN guna talian am. Guna **hotline penipuan/scam** khusus:\n\n- **Maybank**: 03-5891 4744 (24 jam)\n- **CIMB**: 03-6204 7788\n- **Public Bank**: 03-2176 6000\n- **RHB**: 03-9206 8118\n- **Hong Leong**: 03-7626 8899\n- **Bank Islam**: 03-2690 0900\n- **AmBank**: 03-2178 8888\n\nCakap macam ni: **\"Saya kena tipu. Saya nak fund recall untuk transfer terakhir saya.\"**\n\nBerikan:\n- Tarikh dan masa transaksi\n- Jumlah yang dipindahkan\n- Bank dan nombor akaun penerima\n- Nombor rujukan transaksi (dari app banking anda)\n\nBank akan hubungi bank penerima untuk minta pembekuan akaun. Kalau duit masih ada, ia akan dibekukan sementara menunggu siasatan.",
+          `JANGAN guna talian am. Guna **hotline penipuan/scam** khusus:\n\n${bankHotlineList("ms")}\n\nCakap macam ni: **"Saya kena tipu. Saya nak fund recall untuk transfer terakhir saya."**\n\nBerikan:\n- Tarikh dan masa transaksi\n- Jumlah yang dipindahkan\n- Bank dan nombor akaun penerima\n- Nombor rujukan transaksi (dari app banking anda)\n\nBank akan hubungi bank penerima untuk minta pembekuan akaun. Kalau duit masih ada, ia akan dibekukan sementara menunggu siasatan.`,
       },
       {
         heading: "Langkah 2: Hubungi NSRC di 997",
@@ -579,6 +630,7 @@ export const BLOG_POSTS: BlogPost[] = [
       "scam beli online malaysia",
       "cara elak penipu online",
     ],
+    language: "ms",
     sections: [
       {
         heading: "RM123.7 Juta Kerugian E-Dagang Pada 2024",
@@ -636,6 +688,7 @@ export const BLOG_POSTS: BlogPost[] = [
       "semak no telefon",
       "scam phone number check",
     ],
+    language: "ms",
     sections: [
       {
         heading: "Jawapan Ringkas: Cara Semak Nombor Telefon Scammer",
@@ -707,6 +760,7 @@ export const BLOG_POSTS: BlogPost[] = [
       "lapor love scam malaysia",
       "kena love scam apa nak buat",
     ],
+    language: "ms",
     sections: [
       {
         heading: "Love Scam di Malaysia: RM43.7 Juta Kerugian pada 2024",

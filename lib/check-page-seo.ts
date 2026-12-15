@@ -31,6 +31,32 @@ export interface CheckPageFacts {
    * and is not indexed.
    */
   disputeUpheld?: boolean;
+  /**
+   * The public lists its entries were copied from (lib/report-origin.ts),
+   * and whether every entry was. Such an entry is not a user report, and
+   * the page must not call it one.
+   */
+  listSources?: string[];
+  fromListsOnly?: boolean;
+}
+
+/** Where the reports came from, and that nobody verified them. */
+function originSentence(facts: CheckPageFacts, lang: Lang): string {
+  const lists = facts.listSources ?? [];
+  if (lists.length === 0) {
+    return lang === "ms"
+      ? "Laporan ini dihantar oleh pengguna dan tidak disahkan satu per satu."
+      : "Reports are user-submitted and not individually verified.";
+  }
+  const names = listJoin(lists, lang);
+  if (facts.fromListsOnly) {
+    return lang === "ms"
+      ? `Maklumat ini disalin daripada senarai awam (${names}), bukan dihantar oleh pengguna ScamGuards, dan ScamGuards tidak mengesahkannya.`
+      : `This was copied from a public list (${names}), not sent in by a ScamGuards user, and ScamGuards has not verified it.`;
+  }
+  return lang === "ms"
+    ? `Sebahagian laporan dihantar oleh pengguna dan sebahagian disalin daripada senarai awam (${names}). Semuanya tidak disahkan satu per satu.`
+    : `Some reports are user-submitted and some were copied from a public list (${names}). None is individually verified.`;
 }
 
 const DISPUTE_UPHELD: Record<Lang, string> = {
@@ -142,6 +168,10 @@ function listJoin(items: string[], lang: Lang): string {
 /** "reported 3 times by 2 separate reporters" and its Malay twin. */
 export function reportCountPhrase(facts: CheckPageFacts, lang: Lang): string {
   const { totalReports: n, distinctSources: k, sourcesKnown } = facts;
+  if (facts.fromListsOnly) {
+    if (lang === "ms") return n <= 1 ? "disenaraikan sekali" : `disenaraikan ${n} kali`;
+    return n <= 1 ? "listed once" : `listed ${n} times`;
+  }
   if (lang === "ms") {
     if (n <= 1) return "dilaporkan sekali";
     if (k >= 2) return `dilaporkan ${n} kali oleh ${k} pelapor berasingan`;
@@ -211,7 +241,11 @@ export function checkPageDescription(facts: CheckPageFacts): string {
   const latestMs = formatMonthYear(facts.lastReported, "ms");
   const latestEn = formatMonthYear(facts.lastReported, "en");
   const ms = `${id} ${reportCountPhrase(facts, "ms")} di ScamGuards${typesAndPlatforms(facts, "ms")}${latestMs ? `, terkini ${latestMs}` : ""}.`;
-  const en = `${capitalise(reportCountPhrase(facts, "en"))}${latestEn ? `, latest ${latestEn}` : ""}. User-submitted, not individually verified.`;
+  const en = `${capitalise(reportCountPhrase(facts, "en"))}${latestEn ? `, latest ${latestEn}` : ""}. ${
+    facts.fromListsOnly
+      ? "Copied from a public list, not verified by ScamGuards."
+      : "User-submitted, not individually verified."
+  }`;
   if (facts.disputeUpheld) {
     return `${ms} ${disputeSentence(facts, "ms")} ${en} ${disputeSentence(facts, "en")}`;
   }
@@ -238,12 +272,14 @@ export function checkPageSummary(facts: CheckPageFacts, lang: Lang): string {
     if (platforms.length > 0) sentences.push(`Platform yang disebut dalam laporan: ${listJoin(platforms, "ms")}.`);
     if (first && last) {
       sentences.push(
-        first === last
+        facts.fromListsOnly
+          ? `Dimasukkan ke ScamGuards pada ${first}.`
+          : first === last
           ? `Laporan dibuat pada ${first}.`
           : `Laporan pertama pada ${first}, laporan terkini pada ${last}.`
       );
     }
-    sentences.push("Laporan ini dihantar oleh pengguna dan tidak disahkan satu per satu.");
+    sentences.push(originSentence(facts, "ms"));
     if (facts.disputeUpheld) sentences.push(disputeSentence(facts, "ms"));
   } else {
     sentences.push(`The ${noun} ${id} has been ${reportCountPhrase(facts, "en")} on ScamGuards.`);
@@ -251,12 +287,14 @@ export function checkPageSummary(facts: CheckPageFacts, lang: Lang): string {
     if (platforms.length > 0) sentences.push(`Platforms named in the reports: ${listJoin(platforms, "en")}.`);
     if (first && last) {
       sentences.push(
-        first === last
+        facts.fromListsOnly
+          ? `Added to ScamGuards in ${first}.`
+          : first === last
           ? `Reported in ${first}.`
           : `First reported in ${first}, most recently in ${last}.`
       );
     }
-    sentences.push("Reports are user-submitted and not individually verified.");
+    sentences.push(originSentence(facts, "en"));
     if (facts.disputeUpheld) sentences.push(disputeSentence(facts, "en"));
   }
   return sentences.join(" ");
@@ -287,7 +325,9 @@ export function checkPageFaqs(facts: CheckPageFacts): CheckPageFaq[] {
       answer:
         `${capitalise(nounMs)} ini telah ${reportCountPhrase(facts, "ms")} di ScamGuards` +
         (typesMs.length > 0 ? `, berkaitan ${listJoin(typesMs, "ms").toLowerCase()}` : "") +
-        ". Laporan dihantar oleh pengguna dan tidak disahkan satu per satu, jadi ia tanda amaran, bukan bukti." +
+        (facts.listSources?.length
+          ? `. ${originSentence(facts, "ms")} Anggap ia tanda amaran, bukan bukti.`
+          : ". Laporan dihantar oleh pengguna dan tidak disahkan satu per satu, jadi ia tanda amaran, bukan bukti.") +
         (facts.disputeUpheld ? ` ${disputeSentence(facts, "ms")}` : "") +
         " Jangan buat sebarang bayaran sehingga anda pasti.",
     },
@@ -297,7 +337,9 @@ export function checkPageFaqs(facts: CheckPageFacts): CheckPageFaq[] {
       answer:
         `This ${nounEn} has been ${reportCountPhrase(facts, "en")} on ScamGuards` +
         (typesEn.length > 0 ? `, in connection with ${listJoin(typesEn, "en").toLowerCase()}` : "") +
-        ". Reports are user-submitted and not individually verified, so treat them as a warning sign, not proof." +
+        (facts.listSources?.length
+          ? `. ${originSentence(facts, "en")} Treat it as a warning sign, not proof.`
+          : ". Reports are user-submitted and not individually verified, so treat them as a warning sign, not proof.") +
         (facts.disputeUpheld ? ` ${disputeSentence(facts, "en")}` : "") +
         " Do not send money until you are sure.",
     },

@@ -77,6 +77,7 @@ describe("paginateCheckIndex", () => {
     canonical: `x${n}`,
     path: `/check/${type}/x${n}`,
     lastModified: new Date(Date.UTC(2026, 0, 31 - n)),
+    substantial: true,
   });
 
   it("splits one type into pages and dates each page by its newest item", () => {

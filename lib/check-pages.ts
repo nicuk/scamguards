@@ -1,5 +1,6 @@
 import { createReadClient } from "@/lib/supabase/read";
 import { createAdminClient } from "@/lib/supabase/server";
+import { hasOwnStory } from "@/lib/report-origin";
 import {
   buildCheckPath,
   checkTypeToDataType,
@@ -21,6 +22,12 @@ import {
  * last-modified date is the newest active report's created_at, so the
  * sitemap's lastmod only moves when a new report actually changes the page.
  * Only the CHECK_PAGE_LIMIT most recently reported identifiers are listed.
+ *
+ * The sitemap is stricter than the index pages: it lists only pages with
+ * `substantial` set (an active report that tells a story of its own,
+ * lib/report-origin.ts). The rest keep their page, stay linked from the
+ * index and may be indexed; the sitemap just does not put them forward until
+ * a real report arrives.
  */
 
 /** Most check pages listed in the sitemap and the index pages (newest first). */
@@ -35,6 +42,7 @@ const DATA_TYPE_TO_CHECK_TYPE: Record<string, CheckType> = {
 interface ReportRef {
   status: string | null;
   created_at: string | null;
+  description?: string | null;
 }
 
 /** One data_points row with its report embedded, as PostgREST returns it. */
@@ -51,6 +59,8 @@ export interface IndexableCheckPage {
   path: string;
   /** created_at of the newest active report naming this identifier */
   lastModified: Date;
+  /** An active report tells a story of its own, so the sitemap lists it. */
+  substantial: boolean;
 }
 
 /** "phone:60123456789", the key used for upheld-dispute and removal exclusions. */
@@ -96,10 +106,12 @@ export function collectCheckPages(
       : [];
 
     let newest: number | null = null;
+    let substantial = false;
     for (const report of reports) {
       if (!report || report.status !== "active" || !report.created_at) continue;
       const time = Date.parse(report.created_at);
       if (Number.isNaN(time)) continue;
+      if (hasOwnStory(report.description)) substantial = true;
       if (newest === null || time > newest) newest = time;
     }
     if (newest === null) continue;
@@ -107,6 +119,7 @@ export function collectCheckPages(
     const key = checkPageKey(type, value);
     const existing = byKey.get(key);
     if (existing) {
+      existing.substantial = existing.substantial || substantial;
       if (newest > existing.lastModified.getTime()) {
         existing.lastModified = new Date(newest);
       }
@@ -117,6 +130,7 @@ export function collectCheckPages(
       canonical: value,
       path: buildCheckPath(type, value),
       lastModified: new Date(newest),
+      substantial,
     });
   }
 
@@ -347,7 +361,7 @@ export async function fetchIndexableCheckPages(
       const from = request * ROWS_PER_REQUEST;
       const { data, error } = await supabase
         .from("data_points")
-        .select("type, normalized_value, created_at, reports!inner(status, created_at)")
+        .select("type, normalized_value, created_at, reports!inner(status, created_at, description)")
         .in("type", Object.keys(DATA_TYPE_TO_CHECK_TYPE))
         .eq("reports.status", "active")
         .order("created_at", { ascending: false })

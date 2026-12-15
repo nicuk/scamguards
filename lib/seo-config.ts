@@ -1,3 +1,5 @@
+import { FACEBOOK_URL, SITE_OWNER, SOURCE_CODE_URL } from "@/lib/site-owner";
+
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://scamguards.app";
 export const SITE_NAME = "ScamGuards Malaysia";
 
@@ -124,10 +126,10 @@ export const PAGE_SEO = {
     ],
   },
   disclaimer: {
-    title: "Legal Disclaimer & Privacy Policy | ScamGuards Malaysia",
+    title: "Legal Disclaimer | ScamGuards Malaysia",
     description:
-      "ScamGuards's legal disclaimer, privacy policy, and PDPA compliance information. Learn how we handle data and protect user privacy.",
-    keywords: ["scamguard disclaimer", "privacy policy", "PDPA malaysia"],
+      "ScamGuards's legal disclaimer: reports are not verified one by one, a result is not proof of fraud, and how to dispute a report.",
+    keywords: ["scamguard disclaimer"],
   },
   dispute: {
     title: "Dispute a Report - Challenge False Scam Reports | ScamGuards",
@@ -169,9 +171,21 @@ export function generateRootGraphSchema() {
         description: SEO_CONFIG.defaultDescription,
         areaServed: { "@type": "Country", name: "Malaysia" },
         sameAs: [
-          "https://www.facebook.com/profile.php?id=61587108193943",
-          "https://github.com/nicuk/scamguards",
+          FACEBOOK_URL,
+          SOURCE_CODE_URL,
         ],
+        publishingPrinciples: `${SITE_URL}/about`,
+        correctionsPolicy: `${SITE_URL}/about#corrections`,
+        ...(SITE_OWNER.name ? { founder: { "@type": "Person", name: SITE_OWNER.name } } : {}),
+        ...(SITE_OWNER.email
+          ? {
+              contactPoint: {
+                "@type": "ContactPoint",
+                contactType: "customer support",
+                email: SITE_OWNER.email,
+              },
+            }
+          : {}),
       },
       {
         "@type": "WebSite",

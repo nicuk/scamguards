@@ -92,7 +92,7 @@ const pathConfig = {
         {
           icon: Sparkles,
           title: "AI Scans Instantly",
-          desc: "Our AI searches thousands of community reports and analyzes patterns in seconds.",
+          desc: "Our AI searches community reports and analyzes patterns in seconds.",
         },
         {
           icon: CheckCircle,
@@ -117,7 +117,7 @@ const pathConfig = {
         {
           icon: Sparkles,
           title: "AI Imbas Serta-Merta",
-          desc: "AI kami cari ribuan laporan komuniti dan analisis corak dalam beberapa saat.",
+          desc: "AI kami cari laporan komuniti dan analisis corak dalam beberapa saat.",
         },
         {
           icon: CheckCircle,
