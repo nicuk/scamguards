@@ -58,17 +58,10 @@ const SCAM_TO_BLOGS: Record<string, string[]> = {
   ],
 };
 
-// BlogPost carries no language field, so Bahasa Melayu posts are listed here.
-// Add every new BM post, or the homepage files it under "English guides".
-export const BM_BLOG_SLUGS = new Set([
-  "cara-lapor-penipu-malaysia",
-  "kena-tipu-online-apa-nak-buat",
-  "scam-shopee-carousell-malaysia-bm",
-  "semak-nombor-telefon-scammer-malaysia",
-  "love-scam-malaysia",
-  "cara-dedah-scammer-malaysia",
-  "bantuan-mangsa-scam-malaysia",
-]);
+/** Bahasa Melayu posts: the ones marked language "ms" in lib/blog-data.ts. */
+export const BM_BLOG_SLUGS = new Set(
+  BLOG_POSTS.filter((p) => p.language === "ms").map((p) => p.slug)
+);
 
 /**
  * Report scam_type keys (lib/constants.ts) to the guide that explains that

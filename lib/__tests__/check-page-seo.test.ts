@@ -161,4 +161,32 @@ describe("title, description, summary and FAQs", () => {
     ].join(" ");
     expect(clean).not.toMatch(/upheld a dispute|menerima pertikaian/);
   });
+
+  describe("entries copied from a public list", () => {
+    const LIST = "Scribd Malaysia Scammer Phone Numbers List";
+    const copied = { ...base, totalReports: 1, distinctSources: 1, listSources: [LIST], fromListsOnly: true };
+    const text = (f: CheckPageFacts) =>
+      [
+        checkPageDescription(f),
+        checkPageSummary(f, "en"),
+        checkPageSummary(f, "ms"),
+        ...checkPageFaqs(f).map((q) => q.answer),
+      ].join(" ");
+
+    it("are never called user reports, and name the list", () => {
+      const t = text(copied);
+      expect(t).not.toMatch(/user-submitted|dihantar oleh pengguna dan|separate reporter|pelapor berasingan/i);
+      expect(checkPageSummary(copied, "en")).toContain(
+        `This was copied from a public list (${LIST}), not sent in by a ScamGuards user, and ScamGuards has not verified it.`
+      );
+      expect(checkPageSummary(copied, "ms")).toContain(`disalin daripada senarai awam (${LIST})`);
+      expect(checkPageDescription(copied)).toContain("not verified by ScamGuards");
+    });
+
+    it("say so next to real reports when a page has both", () => {
+      const mixed = { ...base, listSources: [LIST], fromListsOnly: false };
+      expect(checkPageSummary(mixed, "en")).toContain("Some reports are user-submitted and some were copied");
+      expect(checkPageSummary(mixed, "en")).toContain("2 separate reporters");
+    });
+  });
 });

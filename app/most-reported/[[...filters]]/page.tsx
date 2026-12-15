@@ -147,7 +147,7 @@ export default async function MostReportedPage({ params }: { params: Promise<Par
           separate reporters named them, then by the most recent report. An entry appears{" "}
           <strong className="font-semibold text-foreground">automatically</strong> as soon as one
           user reports it, so it can rest on a single user report; each row shows how many separate
-          reporters named it. The reports are submitted by users and are not individually verified
+          reporters named it. The reports are submitted by users or copied from public lists, and are not individually verified
           by us. Being listed means someone reported it as a scam, not that its owner has been
           proven to be a scammer. Anyone named can dispute an entry; an upheld dispute, or a
           moderator removing it, takes it off this list.
@@ -235,7 +235,7 @@ export default async function MostReportedPage({ params }: { params: Promise<Par
           <LeaderboardList entries={entries} label={listLabel} />
         )}
         <p className="mt-4 text-xs text-muted-foreground">
-          ScamGuards reports are submitted by users, not individually verified, and not legal proof
+          ScamGuards reports are submitted by users or copied from public lists, not individually verified, and not legal proof
           of fraud. Each entry links to its own page with the reports behind it.
         </p>
       </section>

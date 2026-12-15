@@ -45,7 +45,7 @@ export const translations = {
     step1Title: "Paste",
     step1Desc: "Copy & paste the phone number, email, or bank account you want to check.",
     step2Title: "AI Scans",
-    step2Desc: "Our AI searches thousands of scam reports and analyzes patterns instantly.",
+    step2Desc: "Our AI searches scam reports and analyzes patterns instantly.",
     step3Title: "Get Answer",
     step3Desc: "See if it's suspicious, safe, or unknown — with a confidence score.",
     
@@ -114,7 +114,7 @@ export const translations = {
     step1Title: "Tampal",
     step1Desc: "Salin & tampal nombor telefon, emel, atau akaun bank yang ingin disemak.",
     step2Title: "AI Imbas",
-    step2Desc: "AI kami mencari ribuan laporan penipuan dan analisis corak serta-merta.",
+    step2Desc: "AI kami mencari laporan penipuan dan analisis corak serta-merta.",
     step3Title: "Dapat Jawapan",
     step3Desc: "Lihat jika ia mencurigakan, selamat, atau tidak diketahui — dengan skor keyakinan.",
     

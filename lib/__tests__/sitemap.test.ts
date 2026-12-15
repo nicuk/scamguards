@@ -75,7 +75,13 @@ vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
 }));
 
-const active = (created_at: string) => ({ status: "active", created_at });
+const STORY =
+  "Seller on Facebook took a deposit for a phone, then blocked me the same day and never replied.";
+const active = (created_at: string, description: string | null = STORY) => ({
+  status: "active",
+  created_at,
+  description,
+});
 
 beforeEach(() => {
   rows = [];
@@ -125,6 +131,23 @@ describe("app/sitemap.ts", () => {
     const urls = (await sitemap()).map((e) => e.url);
     expect(urls).not.toContain(`${SITE_URL}/check/phone/60111111111`);
     expect(urls).toContain(`${SITE_URL}/check/phone/60122222222`);
+  });
+
+  it("lists only pages whose report tells a story, but dates the index by all of them", async () => {
+    const LIST = "Reported scam number. Added 12 Oct 2024. Source: Scribd Malaysia Scammer Phone Numbers List.";
+    rows = [
+      { type: "phone", normalized_value: "60111111111", reports: active("2026-12-03T00:00:00Z", LIST) },
+      { type: "phone", normalized_value: "60122222222", reports: active("2026-12-02T00:00:00Z", null) },
+      { type: "phone", normalized_value: "60133333333", reports: active("2026-12-01T00:00:00Z", LIST) },
+      { type: "phone", normalized_value: "60133333333", reports: active("2026-11-01T00:00:00Z") },
+    ];
+    const map = await sitemap();
+    expect(entry(map, "/check/phone/60111111111")).toBeUndefined();
+    expect(entry(map, "/check/phone/60122222222")).toBeUndefined();
+    // one real report is enough, whichever row carries it
+    expect(entry(map, "/check/phone/60133333333")?.lastModified).toEqual(new Date("2026-12-01T00:00:00Z"));
+    expect(entry(map, "/check/phone")?.lastModified).toEqual(new Date("2026-12-03T00:00:00Z"));
+    expect(String(filters.find((f) => f[0] === "select")?.[1])).toContain("description");
   });
 
   it("lists no check pages and no check index when there are none", async () => {
@@ -240,7 +263,7 @@ describe("app/sitemap.ts", () => {
 
   it("gives lastmod only where the date is real", async () => {
     const map = await sitemap();
-    for (const path of ["", "/search", "/submit", "/most-reported", "/how-it-works", "/dispute"]) {
+    for (const path of ["", "/search", "/submit", "/most-reported", "/how-it-works", "/dispute", "/about", "/contact", "/privacy"]) {
       expect(entry(map, path)?.lastModified, path || "/").toBeUndefined();
     }
     for (const post of BLOG_POSTS) {

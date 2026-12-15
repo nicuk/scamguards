@@ -96,8 +96,11 @@ export default function DisclaimerPage() {
             </CardHeader>
             <CardContent className="space-y-4 text-muted-foreground">
               <p>
-                All reports on ScamGuards are submitted by community members. By
-                submitting a report, you confirm that:
+                Reports on ScamGuards are submitted by users, apart from entries{" "}
+                <a href="/about#sources" className="text-primary hover:underline">
+                  copied from public lists
+                </a>
+                . By submitting a report, you confirm that:
               </p>
               <ul className="list-disc list-inside space-y-1 ml-4">
                 <li>The information provided is accurate to the best of your knowledge</li>
@@ -112,63 +115,22 @@ export default function DisclaimerPage() {
             </CardContent>
           </Card>
 
-          {/* PDPA Compliance */}
+          {/* Privacy: the policy has its own page; the id keeps old links working */}
           <Card id="privacy">
             <CardHeader>
               <CardTitle as="h2" className="flex items-center gap-2">
                 <Shield className="h-5 w-5" />
-                Privacy Policy (PDPA Compliance)
+                Privacy
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4 text-muted-foreground">
+            <CardContent className="text-muted-foreground">
               <p>
-                ScamGuards complies with Malaysia&apos;s Personal Data Protection Act
-                (PDPA) 2010. This section explains how we handle data.
+                What we collect, what becomes public and who processes it is in the{" "}
+                <a href="/privacy" className="text-primary hover:underline">
+                  privacy policy
+                </a>
+                .
               </p>
-
-              <h3 className="font-semibold text-foreground">Data We Collect</h3>
-              <ul className="list-disc list-inside space-y-1 ml-4">
-                <li>
-                  <strong>Report Data:</strong> Information you voluntarily
-                  submit in scam reports (phone numbers, emails, bank accounts,
-                  etc.)
-                </li>
-                <li>
-                  <strong>Search Queries:</strong> Data you search for (used
-                  anonymously for analysis)
-                </li>
-                <li>
-                  <strong>Technical Data:</strong> Anonymous usage statistics
-                  and error logs
-                </li>
-              </ul>
-
-              <h3 className="font-semibold text-foreground mt-4">
-                How We Use Data
-              </h3>
-              <ul className="list-disc list-inside space-y-1 ml-4">
-                <li>To provide scam risk assessments to users</li>
-                <li>To improve our analysis algorithms</li>
-                <li>To detect and prevent abuse of the platform</li>
-              </ul>
-
-              <h3 className="font-semibold text-foreground mt-4">
-                Data Protection
-              </h3>
-              <ul className="list-disc list-inside space-y-1 ml-4">
-                <li>Sensitive data is masked in search results</li>
-                <li>We do not sell or share data with third parties</li>
-                <li>Data is stored securely with encryption</li>
-              </ul>
-
-              <h3 className="font-semibold text-foreground mt-4">Your Rights</h3>
-              <p>Under PDPA 2010, you have the right to:</p>
-              <ul className="list-disc list-inside space-y-1 ml-4">
-                <li>Access data held about you</li>
-                <li>Request correction of inaccurate data</li>
-                <li>Request deletion of your data</li>
-                <li>Withdraw consent for data processing</li>
-              </ul>
             </CardContent>
           </Card>
 
@@ -233,23 +195,22 @@ export default function DisclaimerPage() {
             </CardHeader>
             <CardContent className="text-muted-foreground">
               <p>
-                For questions about this disclaimer, privacy concerns, or
-                takedown requests, please use our{" "}
+                To challenge a report, use the{" "}
                 <a href="/dispute" className="text-primary hover:underline">
                   dispute form
-                </a>{" "}
-                or contact us through the appropriate channels.
+                </a>
+                . For anything else, see the{" "}
+                <a href="/contact" className="text-primary hover:underline">
+                  contact page
+                </a>
+                .
               </p>
             </CardContent>
           </Card>
 
-          {/* Last Updated */}
+          {/* The date this text last changed, not today's date */}
           <p className="text-sm text-muted-foreground text-center">
-            Last updated: {new Date().toLocaleDateString("en-MY", {
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-            })}
+            Last updated: 15 December 2026
           </p>
         </div>
       </div>

@@ -32,21 +32,21 @@ export const TYPE_INDEX_COPY: Record<
     ms: "Nombor telefon yang dilaporkan",
     title: "Reported Phone Numbers (Nombor Telefon Dilaporkan) | ScamGuards",
     description:
-      "Nombor telefon yang ada laporan aktif di ScamGuards, terkini dahulu. Phone numbers with an active report, most recently reported first. User-submitted, not individually verified.",
+      "Nombor telefon yang ada laporan aktif di ScamGuards, terkini dahulu. Phone numbers with an active report, most recently reported first. Not individually verified.",
   },
   account: {
     en: "Reported bank accounts",
     ms: "Akaun bank yang dilaporkan",
     title: "Reported Bank Accounts (Akaun Bank Dilaporkan) | ScamGuards",
     description:
-      "Akaun bank yang ada laporan aktif di ScamGuards, terkini dahulu. Bank accounts with an active report, most recently reported first. User-submitted, not individually verified.",
+      "Akaun bank yang ada laporan aktif di ScamGuards, terkini dahulu. Bank accounts with an active report, most recently reported first. Not individually verified.",
   },
   email: {
     en: "Reported email addresses",
     ms: "Alamat e-mel yang dilaporkan",
     title: "Reported Email Addresses (E-mel Dilaporkan) | ScamGuards",
     description:
-      "Alamat e-mel yang ada laporan aktif di ScamGuards, terkini dahulu. Email addresses with an active report, most recently reported first. User-submitted, not individually verified.",
+      "Alamat e-mel yang ada laporan aktif di ScamGuards, terkini dahulu. Email addresses with an active report, most recently reported first. Not individually verified.",
   },
 };
 
@@ -60,12 +60,12 @@ export function IndexDisclaimer() {
         aktif, sehingga {CHECK_PAGE_LIMIT_TEXT} yang terkini dilaporkan. Halaman yang
         pertikaiannya diterima moderator, atau yang dikeluarkan moderator daripada senarai
         paling banyak dilaporkan, tidak disenaraikan. Laporan dihantar oleh
-        pengguna dan tidak disahkan satu per satu; ia bukan senarai scammer yang disahkan.
+        pengguna atau disalin daripada senarai awam, dan tidak disahkan satu per satu; ia bukan senarai scammer yang disahkan.
       </p>
       <p>
         This index links to check pages with at least one active report, up to the{" "}
         {CHECK_PAGE_LIMIT_TEXT} most recently reported. Pages where a moderator upheld a
-        dispute, or that a moderator took off the most-reported list, are not listed. Reports are user-submitted and not individually
+        dispute, or that a moderator took off the most-reported list, are not listed. Reports are user-submitted or copied from public lists, and not individually
         verified; this is not a list of confirmed scammers. Think a report is wrong?{" "}
         <Link href="/dispute" className="underline hover:text-primary">
           File a dispute

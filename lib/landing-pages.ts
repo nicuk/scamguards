@@ -65,7 +65,7 @@ export const LANDING_PAGES: LandingPage[] = [
       "cara semak akaun bank scammer",
       "mule account malaysia",
     ],
-    updatedAt: "2026-12-13",
+    updatedAt: "2026-12-15",
     ms: {
       h1: "Semak akaun bank scammer sebelum anda transfer",
       intro:
@@ -74,7 +74,7 @@ export const LANDING_PAGES: LandingPage[] = [
         {
           heading: "Cara semak akaun bank di ScamGuards",
           content:
-            "1. Salin nombor akaun bank yang diberi kepada anda.\n2. Tampal di [halaman semak ScamGuards](/search). Tak perlu daftar.\n3. Jika akaun itu pernah dilaporkan, anda akan nampak jumlah laporan, berapa pelapor berasingan, jenis penipuan dan tarikh laporan.\n\nSetiap akaun yang dilaporkan juga ada halaman sendiri. Lihat semuanya di [senarai akaun bank yang dilaporkan](/check/account).\n\nLaporan di ScamGuards dihantar oleh pengguna dan tidak disahkan satu per satu. Tiada laporan tidak bermaksud akaun itu selamat; ia cuma bermaksud belum ada sesiapa melaporkannya di sini.",
+            "1. Salin nombor akaun bank yang diberi kepada anda.\n2. Tampal di [halaman semak ScamGuards](/search). Tak perlu daftar.\n3. Jika akaun itu pernah dilaporkan, anda akan nampak jumlah laporan, berapa pelapor berasingan, jenis penipuan dan tarikh laporan.\n\nSetiap akaun yang dilaporkan juga ada halaman sendiri. Lihat semuanya di [senarai akaun bank yang dilaporkan](/check/account).\n\nLaporan di ScamGuards dihantar oleh pengguna atau disalin daripada senarai awam, dan tidak disahkan satu per satu. Tiada laporan tidak bermaksud akaun itu selamat; ia cuma bermaksud belum ada sesiapa melaporkannya di sini.",
         },
         {
           heading: "Semak juga di Semak Mule (PDRM)",
@@ -128,7 +128,7 @@ export const LANDING_PAGES: LandingPage[] = [
         {
           heading: "How to check a bank account on ScamGuards",
           content:
-            "1. Copy the bank account number you were given.\n2. Paste it into the [ScamGuards search](/search). No sign-up.\n3. If the account has been reported, you'll see how many reports there are, how many separate reporters, the scam types and the dates.\n\nEvery reported account also has its own page. Browse them in the [list of reported bank accounts](/check/account).\n\nReports on ScamGuards are user-submitted and not individually verified. No reports does not mean an account is safe; it only means nobody has reported it here yet.",
+            "1. Copy the bank account number you were given.\n2. Paste it into the [ScamGuards search](/search). No sign-up.\n3. If the account has been reported, you'll see how many reports there are, how many separate reporters, the scam types and the dates.\n\nEvery reported account also has its own page. Browse them in the [list of reported bank accounts](/check/account).\n\nReports on ScamGuards are user-submitted or copied from public lists, and not individually verified. No reports does not mean an account is safe; it only means nobody has reported it here yet.",
         },
         {
           heading: "Also check PDRM's Semak Mule",
@@ -193,7 +193,7 @@ export const LANDING_PAGES: LandingPage[] = [
       "unknown number malaysia",
       "scam call malaysia",
     ],
-    updatedAt: "2026-12-13",
+    updatedAt: "2026-12-15",
     ms: {
       h1: "Siapa call saya? Semak nombor tidak dikenali",
       intro:
@@ -202,7 +202,7 @@ export const LANDING_PAGES: LandingPage[] = [
         {
           heading: "Semak nombor itu dalam 10 saat",
           content:
-            "1. Salin nombor yang menelefon atau menghantar mesej kepada anda.\n2. Tampal di [halaman semak ScamGuards](/search). Apa-apa format boleh: 012-345 6789, 0123456789 atau +60123456789.\n3. Jika nombor itu pernah dilaporkan, anda akan nampak jumlah laporan, berapa pelapor berasingan, jenis penipuan dan tarikh laporan.\n\nSetiap nombor yang dilaporkan ada halaman sendiri. Lihat semuanya di [senarai nombor telefon yang dilaporkan](/check/phone). Laporan dihantar oleh pengguna dan tidak disahkan satu per satu.\n\nAnda juga boleh semak nombor telefon di [Semak Mule](https://semakmule.rmp.gov.my/), portal Jabatan Siasatan Jenayah Komersial PDRM, yang menyemak nombor telefon, akaun bank dan nama syarikat berdasarkan laporan polis.",
+            "1. Salin nombor yang menelefon atau menghantar mesej kepada anda.\n2. Tampal di [halaman semak ScamGuards](/search). Apa-apa format boleh: 012-345 6789, 0123456789 atau +60123456789.\n3. Jika nombor itu pernah dilaporkan, anda akan nampak jumlah laporan, berapa pelapor berasingan, jenis penipuan dan tarikh laporan.\n\nSetiap nombor yang dilaporkan ada halaman sendiri. Lihat semuanya di [senarai nombor telefon yang dilaporkan](/check/phone). Laporan dihantar oleh pengguna atau disalin daripada senarai awam, dan tidak disahkan satu per satu.\n\nAnda juga boleh semak nombor telefon di [Semak Mule](https://semakmule.rmp.gov.my/), portal Jabatan Siasatan Jenayah Komersial PDRM, yang menyemak nombor telefon, akaun bank dan nama syarikat berdasarkan laporan polis.",
         },
         {
           heading: "Tanda panggilan penipuan",
@@ -246,7 +246,7 @@ export const LANDING_PAGES: LandingPage[] = [
         {
           heading: "Check the number in 10 seconds",
           content:
-            "1. Copy the number that called or messaged you.\n2. Paste it into the [ScamGuards search](/search). Any format works: 012-345 6789, 0123456789 or +60123456789.\n3. If the number has been reported, you'll see how many reports there are, how many separate reporters, the scam types and the dates.\n\nEvery reported number has its own page. Browse them in the [list of reported phone numbers](/check/phone). Reports are user-submitted and not individually verified.\n\nYou can also check a phone number on [Semak Mule](https://semakmule.rmp.gov.my/), the Royal Malaysia Police Commercial Crime Investigation Department portal, which checks phone numbers, bank accounts and company names against police reports.",
+            "1. Copy the number that called or messaged you.\n2. Paste it into the [ScamGuards search](/search). Any format works: 012-345 6789, 0123456789 or +60123456789.\n3. If the number has been reported, you'll see how many reports there are, how many separate reporters, the scam types and the dates.\n\nEvery reported number has its own page. Browse them in the [list of reported phone numbers](/check/phone). Reports are user-submitted or copied from public lists, and not individually verified.\n\nYou can also check a phone number on [Semak Mule](https://semakmule.rmp.gov.my/), the Royal Malaysia Police Commercial Crime Investigation Department portal, which checks phone numbers, bank accounts and company names against police reports.",
         },
         {
           heading: "Signs of a scam call",

@@ -46,6 +46,7 @@ const aggregate = (over: Partial<CheckAggregate> = {}): CheckAggregate => ({
   moderatorVerifiedCount: 0,
   disputedCount: 0,
   disputeUpheld: false,
+  related: [],
   removedByModerator: false,
   agreedName: null,
   heatLevel: "MEDIUM",

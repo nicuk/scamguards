@@ -19,7 +19,7 @@ export const revalidate = 300;
 
 const TITLE = "Semak Nombor & Akaun Yang Dilaporkan (Reported Numbers) | ScamGuards";
 const DESCRIPTION =
-  "Indeks nombor telefon, akaun bank dan e-mel yang ada laporan aktif di ScamGuards, terkini dahulu. Index of phone numbers, bank accounts and emails with an active report, most recently reported first. User-submitted, not individually verified.";
+  "Indeks nombor telefon, akaun bank dan e-mel yang ada laporan aktif di ScamGuards, terkini dahulu. Index of phone numbers, bank accounts and emails with an active report, most recently reported first. Not individually verified.";
 const LATEST_COUNT = 30;
 
 function robotsFor(pages: unknown[] | null): Pick<Metadata, "robots"> {

@@ -44,6 +44,15 @@ const NAME = { kind: "person" as const, display: "Ahmad Faizal", sources: 2, oth
 let agreed: typeof NAME | null = null;
 vi.mock("@/lib/agreed-names-data", () => ({ getAgreedName: async () => agreed }));
 
+const RELATED = [{ type: "account" as const, canonical: "157091428184" }];
+const relatedCalls: unknown[][] = [];
+vi.mock("@/lib/check-page-related", () => ({
+  fetchRelatedIdentifiers: async (...args: unknown[]) => {
+    relatedCalls.push(args);
+    return RELATED;
+  },
+}));
+
 import { activeReportsFrom, checkPageRobots, loadCheckAggregate } from "@/lib/check-page-data";
 
 function report(id: string, created_at: string, extra: Partial<CheckReportRow> = {}): CheckReportRow {
@@ -173,5 +182,31 @@ describe("checkPageRobots", () => {
     [true, true, { index: false, follow: true }],
   ])("disputeUpheld %s, removedByModerator %s", (disputeUpheld, removedByModerator, expected) => {
     expect(checkPageRobots({ disputeUpheld, removedByModerator })).toEqual(expected);
+  });
+});
+
+describe("related identifiers", () => {
+  const rows = () => ({
+    data: [
+      { reports: report("a", "2026-01-01T00:00:00Z") },
+      { reports: report("b", "2026-01-02T00:00:00Z", { status: "removed" }) },
+    ],
+    error: null,
+  });
+
+  it("come from the page's active reports only", async () => {
+    relatedCalls.length = 0;
+    dataPointsResult = rows();
+    expect((await loadCheckAggregate("phone", "60123456789"))?.related).toEqual(RELATED);
+    expect(relatedCalls).toEqual([[{ type: "phone", canonical: "60123456789" }, ["a"]]]);
+  });
+
+  it("are not shown on a page with an upheld dispute, or one a moderator removed", async () => {
+    dataPointsResult = rows();
+    upheld = true;
+    expect((await loadCheckAggregate("phone", "60123456789"))?.related).toEqual([]);
+    upheld = false;
+    removed = true;
+    expect((await loadCheckAggregate("phone", "60123456789"))?.related).toEqual([]);
   });
 });

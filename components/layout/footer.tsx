@@ -83,8 +83,24 @@ export function Footer() {
 
           {/* Legal */}
           <div>
-            <h2 className="font-semibold mb-4">Legal</h2>
+            <h2 className="font-semibold mb-4">About</h2>
             <ul className="space-y-2 text-sm">
+              <li>
+                <Link
+                  href="/about"
+                  className="text-muted-foreground hover:text-primary transition-colors"
+                >
+                  About ScamGuards
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/contact"
+                  className="text-muted-foreground hover:text-primary transition-colors"
+                >
+                  Contact
+                </Link>
+              </li>
               <li>
                 <Link
                   href="/disclaimer"
@@ -95,7 +111,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="/disclaimer#privacy"
+                  href="/privacy"
                   className="text-muted-foreground hover:text-primary transition-colors"
                 >
                   Privacy Policy

@@ -15,6 +15,9 @@ import { CHECK_TYPES } from "@/lib/utils/check-url";
  * no lastmod at all, because stamping them with the build time every hour
  * teaches Google to ignore lastmod across the whole sitemap.
  *
+ * A check page is listed only when a report on it tells a story of its own
+ * (IndexableCheckPage.substantial); the index pages link to all of them.
+ *
  * Only canonical, indexable URLs are listed: no redirects (every check URL
  * is already canonical, see collectCheckPages), no noindex pages (the donate
  * thank-you page, /results and the filtered /most-reported views are left
@@ -67,6 +70,9 @@ export function buildSitemap(input: SitemapInput): MetadataRoute.Sitemap {
     // The filtered views canonicalise to this page, so only it is listed
     { url: `${siteUrl}/most-reported`, changeFrequency: "daily", priority: 0.8 },
     { url: `${siteUrl}/how-it-works`, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${siteUrl}/about`, changeFrequency: "yearly", priority: 0.5 },
+    { url: `${siteUrl}/contact`, changeFrequency: "yearly", priority: 0.4 },
+    { url: `${siteUrl}/privacy`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${siteUrl}/donate`, changeFrequency: "yearly", priority: 0.4 },
     { url: `${siteUrl}/disclaimer`, changeFrequency: "yearly", priority: 0.4 },
     { url: `${siteUrl}/dispute`, changeFrequency: "yearly", priority: 0.5 },
@@ -131,7 +137,8 @@ export function buildSitemap(input: SitemapInput): MetadataRoute.Sitemap {
     );
   }
 
-  const checks: MetadataRoute.Sitemap = checkPages.map((p) => ({
+  // Only pages that say something of their own (lib/report-origin.ts)
+  const checks: MetadataRoute.Sitemap = checkPages.filter((p) => p.substantial).map((p) => ({
     url: `${siteUrl}${p.path}`,
     lastModified: p.lastModified,
     changeFrequency: "weekly",
