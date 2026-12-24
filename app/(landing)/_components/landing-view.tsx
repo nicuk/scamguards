@@ -3,13 +3,19 @@ import Link from "next/link";
 import { ArrowRight, FileText, Search } from "lucide-react";
 import { SponsoredProjectsSection } from "@/components/home/sponsored-projects-section";
 import { renderContent } from "@/app/blog/_components/article-content";
-import { getLandingPage, type LandingLocale, type LandingPage } from "@/lib/landing-pages";
+import {
+  getLandingPage,
+  type LandingLocale,
+  type LandingPage,
+  type LandingTable,
+} from "@/lib/landing-pages";
 import { getRelatedLinksForLanding } from "@/lib/internal-links";
 import {
   SITE_URL,
   generateBreadcrumbSchema,
   generateFAQSchema,
   generatePageGraphSchema,
+  SHARE_IMAGES,
 } from "@/lib/seo-config";
 import { jsonLdScript } from "@/lib/json-ld";
 
@@ -29,6 +35,7 @@ export function landingMetadata(slug: string): Metadata {
     keywords: page.keywords,
     alternates: { canonical: url },
     openGraph: {
+      images: SHARE_IMAGES,
       title: page.metaTitle,
       description: page.metaDescription,
       url,
@@ -38,6 +45,42 @@ export function landingMetadata(slug: string): Metadata {
       modifiedTime: page.updatedAt,
     },
   };
+}
+
+function ComparisonTable({ table }: { table: LandingTable }) {
+  return (
+    <div
+      className="mt-6 overflow-x-auto rounded-lg border"
+      role="region"
+      aria-label={table.caption}
+      tabIndex={0}
+    >
+      <table className="w-full min-w-[40rem] text-left text-sm">
+        <caption className="caption-bottom p-3 text-xs text-muted-foreground">{table.caption}</caption>
+        <thead className="bg-muted/50">
+          <tr>
+            {table.columns.map((column, i) =>
+              column ? (
+                <th key={column} scope="col" className="px-2.5 py-3 font-semibold">{column}</th>
+              ) : (
+                <td key={i} className="px-2.5 py-3" />
+              )
+            )}
+          </tr>
+        </thead>
+        <tbody>
+          {table.rows.map(([label, ...cells]) => (
+            <tr key={label} className="border-t align-top">
+              <th scope="row" className="px-2.5 py-3 font-semibold">{label}</th>
+              {cells.map((cell, i) => (
+                <td key={i} className="px-2.5 py-3 text-muted-foreground">{cell}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }
 
 function LocaleBlock({
@@ -74,6 +117,7 @@ function LocaleBlock({
               <h3 className="text-xl font-bold mb-4">{section.heading}</h3>
             )}
             <div>{renderContent(section.content)}</div>
+            {section.table && <ComparisonTable table={section.table} />}
           </div>
         ))}
         <div>
@@ -178,7 +222,7 @@ export function LandingView({ slug }: { slug: string }) {
           </div>
 
           <section className="mt-12 pt-8 border-t">
-            <h2 className="text-lg font-bold mb-3">Sumber rasmi / Official sources</h2>
+            <h2 className="text-lg font-bold mb-3">{page.outsideHosts ? "Sumber / Sources" : "Sumber rasmi / Official sources"}</h2>
             <ul className="space-y-2">
               {page.sources.map((source) => (
                 <li key={source.url}>

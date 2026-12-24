@@ -1,5 +1,5 @@
 import { Metadata } from "next";
-import { PAGE_SEO, SITE_URL } from "@/lib/seo-config";
+import { PAGE_SEO, SITE_URL, SHARE_IMAGES } from "@/lib/seo-config";
 
 export const metadata: Metadata = {
   title: PAGE_SEO.dispute.title,
@@ -9,6 +9,7 @@ export const metadata: Metadata = {
     canonical: `${SITE_URL}/dispute`,
   },
   openGraph: {
+    images: SHARE_IMAGES,
     title: PAGE_SEO.dispute.title,
     description: PAGE_SEO.dispute.description,
     url: `${SITE_URL}/dispute`,

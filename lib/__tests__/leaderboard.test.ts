@@ -358,8 +358,8 @@ describe("formatReportDate", () => {
 describe("titles and JSON-LD", () => {
   it("leads the main page with Senarai Scammer; filtered titles stay within 60, descriptions within 160", () => {
     // The owner chose the long Malay-first title for "senarai scammer"
-    expect(LEADERBOARD_TITLE).toBe("Senarai Scammer Malaysia: Nombor, Akaun Bank & Emel Paling Banyak Dilaporkan");
-    expect(LEADERBOARD_TITLE.length).toBeLessThanOrEqual(80);
+    expect(LEADERBOARD_TITLE).toBe("Senarai Scammer Malaysia: Nombor & Akaun Bank Dilaporkan");
+    expect(LEADERBOARD_TITLE.length).toBeLessThanOrEqual(60);
     for (const f of allLeaderboardFilters()) {
       const { title, description } = leaderboardMeta(f);
       if (title !== LEADERBOARD_TITLE) {

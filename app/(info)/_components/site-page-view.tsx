@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { renderContent } from "@/app/blog/_components/article-content";
 import { jsonLdScript } from "@/lib/json-ld";
-import { SITE_URL, generateBreadcrumbSchema, generatePageGraphSchema } from "@/lib/seo-config";
+import { SITE_URL, generateBreadcrumbSchema, generatePageGraphSchema, SHARE_IMAGES } from "@/lib/seo-config";
 import { SITE_PAGES, getSitePage, type SitePage, type SitePageLocale } from "@/lib/site-pages";
 
 export function sitePageMetadata(slug: SitePage["slug"]): Metadata {
@@ -13,6 +13,7 @@ export function sitePageMetadata(slug: SitePage["slug"]): Metadata {
     description: page.metaDescription,
     alternates: { canonical: url },
     openGraph: {
+      images: SHARE_IMAGES,
       title: page.metaTitle,
       description: page.metaDescription,
       url,

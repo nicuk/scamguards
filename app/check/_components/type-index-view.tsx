@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Search } from "lucide-react";
 import { indexPageRobots, resolveTypeIndex, type CheckIndexPage } from "@/lib/check-pages";
 import type { CheckType } from "@/lib/utils/check-url";
-import { SITE_URL, generateBreadcrumbSchema, generatePageGraphSchema } from "@/lib/seo-config";
+import { SITE_URL, generateBreadcrumbSchema, generatePageGraphSchema, SHARE_IMAGES } from "@/lib/seo-config";
 import { jsonLdScript } from "@/lib/json-ld";
 import {
   CheckIndexList,
@@ -42,7 +42,7 @@ export async function typeIndexMetadata(type: string, pageNumber: number): Promi
     description: copy.description,
     alternates: { canonical: url },
     ...(robots ? { robots } : {}),
-    openGraph: { title, description: copy.description, url, type: "website" },
+    openGraph: { images: SHARE_IMAGES, title, description: copy.description, url, type: "website" },
   };
 }
 

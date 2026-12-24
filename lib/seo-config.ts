@@ -53,13 +53,27 @@ export const SEO_CONFIG = {
     "one piece card scammer",
   ],
 
-  ogImage: `${SITE_URL}/og-image.png`,
   ogType: "website" as const,
   twitterCard: "summary_large_image" as const,
   twitterSite: "@scamguardmy",
   locale: "en_MY",
   alternateLocale: "ms_MY",
 };
+
+/**
+ * The site's share picture (app/opengraph-image.tsx). A page that sets its own
+ * `openGraph` loses the inherited picture, so it must name one: use this unless
+ * the route has its own opengraph-image file. Checked by
+ * lib/__tests__/page-metadata.test.ts.
+ */
+export const SHARE_IMAGES = [
+  {
+    url: `${SITE_URL}/opengraph-image`,
+    width: 1200,
+    height: 630,
+    alt: "ScamGuards: check and report scammers in Malaysia",
+  },
+];
 
 export const PAGE_SEO = {
   home: {

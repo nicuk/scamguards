@@ -1,7 +1,8 @@
 /**
  * Bilingual landing pages for searches the site had no page for (Search
  * Console, Sep and Dec 2026): checking a bank account / akaun keldai, and
- * "who called me" / nombor tidak dikenali.
+ * "who called me" / nombor tidak dikenali; and (24 Dec 2026) a comparison of
+ * the checkers, written from what each one says on its own site that day.
  *
  * Rules for this copy: every outside fact names its official source (PDRM,
  * MyGOV, Bank Negara Malaysia, the Penal Code); no statistic appears without
@@ -11,9 +12,19 @@
  * [label](/path or https://...).
  */
 
+export interface LandingTable {
+  /** Read out by screen readers and shown under the table. */
+  caption: string;
+  /** Header row. The first cell heads the row labels. */
+  columns: string[];
+  rows: string[][];
+}
+
 export interface LandingSection {
   heading: string;
   content: string;
+  /** Shown after the text. */
+  table?: LandingTable;
 }
 
 export interface LandingFaq {
@@ -41,6 +52,11 @@ export interface LandingPage {
   ms: LandingLocale;
   en: LandingLocale;
   sources: { label: string; url: string }[];
+  /**
+   * Hosts this page may link to besides gov.my. Only the comparison page needs
+   * them: a statement about another checker cites that checker's own site.
+   */
+  outsideHosts?: string[];
 }
 
 const SEMAK_MULE = "https://semakmule.rmp.gov.my/";
@@ -54,7 +70,7 @@ export const LANDING_PAGES: LandingPage[] = [
       "Check a bank account before you transfer: ScamGuards, PDRM's Semak Mule, and what an akaun keldai is.",
     metaTitle: "Semak Akaun Bank Scammer & Akaun Keldai | ScamGuards",
     metaDescription:
-      "Semak nombor akaun bank sebelum transfer: cari di ScamGuards dan Semak Mule PDRM. Apa itu akaun keldai, dan apa nak buat jika sudah bayar. Check a bank account before you pay.",
+      "Semak nombor akaun bank sebelum transfer di ScamGuards dan Semak Mule PDRM. Apa itu akaun keldai, dan apa nak buat jika sudah bayar. Bank account check.",
     keywords: [
       "semak akaun bank scammer",
       "semak akaun keldai",
@@ -182,7 +198,7 @@ export const LANDING_PAGES: LandingPage[] = [
       "Got a call or WhatsApp from a number you don't know? Check whether it has been reported, and the signs of a scam call.",
     metaTitle: "Siapa Call Saya? Semak Nombor Tidak Dikenali | ScamGuards",
     metaDescription:
-      "Dapat panggilan atau WhatsApp dari nombor tidak dikenali? Semak sama ada nombor itu pernah dilaporkan scammer. Who called me from this number in Malaysia? Check it free.",
+      "Dapat panggilan atau WhatsApp dari nombor tidak dikenali? Semak sama ada ia pernah dilaporkan scammer. Who called me in Malaysia? Check the number free.",
     keywords: [
       "nombor tidak dikenali",
       "siapa call saya",
@@ -291,6 +307,167 @@ export const LANDING_PAGES: LandingPage[] = [
       },
       { label: "MCMC: Aduan (complaints portal)", url: "https://aduan.mcmc.gov.my/" },
     ],
+  },
+  {
+    slug: "semak-mule-vs-scamguards",
+    linkTitle: "Semak Mule vs ScamGuards vs PenipuMY vs Whoscall",
+    linkDescription:
+      "Which scam checker to use in Malaysia: what each one checks, where its reports come from, and what it misses.",
+    metaTitle: "Semak Mule vs PenipuMY vs Whoscall vs ScamGuards",
+    metaDescription:
+      "Laman semak scammer mana patut anda guna? Which scam checker to use in Malaysia: what each one checks, where its reports come from, and its limits.",
+    keywords: [
+      "semak mule",
+      "laman semak scammer",
+      "semak scammer malaysia",
+      "scam checker malaysia",
+      "best scam checker malaysia",
+      "penipumy",
+      "whoscall malaysia",
+      "alternative semak mule",
+    ],
+    updatedAt: "2026-12-24",
+    ms: {
+      h1: "Semak Mule, ScamGuards, PenipuMY atau Whoscall: mana satu patut anda guna?",
+      intro:
+        "Mulakan dengan Semak Mule, kerana ia milik polis. Kemudian semak nombor yang sama di ScamGuards atau PenipuMY, yang mengumpul laporan orang ramai. Pasang Whoscall jika anda mahu amaran semasa telefon berbunyi. Tiada satu pun yang ada semua scammer.",
+      sections: [
+        {
+          heading: "Perbandingan ringkas",
+          content:
+            "**Untuk makluman anda: halaman ini ditulis oleh ScamGuards**, salah satu laman yang dibandingkan. Maklumat tentang yang lain diambil daripada laman mereka sendiri dan laporan berita pada 24 Disember 2026, dan mungkin sudah berubah.",
+          table: {
+            caption: "Empat cara semak scammer di Malaysia, 24 Disember 2026",
+            columns: ["", "Semak Mule", "ScamGuards", "PenipuMY", "Whoscall"],
+            rows: [
+              ["Dikendalikan oleh", "Jabatan Siasatan Jenayah Komersial, PDRM", "Projek bebas (laman ini)", "Laman komuniti", "Gogolook, sebuah syarikat"],
+              ["Boleh semak", "Nombor telefon, akaun bank, nama syarikat", "Nombor telefon, akaun bank, e-mel", "Nombor telefon, akaun bank, username, syarikat, pautan", "Nombor telefon, pautan, tangkapan skrin"],
+              ["Sumber maklumat", "Laporan polis", "Laporan pengguna dan senarai awam", "Laporan komuniti, Semak Mule, senarai BNM dan data caller ID", "Pangkalan data sendiri dan data Semak Mule"],
+              ["Perlu akaun atau aplikasi?", "Tidak", "Tidak", "Carian tidak; profil penuh perlu akaun percuma", "Ya, pasang aplikasi"],
+              ["Kos", "Percuma", "Percuma", "Percuma", "Percuma, dengan pelan premium berbayar"],
+              ["Kelemahan utama", "Hanya kes yang sampai kepada polis", "Pangkalan data masih kecil", "Perlu daftar untuk butiran penuh", "Tidak menyemak akaun bank"],
+            ],
+          },
+        },
+        {
+          heading: "Bila guna Semak Mule",
+          content:
+            "**Setiap kali, sebelum transfer.** [Semak Mule](https://semakmule.rmp.gov.my/) ialah portal rasmi polis, dan MyGOV mengesyorkannya untuk menyemak nombor telefon, akaun bank atau nama syarikat.\n\nHadnya: ia bergantung kepada laporan polis. Jika mangsa belum membuat laporan, akaun itu tidak akan muncul.",
+        },
+        {
+          heading: "Bila guna ScamGuards",
+          content:
+            "**Untuk semakan kedua yang cepat, atau untuk melihat apa yang berlaku.** Setiap nombor, akaun atau e-mel yang dilaporkan ada halaman sendiri yang boleh dibuka tanpa mendaftar. Halaman itu menyatakan jenis scam, bilangan pelapor berasingan, dan sama ada laporan itu disalin daripada senarai awam.\n\nHadnya: kami masih kecil. Pada 24 Disember 2026, kira-kira 120 nombor, akaun dan e-mel ada halaman di sini, dan lebih separuh disalin daripada senarai awam. Laporan tidak disahkan satu per satu. [Semak sekarang](/search).",
+        },
+        {
+          heading: "Bila guna PenipuMY",
+          content:
+            "**Untuk semak username media sosial, syarikat atau pautan.** [PenipuMY](https://penipu.my/) menerima lebih banyak jenis maklumat daripada kami. Ia menunjukkan padanan Semak Mule bersama laporan komuniti, dan ada aplikasi Android dengan caller ID.\n\nHadnya: carian adalah percuma, tetapi profil penuh dan beberapa alat memerlukan akaun percuma.",
+        },
+        {
+          heading: "Bila guna Whoscall",
+          content:
+            "**Untuk panggilan, bukan pembayaran.** [Whoscall](https://whoscall.com/en) memaparkan amaran semasa telefon berbunyi. Sejak 2023 ia menggunakan data Semak Mule melalui kerjasama dengan polis ([Lowyat.NET](https://www.lowyat.net/2023/291717/police-whoscall-online-scams/)).\n\nHadnya: ia sebuah aplikasi yang perlu dipasang, dan laman webnya tidak menyenaraikan semakan akaun bank.",
+        },
+        {
+          heading: "Jika tiada rekod di mana-mana",
+          content:
+            "Ia tidak bermakna selamat. Scammer kerap menukar nombor dan akaun. Bayar melalui checkout platform atau semasa berjumpa, dan jangan layan sesiapa yang mendesak anda.\n\nSudah bayar? Telefon talian penipuan bank anda dan **997** dengan segera. MyGOV menyatakan talian itu beroperasi setiap hari, 24 jam. Kemudian ikut [cara report scammer](/blog/cara-lapor-penipu-malaysia).",
+        },
+      ],
+      faqs: [
+        {
+          question: "Apakah laman terbaik untuk semak scammer di Malaysia?",
+          answer:
+            "Mulakan dengan Semak Mule, portal rasmi PDRM, untuk nombor telefon dan akaun bank. Kemudian semak di laman komuniti seperti ScamGuards atau PenipuMY, kerana ada kes yang tidak dilaporkan kepada polis.",
+        },
+        {
+          question: "Adakah ScamGuards sebahagian daripada polis atau Semak Mule?",
+          answer:
+            "Tidak. ScamGuards ialah projek bebas dan tiada kaitan dengan PDRM, Bank Negara Malaysia atau Semak Mule.",
+        },
+        {
+          question: "Tiada rekod di Semak Mule. Selamat ke untuk bayar?",
+          answer:
+            "Belum tentu. Ia cuma bermakna tiada padanan ditemui di situ. Semak di tempat lain juga, dan bayar dengan cara yang melindungi anda.",
+        },
+      ],
+    },
+    en: {
+      h1: "Semak Mule, ScamGuards, PenipuMY or Whoscall: which scam checker should you use?",
+      intro:
+        "Start with Semak Mule, because the police run it. Then look up the same number on ScamGuards or PenipuMY, which collect reports from the public. Install Whoscall if you want a warning while your phone is ringing. None of them has every scammer.",
+      sections: [
+        {
+          heading: "The four compared",
+          content:
+            "**Please note: this page is written by ScamGuards**, one of the sites compared. What it says about the others comes from their own websites and news reports on 24 December 2026, and may have changed since.",
+          table: {
+            caption: "Four ways to check a scammer in Malaysia, 24 December 2026",
+            columns: ["", "Semak Mule", "ScamGuards", "PenipuMY", "Whoscall"],
+            rows: [
+              ["Run by", "Commercial Crime Investigation Department, PDRM", "An independent project (this site)", "A community site", "Gogolook, a company"],
+              ["What you can check", "Phone number, bank account, company name", "Phone number, bank account, email", "Phone number, bank account, username, company, link", "Phone number, link, screenshot"],
+              ["Where its information comes from", "Police reports", "User reports and public lists", "Community reports, Semak Mule, BNM alerts and caller ID data", "Its own database and Semak Mule data"],
+              ["Account or app needed?", "No", "No", "Not to search; full profiles need a free account", "Yes, install the app"],
+              ["Cost", "Free", "Free", "Free", "Free, with a paid premium plan"],
+              ["Main weakness", "Only cases that reached the police", "Our database is still small", "Sign-up needed for full details", "Does not check bank accounts"],
+            ],
+          },
+        },
+        {
+          heading: "When to use Semak Mule",
+          content:
+            "**Every time, before you transfer.** [Semak Mule](https://semakmule.rmp.gov.my/) is the official police portal, and MyGOV recommends it for checking a phone number, bank account or company name.\n\nIts limit: it depends on police reports. If the victims have not made one yet, the account won't show up.",
+        },
+        {
+          heading: "When to use ScamGuards",
+          content:
+            "**For a quick second check, or to see what happened.** Every reported number, account or email has its own page that you can open without signing up. It shows the type of scam, how many separate people reported it, and whether the entry was copied from a public list.\n\nOur limit: we are small. On 24 December 2026, about 120 numbers, accounts and emails had a page here, and more than half were copied from public lists. Reports are not individually verified. [Check one now](/search).",
+        },
+        {
+          heading: "When to use PenipuMY",
+          content:
+            "**To check a social media username, a company or a link.** [PenipuMY](https://penipu.my/) accepts more kinds of details than we do. It shows Semak Mule matches next to community reports, and has an Android app with caller ID.\n\nIts limit: searching is free, but full profiles and some tools need a free account.",
+        },
+        {
+          heading: "When to use Whoscall",
+          content:
+            "**For calls, not payments.** [Whoscall](https://whoscall.com/en) shows a warning while the phone is ringing. Since 2023 it has used Semak Mule data through a partnership with the police ([Lowyat.NET](https://www.lowyat.net/2023/291717/police-whoscall-online-scams/)).\n\nIts limit: it is an app you have to install, and its website does not list bank account checks.",
+        },
+        {
+          heading: "If nothing comes up anywhere",
+          content:
+            "That does not mean it is safe. Scammers change numbers and accounts often. Pay through a platform's checkout or when you meet, and walk away from anyone who rushes you.\n\nAlready paid? Call your bank's fraud line and **997** straight away. MyGOV lists the line as open daily, 24 hours. Then follow [how to report a scammer](/blog/how-to-report-scammer-malaysia).",
+        },
+      ],
+      faqs: [
+        {
+          question: "What is the best website to check a scammer in Malaysia?",
+          answer:
+            "Start with Semak Mule, PDRM's official portal, for phone numbers and bank accounts. Then check a community site such as ScamGuards or PenipuMY, because some cases are never reported to the police.",
+        },
+        {
+          question: "Is ScamGuards part of the police or Semak Mule?",
+          answer:
+            "No. ScamGuards is an independent project with no link to PDRM, Bank Negara Malaysia or Semak Mule.",
+        },
+        {
+          question: "Semak Mule shows no record. Is it safe to pay?",
+          answer:
+            "Not necessarily. It only means no match was found there. Check elsewhere too, and pay in a way that protects you.",
+        },
+      ],
+    },
+    sources: [
+      { label: "PDRM: Semak Mule", url: SEMAK_MULE },
+      { label: "MyGOV: cybersecurity and scams", url: "https://www.malaysia.gov.my/en/categories/safety-and-community/cybersecurity" },
+      { label: "MyGOV: NSRC 997 hotline", url: NSRC_MYGOV },
+      { label: "PenipuMY", url: "https://penipu.my/" },
+      { label: "Whoscall", url: "https://whoscall.com/en" },
+      { label: "Lowyat.NET (Jan 2023): police partner with Whoscall", url: "https://www.lowyat.net/2023/291717/police-whoscall-online-scams/" },
+    ],
+    outsideHosts: ["penipu.my", "whoscall.com", "www.lowyat.net"],
   },
 ];
 

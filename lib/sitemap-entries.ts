@@ -67,7 +67,7 @@ export function buildSitemap(input: SitemapInput): MetadataRoute.Sitemap {
     { url: siteUrl, changeFrequency: "daily", priority: 1.0 },
     { url: `${siteUrl}/search`, changeFrequency: "daily", priority: 0.9 },
     { url: `${siteUrl}/submit`, changeFrequency: "monthly", priority: 0.8 },
-    // The filtered views canonicalise to this page, so only it is listed
+    // The filtered views are noindex, so only the main list is here
     { url: `${siteUrl}/most-reported`, changeFrequency: "daily", priority: 0.8 },
     { url: `${siteUrl}/how-it-works`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${siteUrl}/about`, changeFrequency: "yearly", priority: 0.5 },

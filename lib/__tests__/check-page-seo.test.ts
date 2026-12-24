@@ -84,7 +84,7 @@ describe("report counts", () => {
 describe("title, description, summary and FAQs", () => {
   it("asks the question in Malay and English, unique to the identifier", () => {
     expect(checkPageTitle("phone", "60123456789")).toBe(
-      "Adakah 012-345 6789 Scammer? Is This Number a Scam? | ScamGuards"
+      "Adakah 012-345 6789 Scammer? Number Check | ScamGuards"
     );
     expect(checkPageTitle("account", "1234567890")).toBe(
       "Akaun 1234567890 Scammer? Bank Account Check | ScamGuards"

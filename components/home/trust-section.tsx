@@ -1,12 +1,12 @@
+import Link from "next/link";
 import { CheckCircle, Users, ExternalLink, ShieldCheck } from "lucide-react";
 
-const DATA_SOURCES = [
-  { name: "PDRM SemakMule", url: "https://semakmule.rmp.gov.my/", tag: "Official" },
-  { name: "BNM Financial Consumer Alert", url: "https://www.bnm.gov.my/financial-consumer-alert-list", tag: "Official" },
-  { name: "CCID / BERNAMA", url: "https://www.bernama.com/", tag: "News" },
-  { name: "PenipuMY", url: "https://penipu.my/hall-of-shame", tag: "Community" },
-  { name: "Lowyat Forum", url: "https://forum.lowyat.net/", tag: "Community" },
-  { name: "Facebook Scam Groups", url: "#", tag: "Community" },
+// Places to check as well. They are NOT where our reports come from: only name
+// a list as a source if lib/report-origin.ts does (scam-claims.test.ts).
+const ALSO_CHECK = [
+  { name: "PDRM Semak Mule", url: "https://semakmule.rmp.gov.my/", tag: "Police: phone, bank account, company" },
+  { name: "BNM Consumer Alert List", url: "https://www.bnm.gov.my/financial-consumer-alert-list", tag: "Bank Negara: unlicensed companies" },
+  { name: "SC Investor Alert List", url: "https://www.sc.com.my/investor-alert-list", tag: "Securities Commission: investments" },
 ];
 
 export function TrustSection() {
@@ -59,20 +59,25 @@ export function TrustSection() {
             <div className="text-center mb-8">
               <div className="inline-flex items-center gap-2 text-sm font-medium text-primary mb-3">
                 <ShieldCheck className="h-4 w-4" />
-                Where Our Data Comes From
+                Where Our Reports Come From
               </div>
               <p className="text-muted-foreground text-sm max-w-xl mx-auto">
-                Our database is compiled from public reports and official databases.
-                Always verify details via official channels.
+                Some reports are sent in by users. Others were copied from public
+                lists in April 2026, and each page names its list. We do not
+                check every report, so treat one as a warning, not proof.{" "}
+                <Link href="/about" className="underline hover:text-primary">
+                  How reports work
+                </Link>
               </p>
+              <p className="text-sm font-medium mt-6">Also check these official sites, which are separate from ScamGuards</p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 max-w-2xl mx-auto">
-              {DATA_SOURCES.map((src) => (
+              {ALSO_CHECK.map((src) => (
                 <a
                   key={src.name}
                   href={src.url}
-                  target={src.url !== "#" ? "_blank" : undefined}
-                  rel={src.url !== "#" ? "noopener noreferrer" : undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="flex items-center gap-2 px-3 py-2.5 rounded-lg border border-border/50 bg-card hover:border-primary/30 hover:shadow-sm transition-all text-sm group"
                 >
                   <ExternalLink className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary flex-shrink-0" />

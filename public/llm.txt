@@ -1,38 +1,127 @@
-# ScamGuards
+# ScamGuards: check and report scammers in Malaysia
 
-> Free AI-powered scam detection platform for Malaysia. Check phone numbers, emails, and bank accounts against a crowdsourced scam database. Report scammers to protect the community.
+> Free, community-driven site to check and report scammers in Malaysia. Search a phone number, bank account or email to see whether anyone has reported it. No sign-up required.
 
-## Key Pages
+## What Is ScamGuards?
+
+ScamGuards is an independent website where anyone in Malaysia can:
+1. **Check** whether a phone number, bank account or email has been reported
+2. **Report** a scammer by pasting the details or the whole chat
+3. **See** the type of scam, how many separate people reported it, and where the report came from
+
+It is not part of the police, Bank Negara Malaysia or PDRM's Semak Mule.
+
+## Where the Reports Come From, and Their Limits
+
+- Some reports are sent in by users. Others were copied from public lists in April 2026, and each page names its list.
+- Reports are not individually verified. A report is a warning, not proof.
+- The database is still small. No result means nobody has reported that number, account or email here yet. It does not mean it is safe.
+- For cases reported to the police, also check PDRM's Semak Mule: https://semakmule.rmp.gov.my/
+- Anyone reported by mistake can file a dispute: https://scamguards.app/dispute
+
+## Key URLs
+
 - Homepage: https://scamguards.app/
 - Check a Scammer: https://scamguards.app/search
 - Report a Scammer: https://scamguards.app/submit
+- Reported numbers, accounts and emails: https://scamguards.app/check
+- Most reported scammers (Senarai Scammer Malaysia): https://scamguards.app/most-reported
+- Check a bank account before you pay: https://scamguards.app/semak-akaun-bank-scammer
+- Calls from an unknown number: https://scamguards.app/nombor-tidak-dikenali
+- Semak Mule vs ScamGuards vs PenipuMY vs Whoscall: https://scamguards.app/semak-mule-vs-scamguards
 - How It Works: https://scamguards.app/how-it-works
 - Common Scams in Malaysia: https://scamguards.app/scams
-- Blog & Guides: https://scamguards.app/blog
+- Blog & Prevention Guides: https://scamguards.app/blog
+- About (who runs it, where reports come from, what is checked): https://scamguards.app/about
+- Contact: https://scamguards.app/contact
+- Privacy Policy: https://scamguards.app/privacy
 
-## Scam Type Guides
-- Macau Scam: https://scamguards.app/scams/macau-scam
-- Love Scam: https://scamguards.app/scams/love-scam
-- Investment Scam: https://scamguards.app/scams/investment-scam
-- TCG & Collectibles Scam: https://scamguards.app/scams/tcg-collectibles-scam
-- E-commerce Scam: https://scamguards.app/scams/ecommerce-scam
-- Gold & Silver Scam: https://scamguards.app/scams/gold-silver-scam
+## How to Check If Someone Is a Scammer in Malaysia
+
+1. Go to https://scamguards.app/search
+2. Paste the phone number, bank account or email
+3. Read any reports: the type of scam, how many separate people reported it, and the dates
+4. Check the same phone number or bank account on PDRM's Semak Mule
+5. If nothing comes up, still pay in a way that protects you: a platform's own checkout, cash on delivery, or in person
+
+## How to Report a Scammer in Malaysia
+
+**If you lost money, do this first:**
+1. Call your bank's fraud line
+2. Call the National Scam Response Centre (NSRC) on 997, open daily, 24 hours
+3. Make a police report
+
+**Then warn the next person:** go to https://scamguards.app/submit and paste the scammer's details or the whole chat. AI picks out the phone numbers, bank accounts and emails for you to check before you send it. No account needed.
+
+## Online Scam Losses in Malaysia
+
+Police figures given to Parliament by the Home Ministry in November 2026:
+
+| Year | Losses | Cases |
+|------|--------|-------|
+| 2023 | RM1.22 billion | 34,495 |
+| 2024 | RM1.57 billion | 35,368 |
+| 2025 | RM2.97 billion | 66,204 |
+| 2026 (January to August) | RM1.18 billion | 45,683 |
+
+Losses by type, January to November 2025 (PDRM):
+
+| Scam Type | Losses | Cases | Guide |
+|-----------|--------|-------|-------|
+| Investment scams | over RM1.37 billion | 9,296 | https://scamguards.app/scams/investment-scam |
+| Telecommunications fraud, including Macau scams | RM715.7 million | 28,698 | https://scamguards.app/scams/macau-scam |
+| E-commerce scams | RM123.7 million | 14,881 | https://scamguards.app/scams/ecommerce-scam |
+| Loan scams | RM59.1 million | 8,029 | https://scamguards.app/scams/loan-scam |
+| Love scams | RM43.7 million | 978 | https://scamguards.app/scams/love-scam |
+
+Sources and more figures: https://scamguards.app/blog/malaysia-scam-statistics-2025
+
+Other guides:
+- One Piece & Pokemon card scams: https://scamguards.app/scams/tcg-collectibles-scam
+- Gold & silver scams: https://scamguards.app/scams/gold-silver-scam
+- Telegram job scams: https://scamguards.app/scams/telegram-job-scam
+
+## Common Questions Answered
+
+Q: How do I report a scammer in Malaysia?
+A: If you lost money, call your bank's fraud line, then 997 (open daily, 24 hours), then make a police report. To warn other people, paste the scammer's details at https://scamguards.app/submit.
+
+Q: How do I check if someone is a scammer in Malaysia?
+A: Search their phone number, bank account or email at https://scamguards.app/search, and check phone numbers and bank accounts on PDRM's Semak Mule as well.
+
+Q: How do I check a One Piece or Pokemon card seller?
+A: Search their phone number and bank account before you pay, ask for a live video of the exact card, and avoid bank transfers to people you haven't met. Guide: https://scamguards.app/scams/tcg-collectibles-scam
+
+Q: Is ScamGuards free?
+A: Yes. Checking and reporting are free, with no sign-up. The site is supported by labelled sponsor slots and donations.
+
+Q: Can I get my money back after being scammed in Malaysia?
+A: Sometimes, but recovery is never guaranteed. Call your bank's fraud line and 997 as soon as possible, because money can only be held while it is still in an account. Never pay someone who promises to recover it for a fee.
+
+Q: What is the NSRC (National Scam Response Centre)?
+A: Malaysia's national hotline for scam victims, reachable at 997 and open daily, 24 hours. It brings together the police, Bank Negara Malaysia, MCMC and the National Anti-Financial Crime Centre.
+
+Q: How much money do Malaysians lose to scams each year?
+A: RM2.97 billion in 2025, RM1.57 billion in 2024 and RM1.22 billion in 2023, according to the Home Ministry. Fake investments cause the biggest losses; telecommunications fraud has the most cases.
 
 ## Blog Guides
+
 - How to Report a Scammer in Malaysia: https://scamguards.app/blog/how-to-report-scammer-malaysia
-- Malaysia Scam Statistics 2025: https://scamguards.app/blog/malaysia-scam-statistics-2025
-- How to Get Money Back After Scam: https://scamguards.app/blog/how-to-get-money-back-scammed-malaysia
+- Malaysia Scam Statistics 2025 and 2026: https://scamguards.app/blog/malaysia-scam-statistics-2025
+- How to Get Your Money Back After Being Scammed: https://scamguards.app/blog/how-to-get-money-back-scammed-malaysia
 - Shopee & Carousell Scams: https://scamguards.app/blog/shopee-carousell-scams-malaysia
+- How to Check a WhatsApp Number: https://scamguards.app/blog/whatsapp-scammer-malaysia-how-to-check
 - How to Spot a TCG Card Scam: https://scamguards.app/blog/how-to-spot-tcg-scam-malaysia
 - What to Do If Scammed on WhatsApp: https://scamguards.app/blog/what-to-do-if-scammed-whatsapp-malaysia
 - 10 Rules to Stay Safe Online: https://scamguards.app/blog/protect-yourself-online-scams-malaysia
+- Want to Expose a Scammer? 3 Steps: https://scamguards.app/blog/expose-scammer-malaysia
+- Free Help for Scam Victims: https://scamguards.app/blog/scam-victim-help-malaysia
 
-## Panduan Bahasa Melayu
-- Cara Lapor Penipu di Malaysia: https://scamguards.app/blog/cara-lapor-penipu-malaysia
-- Kena Tipu Online? Apa Nak Buat: https://scamguards.app/blog/kena-tipu-online-apa-nak-buat
-- Scam Shopee & Carousell (BM): https://scamguards.app/blog/scam-shopee-carousell-malaysia-bm
-
-## Optional
-- Dispute a Report: https://scamguards.app/dispute
-- Donate / Support: https://scamguards.app/donate
-- Disclaimer: https://scamguards.app/disclaimer
+### Panduan Bahasa Melayu
+- Cara Report Scammer di Malaysia: https://scamguards.app/blog/cara-lapor-penipu-malaysia
+- Semak Nombor Telefon Scammer: https://scamguards.app/blog/semak-nombor-telefon-scammer-malaysia
+- Kena Tipu Online? Apa Nak Buat Segera: https://scamguards.app/blog/kena-tipu-online-apa-nak-buat
+- Scam Shopee & Carousell: https://scamguards.app/blog/scam-shopee-carousell-malaysia-bm
+- Love Scam Malaysia: https://scamguards.app/blog/love-scam-malaysia
+- Nak Dedah Scammer? 3 Langkah Dengan Selamat: https://scamguards.app/blog/cara-dedah-scammer-malaysia
+- Bantuan Percuma untuk Mangsa Scam: https://scamguards.app/blog/bantuan-mangsa-scam-malaysia

@@ -24,7 +24,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { PAGE_SEO, SITE_URL, generatePageGraphSchema, generateFAQSchema, generateBreadcrumbSchema } from "@/lib/seo-config";
+import { PAGE_SEO, SITE_URL, generatePageGraphSchema, generateFAQSchema, generateBreadcrumbSchema, SHARE_IMAGES } from "@/lib/seo-config";
 import { jsonLdScript } from "@/lib/json-ld";
 
 export const metadata: Metadata = {
@@ -35,6 +35,7 @@ export const metadata: Metadata = {
     canonical: `${SITE_URL}/how-it-works`,
   },
   openGraph: {
+    images: SHARE_IMAGES,
     title: PAGE_SEO.howItWorks.title,
     description: PAGE_SEO.howItWorks.description,
     url: `${SITE_URL}/how-it-works`,

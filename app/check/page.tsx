@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Search } from "lucide-react";
 import { CHECK_TYPES } from "@/lib/utils/check-url";
-import { SITE_URL, generateBreadcrumbSchema, generatePageGraphSchema } from "@/lib/seo-config";
+import { SITE_URL, generateBreadcrumbSchema, generatePageGraphSchema, SHARE_IMAGES } from "@/lib/seo-config";
 import { jsonLdScript } from "@/lib/json-ld";
 import { LANDING_PAGES } from "@/lib/landing-pages";
 import { indexPageRobots } from "@/lib/check-pages";
@@ -17,9 +17,9 @@ import {
 // (refreshAllCheckPages). Pinned by lib/__tests__/check-page-routes.test.ts.
 export const revalidate = 300;
 
-const TITLE = "Semak Nombor & Akaun Yang Dilaporkan (Reported Numbers) | ScamGuards";
+const TITLE = "Reported Numbers (Nombor & Akaun Dilaporkan) | ScamGuards";
 const DESCRIPTION =
-  "Indeks nombor telefon, akaun bank dan e-mel yang ada laporan aktif di ScamGuards, terkini dahulu. Index of phone numbers, bank accounts and emails with an active report, most recently reported first. Not individually verified.";
+  "Nombor telefon, akaun bank dan e-mel yang dilaporkan di ScamGuards. Reported phone numbers, bank accounts and emails, newest first. Not individually verified.";
 const LATEST_COUNT = 30;
 
 function robotsFor(pages: unknown[] | null): Pick<Metadata, "robots"> {
@@ -37,7 +37,7 @@ export async function generateMetadata(): Promise<Metadata> {
     // noindex only when genuinely empty; a failed read never sets it (the
     // page is kept short-lived instead, see loadIndexableCheckPages)
     ...robotsFor(pages),
-    openGraph: { title: TITLE, description: DESCRIPTION, url, type: "website" },
+    openGraph: { images: SHARE_IMAGES, title: TITLE, description: DESCRIPTION, url, type: "website" },
   };
 }
 

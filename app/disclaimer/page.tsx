@@ -7,7 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { PAGE_SEO, SITE_URL, generateBreadcrumbSchema } from "@/lib/seo-config";
+import { PAGE_SEO, SITE_URL, generateBreadcrumbSchema, SHARE_IMAGES } from "@/lib/seo-config";
 import { jsonLdScript } from "@/lib/json-ld";
 
 export const metadata: Metadata = {
@@ -18,6 +18,7 @@ export const metadata: Metadata = {
     canonical: `${SITE_URL}/disclaimer`,
   },
   openGraph: {
+    images: SHARE_IMAGES,
     title: PAGE_SEO.disclaimer.title,
     description: PAGE_SEO.disclaimer.description,
     url: `${SITE_URL}/disclaimer`,

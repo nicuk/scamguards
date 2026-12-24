@@ -3,7 +3,7 @@ import { Metadata } from "next";
 import { SearchForm } from "@/components/search/search-form";
 import { SponsoredProjectsSection } from "@/components/home/sponsored-projects-section";
 import { Shield, Loader2 } from "lucide-react";
-import { PAGE_SEO, SITE_URL, generateBreadcrumbSchema } from "@/lib/seo-config";
+import { PAGE_SEO, SITE_URL, generateBreadcrumbSchema, SHARE_IMAGES } from "@/lib/seo-config";
 import { jsonLdScript } from "@/lib/json-ld";
 
 export const metadata: Metadata = {
@@ -14,6 +14,7 @@ export const metadata: Metadata = {
     canonical: `${SITE_URL}/search`,
   },
   openGraph: {
+    images: SHARE_IMAGES,
     title: PAGE_SEO.search.title,
     description: PAGE_SEO.search.description,
     url: `${SITE_URL}/search`,

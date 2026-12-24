@@ -30,7 +30,7 @@ export const TYPE_INDEX_COPY: Record<
   phone: {
     en: "Reported phone numbers",
     ms: "Nombor telefon yang dilaporkan",
-    title: "Reported Phone Numbers (Nombor Telefon Dilaporkan) | ScamGuards",
+    title: "Reported Phone Numbers (Nombor Dilaporkan) | ScamGuards",
     description:
       "Nombor telefon yang ada laporan aktif di ScamGuards, terkini dahulu. Phone numbers with an active report, most recently reported first. Not individually verified.",
   },

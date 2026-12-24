@@ -194,7 +194,7 @@ export function reportCountPhrase(facts: CheckPageFacts, lang: Lang): string {
 export function checkPageTitle(type: CheckType, canonical: string): string {
   switch (type) {
     case "phone":
-      return `Adakah ${identifierHeadline(type, canonical)} Scammer? Is This Number a Scam? | ScamGuards`;
+      return `Adakah ${identifierHeadline(type, canonical)} Scammer? Number Check | ScamGuards`;
     case "account":
       return `Akaun ${canonical} Scammer? Bank Account Check | ScamGuards`;
     case "email":
