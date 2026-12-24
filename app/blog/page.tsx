@@ -4,7 +4,7 @@ import { BookOpen, ArrowRight, Clock } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { BLOG_POSTS } from "@/lib/blog-data";
 import { SponsoredProjectsSection } from "@/components/home/sponsored-projects-section";
-import { SITE_URL, generatePageGraphSchema, generateBreadcrumbSchema, generateItemListSchema } from "@/lib/seo-config";
+import { SITE_URL, generatePageGraphSchema, generateBreadcrumbSchema, generateItemListSchema, SHARE_IMAGES } from "@/lib/seo-config";
 import { jsonLdScript } from "@/lib/json-ld";
 
 export const metadata: Metadata = {
@@ -21,6 +21,7 @@ export const metadata: Metadata = {
     canonical: `${SITE_URL}/blog`,
   },
   openGraph: {
+    images: SHARE_IMAGES,
     title: "Scam Prevention Blog | ScamGuards Malaysia",
     description:
       "Practical guides to protect yourself from scams in Malaysia.",

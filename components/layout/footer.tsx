@@ -166,7 +166,7 @@ export function Footer() {
             reserved.
           </p>
           <p className="text-xs text-muted-foreground mt-2 md:mt-0 max-w-md text-right">
-            Data compiled from public reports and databases. Verify via{" "}
+            Reports are sent in by users or copied from public lists, and are not checked one by one. Also check{" "}
             <a href="https://semakmule.rmp.gov.my/" target="_blank" rel="noopener noreferrer" className="underline hover:text-primary">PDRM SemakMule</a>
             {" "}or{" "}
             <a href="https://www.bnm.gov.my/financial-consumer-alert-list" target="_blank" rel="noopener noreferrer" className="underline hover:text-primary">BNM Consumer Alert</a>.

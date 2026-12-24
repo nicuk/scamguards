@@ -284,7 +284,7 @@ describe("app/sitemap.ts", () => {
       expect(url.startsWith(`${SITE_URL}`)).toBe(true);
       expect(url).not.toMatch(/\/$/); // trailing slash would redirect
       expect(url).not.toMatch(/\/(results|admin|api|donate\/thank-you)(\/|$)/);
-      expect(url).not.toMatch(/\/most-reported\/./); // filtered views canonicalise away
+      expect(url).not.toMatch(/\/most-reported\/./); // filtered views are noindex
     }
   });
 });

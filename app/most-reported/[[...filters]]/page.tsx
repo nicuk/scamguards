@@ -5,7 +5,7 @@ import { FileText, ListOrdered, Search } from "lucide-react";
 import { SponsoredProjectsSection } from "@/components/home/sponsored-projects-section";
 import { FOCUS_RING, LeaderboardList } from "@/components/leaderboard/leaderboard-list";
 import { TrendsSection } from "@/components/leaderboard/trends-section";
-import { SITE_NAME, SITE_URL } from "@/lib/seo-config";
+import { SITE_NAME, SITE_URL, SHARE_IMAGES } from "@/lib/seo-config";
 import {
   LEADERBOARD_TYPES,
   LEADERBOARD_WINDOWS,
@@ -67,7 +67,9 @@ export async function generateMetadata({
 
   const { title, description } = leaderboardMeta(filters);
   // Filtered views are for visitors; search engines get the one list page.
-  const canonical = `${SITE_URL}/most-reported`;
+  // noindex, not a canonical to the main list: Google treated that canonical as
+  // a hint and indexed filtered views anyway. Each names itself as canonical,
+  // so the two signals do not contradict each other.
   const url = `${SITE_URL}${leaderboardPath(filters)}`;
   return {
     title,
@@ -79,8 +81,9 @@ export async function generateMetadata({
       "scammer list malaysia",
       "senarai nombor scammer",
     ],
-    alternates: { canonical },
-    openGraph: { title, description, url, type: "website", siteName: SITE_NAME },
+    alternates: { canonical: url },
+    ...(isDefaultView(filters) ? {} : { robots: { index: false, follow: true } }),
+    openGraph: { images: SHARE_IMAGES, title, description, url, type: "website", siteName: SITE_NAME },
     twitter: { card: "summary_large_image", title, description },
   };
 }

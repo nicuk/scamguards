@@ -50,16 +50,16 @@ export interface BlogPost {
 export const BLOG_POSTS: BlogPost[] = [
   {
     slug: "how-to-spot-tcg-scam-malaysia",
-    title: "How to Spot a TCG Card Scam in Malaysia (2025 Guide)",
+    title: "How to Spot a TCG Card Scam in Malaysia",
     metaTitle:
       "How to Spot a TCG Card Scam in Malaysia | ScamGuards",
     metaDescription:
       "Complete guide to spotting fake TCG sellers in Malaysia. Covers WhatsApp groups, Carousell, Facebook. Protect yourself from One Piece and Pokemon card scams.",
     publishedAt: "2025-03-15",
-    updatedAt: "2025-03-18",
+    updatedAt: "2026-12-24",
     readingTime: "5 min read",
     excerpt:
-      "The TCG scene in Malaysia is booming — and so are the scammers. Here's exactly how to protect yourself when buying One Piece, Pokemon, or Dragon Ball cards online.",
+      "How to check a One Piece, Pokemon or Dragon Ball card seller before you pay, the red flags to look for, and what to do if the cards never arrive.",
     keywords: [
       "tcg scam malaysia",
       "one piece card scam",
@@ -69,9 +69,9 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
     sections: [
       {
-        heading: "Why TCG Scams Are Exploding in Malaysia",
+        heading: "Why Card Buyers Get Targeted",
         content:
-          "The One Piece TCG and Pokemon card markets have exploded in Malaysia. Rare cards sell for hundreds or even thousands of ringgit. Where there's money, scammers follow.\n\nIn 2024, Malaysia recorded 14,881 e-commerce fraud cases with RM123.7 million in losses (Source: CCID/PDRM). WhatsApp groups, Facebook Marketplace, and Carousell have become hunting grounds for fake sellers who post stolen photos of rare cards, collect bank transfers, and vanish.\n\nThe founder of ScamGuards was personally scammed in a WhatsApp group called \"COZ on One Piece\" that claimed to filter out scammers. They didn't. This is why ScamGuards exists.",
+          "Rare One Piece and Pokemon cards can sell for hundreds or even thousands of ringgit, and many change hands in chat groups where the only payment option is a bank transfer. A fake seller needs nothing more than a stolen photo and an account number.\n\nWe found no separate police figure for card scams. The closest category is e-commerce fraud, which had 14,881 cases and RM123.7 million in losses from January to November 2025 ([PDRM figures, The Vibes](https://www.thevibes.com/articles/news/116658/malaysia-hit-with-over-67000-online-crime-cases-in-11-months-losses-surpass-rm2.7-billion)).\n\nFor how the scam runs, reported sellers and a Malay version, see [One Piece and Pokemon card scams](/scams/tcg-collectibles-scam).\n\nThe founder of ScamGuards was personally scammed in a WhatsApp group called \"COZ on One Piece\" that claimed to filter out scammers. They didn't. This is why ScamGuards exists.",
       },
       {
         heading: "The 5 Biggest Red Flags",
@@ -98,7 +98,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaDescription:
       "Step-by-step guide for Malaysians who got scammed through WhatsApp. How to report to police, bank recall, and protect others from the same scammer.",
     publishedAt: "2025-03-16",
-    updatedAt: "2026-12-15",
+    updatedAt: "2026-12-24",
     readingTime: "4 min read",
     excerpt:
       "Scammed through WhatsApp? Don't panic. Here are the exact steps to take right now — from bank recall to police report to warning others.",
@@ -113,7 +113,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Act Fast: Every Minute Counts",
         content:
-          "If you've just been scammed, the clock is ticking. The faster you act, the higher the chance of recovering your money. In 2025, Malaysians lost RM2.77 billion to scams — a 76% increase from 2024 (Source: Home Ministry/PDRM). Recovery is never guaranteed, but the sooner your bank and the National Scam Response Centre (997, open 24 hours) hear about it, the better the chance the transfer can be frozen.\n\nHere's what to do right now, in this order:\n\n1. **Call your bank immediately** — Use the fraud/scam hotline, not the general line. Tell them you want to request a fund recall. The receiving bank can freeze the account if the money hasn't been withdrawn yet.\n\n2. **Screenshot everything** — Before the scammer blocks you, screenshot the entire WhatsApp conversation, their profile photo, phone number, and any bank account details they sent.\n\n3. **Do NOT delete the chat** — You'll need it as evidence for the police report.",
+          "If you've just been scammed, the clock is ticking. The faster you act, the higher the chance of recovering your money. Recovery is never guaranteed, but the sooner your bank and the National Scam Response Centre (997, open 24 hours) hear about it, the better the chance the transfer can be frozen.\n\nHere's what to do right now, in this order:\n\n1. **Call your bank immediately** — Use the fraud/scam hotline, not the general line. Tell them you want to request a fund recall. The receiving bank can freeze the account if the money hasn't been withdrawn yet.\n\n2. **Screenshot everything** — Before the scammer blocks you, screenshot the entire WhatsApp conversation, their profile photo, phone number, and any bank account details they sent.\n\n3. **Do NOT delete the chat** — You'll need it as evidence for the police report.",
       },
       {
         heading: "File a Police Report",
@@ -136,14 +136,14 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: "protect-yourself-online-scams-malaysia",
     title: "10 Rules to Protect Yourself from Online Scams in Malaysia",
     metaTitle:
-      "10 Rules to Avoid Online Scams in Malaysia (2025) | ScamGuards",
+      "10 Rules to Avoid Online Scams in Malaysia | ScamGuards",
     metaDescription:
       "Simple, practical rules every Malaysian should follow to avoid online scams. From shopping to investing to dating — protect your money with these habits.",
     publishedAt: "2025-03-17",
-    updatedAt: "2025-03-18",
+    updatedAt: "2026-12-24",
     readingTime: "6 min read",
     excerpt:
-      "You don't need to be tech-savvy to avoid scams. These 10 simple rules cover shopping, investing, dating, and phone calls — the 4 areas where Malaysians lose the most money.",
+      "You don't need to be tech-savvy to avoid scams. These 10 simple rules cover shopping, investing, dating and phone calls.",
     keywords: [
       "how to avoid scams malaysia",
       "online safety malaysia",
@@ -155,7 +155,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Rule 1-3: Before You Pay",
         content:
-          "Malaysia lost RM2.77 billion to scams in 2025 and RM1.57 billion in 2024 (Source: Home Ministry/PDRM). That's over RM4 billion in two years. These three rules alone would have prevented most of it.\n\n**Rule 1: Check first, pay later.** Before you transfer money to anyone you don't personally know, spend 10 seconds checking their details on ScamGuards (scamguards.app/search). Paste their phone number, bank account, or email. It's free.\n\n**Rule 2: Never pay outside the platform.** If you're buying on Shopee, Carousell, or Lazada — ALWAYS pay through the platform. If the seller asks you to \"deal direct\" via bank transfer, they're removing your buyer protection on purpose.\n\n**Rule 3: If it sounds too good, it is.** A PS5 for RM800? A rare One Piece card for half price? An investment with 10% monthly returns? There are no shortcuts. Unrealistic prices and returns are the #1 tool scammers use.",
+          "Malaysians lost RM2.97 billion to online scams in 2025, up from RM1.57 billion in 2024 ([Home Ministry figures, Malay Mail](https://www.malaymail.com/news/malaysia/2026/11/17/malaysians-lost-rm695b-to-online-scams-since-2023-home-ministry-says/243564)). These three habits cost nothing and take seconds.\n\n**Rule 1: Check first, pay later.** Before you transfer money to anyone you don't personally know, spend 10 seconds checking their details on ScamGuards (scamguards.app/search). Paste their phone number, bank account, or email. It's free.\n\n**Rule 2: Never pay outside the platform.** If you're buying on Shopee, Carousell, or Lazada — ALWAYS pay through the platform. If the seller asks you to \"deal direct\" via bank transfer, they're removing your buyer protection on purpose.\n\n**Rule 3: If it sounds too good, it is.** A PS5 for RM800? A rare One Piece card for half price? An investment with 10% monthly returns? There are no shortcuts. Unrealistic prices and returns are bait.",
       },
       {
         heading: "Rule 4-6: Red Flags to Watch",
@@ -170,7 +170,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Rule 9-10: When In Doubt",
         content:
-          "**Rule 9: Talk to someone first.** Scammers isolate you. They say \"don't tell anyone\" or \"this is confidential.\" The moment someone asks you not to talk to your family or friends about a financial decision, it's a massive red flag. Always discuss with someone you trust before making large transfers.\n\n**Rule 10: Report even if you're embarrassed.** Thousands of Malaysians get scammed every day — including smart, educated people. Scammers are professionals. There is no shame in being targeted. But by reporting (on ScamGuards, to police, to your bank), you prevent the next victim. Your report matters.",
+          "**Rule 9: Talk to someone first.** Scammers isolate you. They say \"don't tell anyone\" or \"this is confidential.\" The moment someone asks you not to talk to your family or friends about a financial decision, it's a massive red flag. Always discuss with someone you trust before making large transfers.\n\n**Rule 10: Report even if you're embarrassed.** Police recorded 66,204 online scam cases in 2025, about 180 a day ([Home Ministry figures, Malay Mail](https://www.malaymail.com/news/malaysia/2026/11/17/malaysians-lost-rm695b-to-online-scams-since-2023-home-ministry-says/243564)). Smart, educated people are among them. Scammers are professionals. There is no shame in being targeted. But by reporting (on ScamGuards, to police, to your bank), you prevent the next victim. Your report matters.",
       },
     ],
   },
@@ -178,11 +178,11 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: "how-to-report-scammer-malaysia",
     title: "How to Report a Scammer in Malaysia (Cara Report Scammer): Step by Step",
     metaTitle:
-      "How to Report a Scammer & Scam Numbers in Malaysia | ScamGuards",
+      "How to Report a Scammer or Number in Malaysia | ScamGuards",
     metaDescription:
-      "How to report a scammer in Malaysia: bank fraud lines, 997, the police, and where to report a scam phone number, bank account, website or seller. Cara report scammer.",
+      "How to report a scammer in Malaysia: bank fraud lines, 997, the police, and where to report a phone number, bank account, website or seller.",
     publishedAt: "2025-03-19",
-    updatedAt: "2026-12-15",
+    updatedAt: "2026-12-24",
     readingTime: "7 min read",
     excerpt:
       "Where to report a scammer in Malaysia, depending on what you have: a payment, a phone number, a bank account, a website or an online seller. With hotlines and what to bring.",
@@ -269,16 +269,15 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: "malaysia-scam-statistics-2025",
-    title: "Malaysia Scam Statistics 2025: RM2.77 Billion Lost",
-    metaTitle:
-      "Malaysia Scam Statistics 2025 - How Much Are We Losing? | ScamGuards",
+    title: "Malaysia Scam Statistics 2025 and 2026: Losses, Cases and Scam Types",
+    metaTitle: "Malaysia Scam Statistics 2025 & 2026 | ScamGuards",
     metaDescription:
-      "Malaysia lost RM2.77 billion to scams in 2025 (76% increase). Breakdown by scam type, year-over-year trends, and official PDRM/CCID data with sources.",
+      "Malaysians lost RM2.97 billion to online scams in 2025 and RM1.18 billion from January to August 2026. Losses and cases by year, scam type and state, with sources.",
     publishedAt: "2025-03-20",
-    updatedAt: "2025-03-23",
-    readingTime: "6 min read",
+    updatedAt: "2026-12-24",
+    readingTime: "4 min read",
     excerpt:
-      "Malaysians lost RM2.77 billion to scams in 2025 alone — a 76% increase from 2024. Here's the full breakdown by scam type, with official PDRM and Home Ministry data.",
+      "How much Malaysians lose to online scams each year, which scams cost the most, and how much victims get back. Police and Home Ministry figures, each with its source.",
     keywords: [
       "malaysia scam statistics 2025",
       "how much lost to scams malaysia",
@@ -290,29 +289,34 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
     sections: [
       {
-        heading: "The Numbers: RM5.62 Billion Lost in 3 Years",
+        heading: "Online Scam Losses in Malaysia, 2023 to 2026",
         content:
-          "Malaysia's scam epidemic is accelerating. Here are the official figures from PDRM (Royal Malaysia Police), CCID (Commercial Crime Investigation Department), and the Home Ministry:\n\n**Year-by-year losses:**\n- **2023**: RM1.28 billion (Source: Home Ministry)\n- **2024**: RM1.57 billion across 67,735 cases (Source: CCID annual report)\n- **2025**: RM2.77 billion — a **76% increase** from 2024 (Source: Home Ministry)\n\n**Three-year total: RM5.62 billion.** That's more than the annual budget of several Malaysian ministries combined.\n\nThe trend is clear: scam losses are not just growing — they're accelerating. 2025's RM2.77 billion is more than double the 2023 figure.",
+          "These are police figures, given by the Home Minister in a written reply to Parliament in November 2026 ([Malay Mail](https://www.malaymail.com/news/malaysia/2026/11/17/malaysians-lost-rm695b-to-online-scams-since-2023-home-ministry-says/243564)):\n\n- **2023:** RM1.22 billion lost, 34,495 cases\n- **2024:** RM1.57 billion lost, 35,368 cases\n- **2025:** RM2.97 billion lost, 66,204 cases\n- **2026, January to August:** RM1.18 billion lost, 45,683 cases\n\nThat is RM6.95 billion and 181,750 cases in under four years. Losses rose 89% from 2024 to 2025, and the number of cases rose 87%.\n\n**Why other pages say RM2.77 billion:** that was the figure for 2025 given to Parliament in January 2026. The later replies raised it to RM2.97 billion.",
       },
       {
-        heading: "Breakdown by Scam Type (2024 CCID Data)",
+        heading: "Which Scams Cost the Most?",
         content:
-          "CCID's 2024 annual data provides the most detailed breakdown available:\n\n**By financial losses:**\n- **Investment scams**: RM1.37 billion — the biggest money drain by far. Fake forex platforms, crypto schemes, and \"guaranteed returns\" operations.\n- **Telecom/Macau scams**: RM715.7 million — phone impersonation of police, judges, or bank officers demanding immediate transfers.\n- **E-finance scams**: RM458.1 million — online banking fraud, unauthorised access, and SIM swap attacks.\n- **E-commerce scams**: RM123.7 million across 14,881 cases — fake sellers on Shopee, Carousell, WhatsApp, and Facebook Marketplace.\n- **Love scams**: RM43.7 million — romance scams on dating apps and social media.\n\n**By case count:**\nMacau scams (phone impersonation) have the highest case count, even though investment scams cause bigger per-case losses. This means Macau scams affect more people but for smaller amounts, while investment scams destroy fewer victims but for devastating sums.",
+          "Police released a breakdown for **January to November 2025** ([The Vibes](https://www.thevibes.com/articles/news/116658/malaysia-hit-with-over-67000-online-crime-cases-in-11-months-losses-surpass-rm2.7-billion)). By money lost:\n\n- **Fake investments:** over RM1.37 billion, 9,296 cases\n- **Telecommunications fraud, including Macau scams:** RM715.7 million, 28,698 cases\n- **E-finance crime:** RM458.1 million, 5,853 cases\n- **E-commerce fraud:** RM123.7 million, 14,881 cases\n- **Fake loans:** RM59.1 million, 8,029 cases\n- **Love scams:** RM43.7 million, 978 cases\n\nFor the whole of 2025, the Home Ministry gave RM1.46 billion for fake investments, RM802.47 million for telecommunications fraud and RM47.44 million for love scams ([Malay Mail](https://www.malaymail.com/news/malaysia/2026/06/24/online-scam-losses-surge-to-rm297b-in-2025-says-home-ministry-as-fraud-trend-worsens-across-malaysia/225000)).\n\nThe breakdown was released in December 2025, before the yearly totals above were settled, so the two sets don't add up exactly.",
       },
       {
-        heading: "Who Gets Scammed?",
+        heading: "Which Scam Is the Most Common?",
         content:
-          "**Scams do not discriminate.** Common misconceptions:\n\n- \"Only old people get scammed\" — **False.** CCID data shows victims span all age groups. Young adults (25-40) are heavily represented in investment and e-commerce scams.\n- \"Only uneducated people get scammed\" — **False.** Professionals, doctors, lawyers, and engineers are common victims of Macau scams and investment fraud. The scams are designed by professionals.\n- \"Only greedy people get scammed\" — **False.** Love scams target loneliness. Job scams target desperation. Macau scams target fear of authority.\n\n**The average Malaysian encounters 3-5 scam attempts per month** through SMS, WhatsApp, phone calls, and social media. The question is not whether you'll be targeted — it's whether you'll recognise it when it happens.",
+          "**Phone scams.** Telecommunications fraud had 69,195 cases from 2023 to August 2026, followed by e-commerce fraud with 47,221. Love scams had the fewest, at 3,540 ([The Star](https://www.thestar.com.my/news/nation/2026/11/17/online-scams-cost-malaysians-rm695bil-since-2023-fake-investments-biggest-drain)).\n\nThe most common scam is not the most expensive one. From January to November 2025, a fake investment case cost about RM147,000 on average, a telecommunications case about RM25,000 and an e-commerce case about RM8,300. Those averages are our own sums from the police figures above.\n\nRead how each one works: [Macau scams](/scams/macau-scam), [investment scams](/scams/investment-scam), [e-commerce scams](/scams/ecommerce-scam), [loan scams](/scams/loan-scam) and [love scams](/scams/love-scam).",
       },
       {
-        heading: "MCMC Enforcement",
+        heading: "Which States Lost the Most?",
         content:
-          "The Malaysian Communications and Multimedia Commission (MCMC) takes complaints about scam posts, websites and phone numbers at [aduan.mcmc.gov.my](https://aduan.mcmc.gov.my/), and can have scam content taken down.\n\nEven so, scam losses increased 76% in 2025. The volume of scam operations is outpacing enforcement capacity. This is why community-driven tools like ScamGuards exist — to fill the gap between official enforcement and the speed at which scammers operate.",
+          "Selangor and Kuala Lumpur. Selangor's losses rose from RM446.16 million in 2024 to RM986.79 million in 2025, and Kuala Lumpur's from RM293.30 million to RM782.86 million ([Malay Mail](https://www.malaymail.com/news/malaysia/2026/06/24/online-scam-losses-surge-to-rm297b-in-2025-says-home-ministry-as-fraud-trend-worsens-across-malaysia/225000)).",
       },
       {
-        heading: "What Can You Do?",
+        heading: "How Much Money Do Victims Get Back?",
         content:
-          "**Before you pay anyone online:**\n1. Check their phone number, email, or bank account on **ScamGuards** (scamguards.app/search) — it takes 10 seconds and it's free\n2. Never pay outside platform escrow (Shopee, Lazada, Carousell)\n3. If it sounds too good to be true, it is\n\n**If you've been scammed:**\n1. Call your bank's fraud hotline immediately\n2. Call NSRC at 997\n3. File a police report\n4. Report on ScamGuards (scamguards.app/submit) to warn others\n\n**The statistics are alarming, but every report helps.** When you report a scammer on ScamGuards, the next person who checks that number sees your warning. Community intelligence is the fastest defence against fraud.\n\n**Sources:** PDRM Annual Report 2024, CCID Commercial Crime Statistics 2024, Home Ministry Parliament Reply 2025, MCMC Annual Report 2024, Bank Negara Malaysia NSRC Report.",
+          "Very little. From January to August 2026 the National Scam Response Centre (997) took 159,728 calls involving RM250.35 million in losses. Of that, RM9.14 million was seized and RM6.67 million was returned to victims ([The Star](https://www.thestar.com.my/news/nation/2026/11/17/online-scams-cost-malaysians-rm695bil-since-2023-fake-investments-biggest-drain)).\n\nMoney can only be held while it is still in the account that received it, so call your bank and 997 as soon as you realise. See [how to get your money back](/blog/how-to-get-money-back-scammed-malaysia).",
+      },
+      {
+        heading: "What You Can Do",
+        content:
+          "**Before you pay someone you don't know:**\n\n1. Check their phone number or bank account on [ScamGuards](/search) and on PDRM's [Semak Mule](https://semakmule.rmp.gov.my/)\n2. Stay on the platform's own payment system\n3. Treat guaranteed returns and rushed deadlines as warnings\n\n**If you have already paid:**\n\n1. Call your bank's fraud line\n2. Call 997, open 24 hours a day\n3. Make a police report\n4. [Report the number or account on ScamGuards](/submit) so the next person is warned",
       },
     ],
   },
@@ -320,11 +324,11 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: "how-to-get-money-back-scammed-malaysia",
     title: "How to Get Your Money Back After Being Scammed in Malaysia",
     metaTitle:
-      "Get Money Back After Scam in Malaysia - Fund Recall Guide | ScamGuards",
+      "Scammed? How to Get Your Money Back in Malaysia | ScamGuards",
     metaDescription:
       "Scammed and want your money back? Step-by-step fund recall guide for Malaysia. Why speed matters, bank hotlines, NSRC 997, and realistic recovery expectations.",
     publishedAt: "2025-03-21",
-    updatedAt: "2026-12-15",
+    updatedAt: "2026-12-24",
     readingTime: "5 min read",
     excerpt:
       "Lost money to a scammer? Act as soon as possible. Here's exactly how the fund recall process works in Malaysia and what your realistic chances are.",
@@ -350,7 +354,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Step 2: Call NSRC at 997",
         content:
-          "Immediately after your bank, call **997** — the National Scam Response Centre.\n\nNSRC operates as a coordination hub between banks, telcos, and law enforcement. They can:\n- **Fast-track the freeze request** across banks\n- **Block the scammer's phone number** through telcos\n- **Assign a case reference** that links your police report, bank investigation, and MCMC complaint\n\nThe official MyGOV portal lists 997 as open daily, 24 hours.\n\nNSRC was launched in October 2022 and has processed thousands of cases. Having an NSRC case reference strengthens your bank's investigation.",
+          "Immediately after your bank, call **997** — the National Scam Response Centre.\n\nNSRC operates as a coordination hub between banks, telcos, and law enforcement. They can:\n- **Fast-track the freeze request** across banks\n- **Block the scammer's phone number** through telcos\n- **Assign a case reference** that links your police report, bank investigation, and MCMC complaint\n\nThe official MyGOV portal lists 997 as open daily, 24 hours.\n\nFrom January to August 2026 it took 159,728 calls ([The Star](https://www.thestar.com.my/news/nation/2026/11/17/online-scams-cost-malaysians-rm695bil-since-2023-fake-investments-biggest-drain)).",
       },
       {
         heading: "Step 3: File a Police Report (Required for Bank Investigation)",
@@ -360,7 +364,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Realistic Expectations: Will I Actually Get My Money Back?",
         content:
-          "**Honest answer: it depends on speed and luck.**\n\n- **Money still in the receiving account when it is frozen:** It may be returned after the bank's investigation.\n- **Money partly withdrawn:** You may recover whatever remains in the account.\n- **Money already gone:** Recovery is unlikely for the original transfer. However, if the scammer is caught later, there may be restitution through the court process.\n- **International transfers:** Extremely difficult to recover. Cross-border fund recalls require coordination between countries and can take months with no guarantee.\n\n**What you should NOT do:**\n- Don't pay anyone who claims they can \"recover\" your money for a fee — this is a **recovery scam**, the second scam after the first.\n- Don't engage with the scammer further — they may try to extract more money.\n- Don't delete any evidence — screenshots, chat logs, transfer receipts.\n\n**Regardless of recovery chances, always report.** Your police report and ScamGuards report (scamguards.app/submit) help catch the scammer and protect others.",
+          "**Honest answer: usually not, but calling early is what gives you a chance.** From January to August 2026, 997 took calls about RM250.35 million in losses. RM9.14 million was seized and RM6.67 million went back to victims ([The Star](https://www.thestar.com.my/news/nation/2026/11/17/online-scams-cost-malaysians-rm695bil-since-2023-fake-investments-biggest-drain)).\n\n- **Money still in the receiving account when it is frozen:** It may be returned after the bank's investigation.\n- **Money partly withdrawn:** You may recover whatever remains in the account.\n- **Money already gone:** Recovery is unlikely for the original transfer. However, if the scammer is caught later, there may be restitution through the court process.\n- **International transfers:** Extremely difficult to recover. Cross-border fund recalls require coordination between countries and can take months with no guarantee.\n\n**What you should NOT do:**\n- Don't pay anyone who claims they can \"recover\" your money for a fee — this is a **recovery scam**, the second scam after the first.\n- Don't engage with the scammer further — they may try to extract more money.\n- Don't delete any evidence — screenshots, chat logs, transfer receipts.\n\n**Regardless of recovery chances, always report.** Your police report and ScamGuards report (scamguards.app/submit) help catch the scammer and protect others.",
       },
     ],
   },
@@ -368,14 +372,14 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: "shopee-carousell-scams-malaysia",
     title: "Shopee & Carousell Scams in Malaysia: How to Check a Seller Before You Pay",
     metaTitle:
-      "Is This Shopee or Carousell Seller a Scam? How to Check | ScamGuards",
+      "Is This Shopee or Carousell Seller a Scam? | ScamGuards",
     metaDescription:
       "Seller moved you to WhatsApp or asked for a bank transfer? That's the top scam sign on Shopee, Carousell and Lazada in Malaysia. How to check a seller first.",
     publishedAt: "2025-03-22",
-    updatedAt: "2025-03-23",
+    updatedAt: "2026-12-24",
     readingTime: "6 min read",
     excerpt:
-      "E-commerce fraud cost Malaysians RM123.7 million in 2024. Here's how to spot fake sellers on Shopee, Carousell, and Lazada — and what to do if you've already paid.",
+      "How to spot a fake seller on Shopee, Carousell or Lazada, how to check them before you pay, and what to do if you've already paid.",
     keywords: [
       "shopee scammer malaysia",
       "carousell scam malaysia",
@@ -387,9 +391,9 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
     sections: [
       {
-        heading: "RM123.7 Million Lost to E-Commerce Scams in 2024",
+        heading: "How Common Are E-Commerce Scams?",
         content:
-          "E-commerce scams are the most common type of fraud in Malaysia by case count. CCID recorded **14,881 cases** in 2024 with total losses of **RM123.7 million** (Source: CCID 2024).\n\nThe scam is simple: a seller lists a product (often at an attractive price), collects payment, and disappears. Or they send a fake/empty package and dispute your refund claim.\n\nThe three most targeted platforms in Malaysia:\n- **Shopee** — largest user base, most scam reports\n- **Carousell** — peer-to-peer selling with less built-in protection\n- **Facebook Marketplace / WhatsApp groups** — zero buyer protection\n\nLazada and Mudah.my also see scam activity, but Shopee and Carousell dominate the reports.",
+          "Police recorded **14,881 e-commerce fraud cases** in Malaysia from January to November 2025, with **RM123.7 million** lost ([PDRM figures, The Vibes](https://www.thevibes.com/articles/news/116658/malaysia-hit-with-over-67000-online-crime-cases-in-11-months-losses-surpass-rm2.7-billion)). Only phone scams had more cases.\n\nThe scam is simple: a seller lists a product (often at an attractive price), collects payment, and disappears. Or they send a fake or empty package and dispute your refund claim.\n\nHow protected you are depends on how you pay:\n- **Shopee and Lazada:** paying at the platform's checkout lets you open a refund request.\n- **Carousell:** the **Buy** button comes with Buyer Protection. A bank transfer agreed in chat does not.\n- **Facebook groups and WhatsApp groups:** you are usually paying a stranger's bank account directly, with nobody holding the money.",
       },
       {
         heading: "Red Flags: How to Spot a Fake Seller",
@@ -399,12 +403,12 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "How to Protect Yourself When Buying Online",
         content:
-          "**Before you pay:**\n\n1. **Check the seller on ScamGuards** — go to scamguards.app/search and paste their phone number or bank account. Takes 10 seconds.\n2. **ALWAYS pay through the platform** — Shopee Guarantee and Carousell Protection exist for a reason. If you pay via bank transfer, you have zero recourse.\n3. **Check the seller's history** — look at review dates, review content (are they all generic?), how long the shop has been active, and response rate.\n4. **Ask for a live photo or video** — request a photo of the item with a piece of paper showing your username and today's date. Real sellers will comply; scammers won't.\n5. **Use COD when possible** — especially for high-value items and local transactions. Inspect before you pay.\n\n**For Carousell specifically:**\nUse **CarouPay** or **Carousell Protection** for payment. This holds the money in escrow until you confirm receipt. Never bank transfer to a Carousell seller you haven't verified.",
+          "**Before you pay:**\n\n1. **Check the seller on ScamGuards** — go to scamguards.app/search and paste their phone number or bank account. Takes 10 seconds.\n2. **ALWAYS pay through the platform** — its checkout is what gives you a refund process. A bank transfer has none.\n3. **Check the seller's history** — look at review dates, review content (are they all generic?), how long the shop has been active, and response rate.\n4. **Ask for a live photo or video** — request a photo of the item with a piece of paper showing your username and today's date. Real sellers will comply; scammers won't.\n5. **Use COD when possible** — especially for high-value items and local transactions. Inspect before you pay.\n\n**For Carousell specifically:**\nPay with the **Buy** button in the app, which comes with Buyer Protection, or meet up and inspect the item first. (Older guides mention Carousell Protection, which Buyer Protection replaced.) Don't bank transfer to a seller you haven't met.",
       },
       {
         heading: "What to Do If You've Been Scammed on Shopee or Carousell",
         content:
-          "**If you paid through the platform:**\n1. Open a dispute immediately — Shopee: go to Order → Request Return/Refund. Carousell: open a dispute through Carousell Protection.\n2. Upload all evidence — screenshots of the listing, chat with seller, photos of what you received (or didn't receive).\n3. The platform will mediate and usually refund if you used their payment system.\n\n**If you paid via bank transfer (outside the platform):**\n1. **Call your bank's fraud hotline immediately** — request a fund recall. Speed matters.\n2. **Call NSRC at 997** — National Scam Response Centre.\n3. **File a police report** at your nearest balai polis.\n4. **Report on ScamGuards** (scamguards.app/submit) — paste the scammer's phone number, bank account, and your conversation. AI extracts the details.\n5. **Report the seller on the platform** — even though you paid outside it, getting the account banned prevents the next victim.\n\n**Important:** If you paid outside the platform, the platform (Shopee, Carousell) cannot help you with refunds. This is exactly why scammers ask you to pay outside.",
+          "**If you paid through the platform:**\n1. Open a dispute immediately — Shopee: go to Order → Request Return/Refund. Carousell: report the problem on the order in the app.\n2. Upload all evidence — screenshots of the listing, chat with seller, photos of what you received (or didn't receive).\n3. The platform looks at the evidence from both sides and decides on the refund.\n\n**If you paid via bank transfer (outside the platform):**\n1. **Call your bank's fraud hotline immediately** — request a fund recall. Speed matters.\n2. **Call NSRC at 997** — National Scam Response Centre.\n3. **File a police report** at your nearest balai polis.\n4. **Report on ScamGuards** (scamguards.app/submit) — paste the scammer's phone number, bank account, and your conversation. AI extracts the details.\n5. **Report the seller on the platform** — even though you paid outside it, getting the account banned prevents the next victim.\n\n**Important:** If you paid outside the platform, don't expect the platform to refund you. This is exactly why scammers ask you to pay outside.",
       },
       {
         heading: "Common E-Commerce Scam Tactics in Malaysia",
@@ -415,13 +419,13 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: "whatsapp-scammer-malaysia-how-to-check",
-    title: "WhatsApp Scammer Malaysia: How to Check a Number Before You Pay (2025)",
+    title: "WhatsApp Scammer Malaysia: How to Check a Number Before You Pay",
     metaTitle:
-      "WhatsApp Scammer Malaysia - Check Any Number Before Paying | ScamGuards",
+      "WhatsApp Scammer Malaysia: Check a Number | ScamGuards",
     metaDescription:
-      "How to check if a WhatsApp number is a scammer in Malaysia. Red flags to spot, how to verify before paying, and how to report WhatsApp scammers. Free AI scammer checker.",
+      "How to check if a WhatsApp number belongs to a scammer in Malaysia, the red flags to spot, what to do if you already paid, and how to report the number.",
     publishedAt: "2025-03-23",
-    updatedAt: "2026-12-15",
+    updatedAt: "2026-12-24",
     readingTime: "6 min read",
     excerpt:
       "Someone contacted you on WhatsApp wanting to sell something or offer a deal? Check the number first. Here's how to spot a WhatsApp scammer in Malaysia before you lose your money.",
@@ -437,14 +441,14 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
     sections: [
       {
-        heading: "WhatsApp Scams Are Surging in Malaysia",
+        heading: "Why Check a WhatsApp Number First",
         content:
-          "WhatsApp is Malaysia's default communication platform — and scammers know it. Whether it's a seller in a buy-sell group, someone offering a job, a \"bank officer\" calling about your account, or a stranger offering investment returns, WhatsApp is now the primary tool for fraud in Malaysia.\n\nThe CCID recorded **14,881 e-commerce scam cases** in 2024 — the vast majority initiated via WhatsApp or Telegram. Many victims only realise they've been scammed after transferring money to a stranger they met in a WhatsApp group.\n\n**The safest move: check the number before you pay.** It takes 10 seconds and costs nothing.",
+          "Many scams in Malaysia pass through WhatsApp at some point: a seller in a buy-sell group, someone offering a job, a \"bank officer\" calling about your account, or a stranger offering investment returns. The number is often the one real detail you have, because the name and photo are easy to fake.\n\n**The safest move: check the number before you pay.** It takes 10 seconds and costs nothing.",
       },
       {
         heading: "How to Check if a WhatsApp Number Is a Scammer",
         content:
-          "**Method 1: ScamGuards (fastest)**\n1. Copy the WhatsApp number\n2. Go to **scamguards.app/search**\n3. Paste the number\n4. The AI cross-references it against the Malaysian scammer database and returns a risk score in seconds\n\nIf the number has been reported before, you'll see the scam type, risk level, and report count. If it's clean, that's a good sign — though not a guarantee.\n\n**Method 2: Google the number**\nPaste the number into Google with quotes: `\"+60123456789 scammer\"`. If it shows up in Lowyat forums, Facebook scam groups, or other complaint sites, it's been flagged before.\n\n**Method 3: Check on Semak Mule (PDRM)**\nThe police run a portal at https://semakmule.rmp.gov.my/ where you can check phone numbers, bank accounts and company names linked to police reports. More on checking accounts: [semak akaun bank scammer](/semak-akaun-bank-scammer).\n\n**Method 4: Reverse lookup**\nApps like GetContact or Truecaller sometimes have community-tagged labels. If a number is widely tagged as \"SCAMMER\" or \"FRAUD\", that's a clear warning.",
+          "**Method 1: ScamGuards**\n1. Copy the WhatsApp number\n2. Go to **scamguards.app/search**\n3. Paste the number\n4. You see any reports about it: how many, by how many separate people, and the type of scam\n\nIf nothing comes up, it only means nobody has reported that number here yet. It doesn't mean the number is safe.\n\n**Method 2: Google the number**\nPaste the number into Google with quotes: `\"+60123456789 scammer\"`. If it shows up in Lowyat forums, Facebook scam groups, or other complaint sites, it's been flagged before.\n\n**Method 3: Check on Semak Mule (PDRM)**\nThe police run a portal at https://semakmule.rmp.gov.my/ where you can check phone numbers, bank accounts and company names linked to police reports. More on checking accounts: [semak akaun bank scammer](/semak-akaun-bank-scammer).\n\n**Method 4: Reverse lookup**\nApps like GetContact or Truecaller sometimes have community-tagged labels. If a number is widely tagged as \"SCAMMER\" or \"FRAUD\", that's a clear warning.",
       },
       {
         heading: "Red Flags: How to Spot a WhatsApp Scammer",
@@ -452,7 +456,7 @@ export const BLOG_POSTS: BlogPost[] = [
           "**Profile red flags:**\n- New account (no profile picture, or stock photo profile pic)\n- Profile shows foreign country code but claims to be in Malaysia\n- No mutual groups or contacts\n- Account created recently (you can sometimes see this via WhatsApp Business)\n\n**Conversation red flags:**\n- **Pressure tactics:** \"Offer only valid today\", \"Another buyer is waiting\", \"Need to confirm now\"\n- **Too good to be true pricing:** Selling RM500 items for RM100, claiming it's urgent sale\n- **Asks to move off-platform:** Wants you to contact via a different number or app\n- **Refuses video call:** Won't show the item live on camera\n- **Wants bank transfer only:** Refuses DuitNow QR, refuses meetup, refuses COD\n- **Sends fake receipts or screenshots:** Payment confirmations that look off\n\n**The biggest red flag:** Any seller who insists on bank transfer before you receive the item and refuses all other arrangements is almost certainly a scammer.",
       },
       {
-        heading: "Common WhatsApp Scam Types in Malaysia (2025)",
+        heading: "Common WhatsApp Scam Types in Malaysia",
         content:
           "**Buy-sell group scams**\nScammer joins Facebook or WhatsApp buy-sell groups, lists in-demand items (PS5, iPhones, concert tickets, trading cards) at attractive prices, collects payment, and disappears. The item never arrives.\n\n**\"Bank officer\" scams (Macau Scam variant)**\nCaller claims to be from your bank or PDRM, says your account is compromised, and instructs you to transfer funds to a \"safe account\". Bank officers will **never** ask you to transfer money.\n\n**Job scam via WhatsApp**\nSomeone messages you about a high-paying work-from-home job. After you \"accept\", they ask for a deposit or training fee. No job exists. See [how Telegram and WhatsApp job scams work](/scams/telegram-job-scam).\n\n**Investment group scams**\nAdded to a WhatsApp group with testimonials of high returns. Early \"investors\" (all fake accounts) show profit screenshots. You invest. You lose everything.\n\n**Parcel scam**\nMessage claiming you have an undelivered parcel and need to pay a customs/release fee via link. The link steals your banking credentials.",
       },
@@ -476,7 +480,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaDescription:
       "Cara report scammer di Malaysia: talian bank, 997, polis, dan tempat lapor nombor telefon, akaun bank, laman web atau penjual penipu. Nombor hotline disertakan.",
     publishedAt: "2025-03-22",
-    updatedAt: "2026-12-15",
+    updatedAt: "2026-12-24",
     readingTime: "7 minit bacaan",
     excerpt:
       "Di mana nak report scammer di Malaysia, ikut apa yang anda ada: bayaran, nombor telefon, akaun bank, laman web atau penjual online. Dengan hotline dan apa yang perlu dibawa.",
@@ -558,9 +562,9 @@ export const BLOG_POSTS: BlogPost[] = [
     metaTitle:
       "Kena Tipu Online? Apa Nak Buat Segera | ScamGuards",
     metaDescription:
-      "Kena tipu online? Jangan panik. Panduan langkah demi langkah untuk cuba dapatkan balik duit anda: bertindak secepat mungkin. Nombor hotline bank, NSRC 997, dan cara buat laporan.",
+      "Kena tipu online? Langkah demi langkah untuk cuba dapatkan balik duit anda: hotline bank, NSRC 997, laporan polis, dan bukti yang perlu disimpan.",
     publishedAt: "2025-03-22",
-    updatedAt: "2026-12-15",
+    updatedAt: "2026-12-24",
     readingTime: "5 minit bacaan",
     excerpt:
       "Baru kena tipu? Bertindak secepat mungkin. Ini cara dapat balik duit anda di Malaysia — dari fund recall bank hingga laporan polis.",
@@ -604,7 +608,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Boleh Dapat Balik Duit Ke? (Jujurnya)",
         content:
-          "**Jawapan jujur: bergantung kepada kelajuan anda bertindak.**\n\n- **Duit masih dalam akaun penerima ketika dibekukan:** Duit mungkin dipulangkan selepas siasatan bank.\n- **Duit sebahagian sudah dikeluarkan:** Anda mungkin dapat balik baki yang masih ada.\n- **Duit sudah habis dikeluarkan:** Pulihan pemindahan asal tidak mungkin.\n\n**JANGAN bayar sesiapa yang kata mereka boleh \"recover\" duit anda dengan bayaran** — ini adalah **recovery scam**, penipuan kedua selepas yang pertama.\n\n**JANGAN padam apa-apa bukti** — tangkap layar, log perbualan, resit pemindahan.\n\n**Walaupun peluang pulihan rendah, tetap lapor.** Laporan polis anda dan laporan ScamGuards (scamguards.app/submit) membantu tangkap penipu dan lindungi orang lain. Pada 2025, rakyat Malaysia kehilangan RM2.77 bilion kepada penipu. Setiap laporan penting.",
+          "**Jawapan jujur: bergantung kepada kelajuan anda bertindak.**\n\n- **Duit masih dalam akaun penerima ketika dibekukan:** Duit mungkin dipulangkan selepas siasatan bank.\n- **Duit sebahagian sudah dikeluarkan:** Anda mungkin dapat balik baki yang masih ada.\n- **Duit sudah habis dikeluarkan:** Pulihan pemindahan asal tidak mungkin.\n\n**JANGAN bayar sesiapa yang kata mereka boleh \"recover\" duit anda dengan bayaran** — ini adalah **recovery scam**, penipuan kedua selepas yang pertama.\n\n**JANGAN padam apa-apa bukti** — tangkap layar, log perbualan, resit pemindahan.\n\n**Walaupun peluang pulihan rendah, tetap lapor.** Laporan polis anda dan laporan ScamGuards (scamguards.app/submit) membantu tangkap penipu dan lindungi orang lain. Pada 2025, rakyat Malaysia rugi RM2.97 bilion akibat scam dalam talian ([angka Kementerian Dalam Negeri, Malay Mail](https://www.malaymail.com/news/malaysia/2026/11/17/malaysians-lost-rm695b-to-online-scams-since-2023-home-ministry-says/243564)). Setiap laporan penting.",
       },
     ],
   },
@@ -616,10 +620,10 @@ export const BLOG_POSTS: BlogPost[] = [
     metaDescription:
       "Cara kenal pasti penipu di Shopee, Carousell, dan Lazada Malaysia. Red flag, tips perlindungan pembeli, dan apa nak buat kalau kena tipu.",
     publishedAt: "2025-03-22",
-    updatedAt: "2025-03-23",
+    updatedAt: "2026-12-24",
     readingTime: "6 minit bacaan",
     excerpt:
-      "Penipuan e-dagang menyebabkan rakyat Malaysia kerugian RM123.7 juta pada 2024. Ini cara untuk kenal pasti penjual palsu di Shopee, Carousell, dan Lazada.",
+      "Cara kenal pasti penjual palsu di Shopee, Carousell dan Lazada, cara semak mereka sebelum bayar, dan apa nak buat kalau dah bayar.",
     keywords: [
       "penipu shopee malaysia",
       "scam carousell malaysia",
@@ -633,9 +637,9 @@ export const BLOG_POSTS: BlogPost[] = [
     language: "ms",
     sections: [
       {
-        heading: "RM123.7 Juta Kerugian E-Dagang Pada 2024",
+        heading: "Berapa Banyak Kes Penipuan E-Dagang?",
         content:
-          "Penipuan e-dagang adalah jenis penipuan paling biasa di Malaysia berdasarkan bilangan kes. CCID merekodkan **14,881 kes** pada 2024 dengan jumlah kerugian **RM123.7 juta** (Sumber: CCID 2024).\n\nModusnya mudah: penjual menyenaraikan produk (biasanya pada harga menarik), mengutip bayaran, dan hilang. Atau menghantar bungkusan palsu/kosong dan mempertikaikan tuntutan bayaran balik anda.\n\nTiga platform paling disasarkan di Malaysia:\n- **Shopee** — pangkalan pengguna terbesar, paling banyak laporan penipuan\n- **Carousell** — jualan peer-to-peer dengan perlindungan terbina kurang\n- **Facebook Marketplace / Grup WhatsApp** — tiada perlindungan pembeli langsung",
+          "Polis merekodkan **14,881 kes penipuan e-dagang** di Malaysia dari Januari hingga November 2025, dengan kerugian **RM123.7 juta** ([angka PDRM, The Vibes](https://www.thevibes.com/articles/news/116658/malaysia-hit-with-over-67000-online-crime-cases-in-11-months-losses-surpass-rm2.7-billion)). Hanya scam telefon yang lebih banyak kesnya.\n\nModusnya mudah: penjual menyenaraikan produk (biasanya pada harga menarik), mengutip bayaran, dan hilang. Atau menghantar bungkusan palsu atau kosong dan mempertikaikan tuntutan bayaran balik anda.\n\nPerlindungan anda bergantung kepada cara anda bayar:\n- **Shopee dan Lazada:** bayar di checkout platform membolehkan anda minta bayaran balik.\n- **Carousell:** butang **Buy** disertakan dengan Buyer Protection. Transfer bank yang dipersetujui dalam chat tidak.\n- **Grup Facebook dan WhatsApp:** anda biasanya bayar terus ke akaun bank orang yang tidak dikenali, tanpa sesiapa memegang wang itu.",
       },
       {
         heading: "Red Flag: Cara Kenal Pasti Penjual Palsu",
@@ -645,12 +649,12 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Cara Lindungi Diri Bila Beli Online",
         content:
-          "**Sebelum anda bayar:**\n\n1. **Semak penjual di ScamGuards** — pergi ke scamguards.app/search dan tampal nombor telefon atau akaun bank mereka. 10 saat sahaja.\n2. **SENTIASA bayar melalui platform** — Shopee Guarantee dan Carousell Protection wujud untuk sebab tertentu. Kalau anda bayar melalui bank transfer, anda tiada jalan balik.\n3. **Semak sejarah penjual** — tengok tarikh ulasan, kandungan ulasan (adakah semuanya generik?), berapa lama kedai aktif, dan kadar respons.\n4. **Minta foto atau video langsung** — minta gambar barang dengan sekeping kertas yang menunjukkan username anda dan tarikh hari ini. Penjual sebenar akan beri; penipu tidak.\n5. **Guna COD bila boleh** — terutamanya untuk barang bernilai tinggi. Periksa sebelum bayar.\n\n**Untuk Carousell khususnya:**\nGuna **CarouPay** atau **Carousell Protection** untuk pembayaran. Ini menahan duit dalam escrow sehingga anda sahkan penerimaan.",
+          "**Sebelum anda bayar:**\n\n1. **Semak penjual di ScamGuards** — pergi ke scamguards.app/search dan tampal nombor telefon atau akaun bank mereka. 10 saat sahaja.\n2. **SENTIASA bayar melalui platform** — checkout platform memberi anda proses bayaran balik. Transfer bank tidak.\n3. **Semak sejarah penjual** — tengok tarikh ulasan, kandungan ulasan (adakah semuanya generik?), berapa lama kedai aktif, dan kadar respons.\n4. **Minta foto atau video langsung** — minta gambar barang dengan sekeping kertas yang menunjukkan username anda dan tarikh hari ini. Penjual sebenar akan beri; penipu tidak.\n5. **Guna COD bila boleh** — terutamanya untuk barang bernilai tinggi. Periksa sebelum bayar.\n\n**Untuk Carousell khususnya:**\nBayar dengan butang **Buy** dalam aplikasi, yang disertakan dengan Buyer Protection, atau jumpa dan periksa barang dahulu. (Panduan lama menyebut Carousell Protection, yang telah digantikan oleh Buyer Protection.)",
       },
       {
         heading: "Kena Tipu di Shopee atau Carousell? Ini Apa Nak Buat",
         content:
-          "**Jika anda bayar melalui platform:**\n1. Buka dispute segera — Shopee: pergi ke Pesanan → Minta Pulangan/Bayaran Balik. Carousell: buka dispute melalui Carousell Protection.\n2. Muat naik semua bukti — tangkap layar senarai produk, perbualan dengan penjual, gambar apa yang anda terima (atau tak terima).\n3. Platform akan jadi orang tengah dan biasanya bayar balik jika anda guna sistem pembayaran mereka.\n\n**Jika anda bayar melalui bank transfer (luar platform):**\n1. **Hubungi hotline penipuan bank anda segera** — minta fund recall\n2. **Hubungi NSRC di 997**\n3. **Buat laporan polis** di balai polis terdekat\n4. **Lapor di ScamGuards** (scamguards.app/submit) — tampal nombor telefon penipu, akaun bank, dan perbualan anda\n5. **Lapor penjual di platform** — walaupun anda bayar di luar, ban akaun penipu menghalang mangsa seterusnya\n\n**Penting:** Jika anda bayar di luar platform, platform (Shopee, Carousell) TIDAK BOLEH bantu anda dengan bayaran balik. Ini sebab tepat kenapa penipu minta anda bayar di luar.",
+          "**Jika anda bayar melalui platform:**\n1. Buka dispute segera — Shopee: pergi ke Pesanan → Minta Pulangan/Bayaran Balik. Carousell: laporkan masalah pada pesanan itu dalam aplikasi.\n2. Muat naik semua bukti — tangkap layar senarai produk, perbualan dengan penjual, gambar apa yang anda terima (atau tak terima).\n3. Platform akan melihat bukti kedua-dua pihak dan memutuskan bayaran balik.\n\n**Jika anda bayar melalui bank transfer (luar platform):**\n1. **Hubungi hotline penipuan bank anda segera** — minta fund recall\n2. **Hubungi NSRC di 997**\n3. **Buat laporan polis** di balai polis terdekat\n4. **Lapor di ScamGuards** (scamguards.app/submit) — tampal nombor telefon penipu, akaun bank, dan perbualan anda\n5. **Lapor penjual di platform** — walaupun anda bayar di luar, ban akaun penipu menghalang mangsa seterusnya\n\n**Penting:** Jika anda bayar di luar platform, jangan harap platform akan bayar balik. Inilah sebabnya penipu minta anda bayar di luar.",
       },
       {
         heading: "Taktik Penipuan E-Dagang Biasa di Malaysia",
@@ -663,14 +667,14 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: "semak-nombor-telefon-scammer-malaysia",
     title: "Semak Nombor Telefon Scammer Malaysia: 4 Cara Check No Telefon (2026)",
     metaTitle:
-      "Semak & Check Nombor Telefon Scammer: 4 Cara Percuma | ScamGuards",
+      "Semak Nombor Telefon Scammer: 4 Cara Percuma | ScamGuards",
     metaDescription:
-      "Cara semak, check atau cek nombor telefon scammer di Malaysia secara percuma: ScamGuards, Semak Mule PDRM, Google dan Truecaller. Check a phone number before you pay.",
+      "Cara semak, check atau cek nombor telefon scammer di Malaysia secara percuma: ScamGuards, Semak Mule PDRM, Google dan Truecaller, langkah demi langkah.",
     publishedAt: "2026-04-14",
-    updatedAt: "2026-12-13",
+    updatedAt: "2026-12-24",
     readingTime: "6 min read",
     excerpt:
-      "Nak semak kalau nombor telefon tu penipu? Ini 4 cara percuma untuk check nombor scammer di Malaysia — termasuk Semak Mule PDRM dan AI.",
+      "Nak semak kalau nombor telefon tu penipu? Ini 4 cara percuma untuk check nombor scammer di Malaysia — termasuk Semak Mule PDRM.",
     keywords: [
       "semak nombor telefon scammer",
       "semak no telefon scammer",
@@ -698,17 +702,17 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Kenapa Anda Perlu Semak Nombor Telefon Sebelum Bayar",
         content:
-          "Malaysia kehilangan **RM2.77 bilion** kepada penipu pada 2025 — peningkatan 76% daripada tahun sebelumnya (Sumber: Kementerian Dalam Negeri/PDRM). Kebanyakan penipuan bermula dengan satu nombor telefon: penjual di WhatsApp, \"pegawai bank\" yang menelefon, atau orang yang anda baru jumpa online.\n\nSemak nombor telefon sebelum anda transfer duit adalah langkah paling mudah dan paling berkesan untuk elak kena tipu. Ia ambil 10 saat. Percuma. Dan ia boleh selamatkan anda ribuan ringgit.\n\nIni 4 cara terbaik untuk semak nombor telefon scammer di Malaysia.",
+          "Rakyat Malaysia rugi **RM2.97 bilion** akibat scam dalam talian pada 2025, naik 89% daripada 2024 ([angka Kementerian Dalam Negeri, Malay Mail](https://www.malaymail.com/news/malaysia/2026/11/17/malaysians-lost-rm695b-to-online-scams-since-2023-home-ministry-says/243564)). Banyak penipuan bermula dengan satu nombor telefon: penjual di WhatsApp, \"pegawai bank\" yang menelefon, atau orang yang anda baru jumpa online.\n\nSemak nombor telefon sebelum anda transfer duit ialah langkah mudah yang percuma dan mengambil masa beberapa saat.\n\nIni 4 cara untuk semak nombor telefon scammer di Malaysia.",
       },
       {
-        heading: "Cara 1: ScamGuards (AI — Paling Cepat)",
+        heading: "Cara 1: ScamGuards (Tak Perlu Daftar)",
         content:
-          "**Masa: 10 saat | Kos: Percuma | Perlu daftar: Tidak**\n\n1. Pergi ke **scamguards.app/search**\n2. Tampal nombor telefon yang anda nak semak\n3. Klik \"Semak Sekarang\"\n\nAI ScamGuards akan cari nombor tersebut dalam ribuan laporan penipuan komuniti dan tunjukkan tahap risiko — mencurigakan, selamat, atau tidak diketahui — dengan skor keyakinan.\n\n**Kelebihan:** Carian AI yang pantas, merangkumi nombor telefon, akaun bank, dan emel dalam satu carian. Pangkalan data dikemaskini secara langsung oleh laporan komuniti.\n\n**Bila guna:** Sebelum anda bayar sesiapa yang anda jumpa online — penjual WhatsApp, Carousell, Facebook Marketplace, atau sesiapa yang minta transfer bank.",
+          "**Masa: 10 saat | Kos: Percuma | Perlu daftar: Tidak**\n\n1. Pergi ke **scamguards.app/search**\n2. Tampal nombor telefon yang anda nak semak\n3. Klik \"Semak Sekarang\"\n\nScamGuards akan mencari nombor itu dalam laporan yang dihantar pengguna dan yang disalin daripada senarai awam, dan tunjukkan berapa laporan, berapa pelapor berasingan serta jenis penipuan.\n\n**Kelebihan:** Nombor telefon, akaun bank dan emel dalam satu carian. Setiap yang dilaporkan ada halaman sendiri.\n\n**Had:** Pangkalan data kami masih kecil dan laporan tidak disahkan satu per satu. Tiada rekod tidak bermakna nombor itu selamat.\n\n**Bila guna:** Sebelum anda bayar sesiapa yang anda jumpa online — penjual WhatsApp, Carousell, Facebook Marketplace, atau sesiapa yang minta transfer bank.",
       },
       {
         heading: "Cara 2: Semak Mule PDRM (Rasmi Kerajaan)",
         content:
-          "**Masa: 1 minit | Kos: Percuma | Perlu daftar: Tidak**\n\nSemak Mule adalah portal rasmi CCID PDRM untuk semak sama ada nombor akaun bank atau nombor telefon telah dilaporkan dalam kes jenayah komersil.\n\n1. Pergi ke [semakmule.rmp.gov.my](https://semakmule.rmp.gov.my/)\n2. Pilih jenis carian (nombor telefon, akaun bank atau nama syarikat)\n3. Masukkan nombor dan klik \"Semak\"\n\n**Kelebihan:** Data rasmi daripada Polis Diraja Malaysia. Jika nombor muncul di sini, ia telah terlibat dalam kes jenayah yang dilaporkan.\n\n**Had:** Hanya merangkumi kes yang telah dilaporkan kepada polis. Banyak penipuan tidak dilaporkan. Antara muka mungkin lambat pada waktu puncak.\n\n**Tip:** Guna Semak Mule bersama ScamGuards. Semak Mule merangkumi kes rasmi. ScamGuards merangkumi laporan komuniti yang mungkin belum sampai ke polis.",
+          "**Masa: 1 minit | Kos: Percuma | Perlu daftar: Tidak**\n\nSemak Mule adalah portal rasmi CCID PDRM untuk semak sama ada nombor akaun bank atau nombor telefon telah dilaporkan dalam kes jenayah komersil.\n\n1. Pergi ke [semakmule.rmp.gov.my](https://semakmule.rmp.gov.my/)\n2. Pilih jenis carian (nombor telefon, akaun bank atau nama syarikat)\n3. Masukkan nombor dan klik \"Semak\"\n\n**Kelebihan:** Data rasmi daripada Polis Diraja Malaysia. Jika nombor muncul di sini, ia pernah dikaitkan dengan laporan polis.\n\n**Had:** Hanya merangkumi kes yang telah dilaporkan kepada polis. Banyak penipuan tidak dilaporkan. Antara muka mungkin lambat pada waktu puncak.\n\n**Tip:** Guna Semak Mule bersama ScamGuards. Semak Mule merangkumi kes rasmi. ScamGuards merangkumi laporan komuniti yang mungkin belum sampai ke polis.",
       },
       {
         heading: "Cara 3: Google Nombor Telefon",
@@ -723,7 +727,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Cara Terbaik: Guna Lebih Daripada Satu Kaedah",
         content:
-          "Tiada satu kaedah yang sempurna. Setiap satu merangkumi aspek yang berbeza:\n\n- **ScamGuards**: Laporan komuniti terkini + analisis AI\n- **Semak Mule**: Kes rasmi yang dilaporkan kepada polis\n- **Google**: Seluruh internet\n- **Truecaller/GetContact**: Label daripada pengguna lain\n\n**Cadangan terbaik:** Mulakan dengan ScamGuards (paling cepat dan komprehensif), kemudian semak Semak Mule untuk pengesahan rasmi. Ini ambil kurang daripada 2 minit dan boleh selamatkan anda daripada kehilangan wang.\n\n**Kalau nombor bersih di semua platform — masih berhati-hati.** Penipu sering guna nombor baru. Guna COD atau pembayaran platform (Shopee Guarantee, Carousell Protection) bila boleh.",
+          "Tiada satu kaedah yang sempurna. Setiap satu merangkumi aspek yang berbeza:\n\n- **ScamGuards**: Laporan pengguna dan senarai awam\n- **Semak Mule**: Kes rasmi yang dilaporkan kepada polis\n- **Google**: Seluruh internet\n- **Truecaller/GetContact**: Label daripada pengguna lain\n\n**Cadangan terbaik:** Semak di ScamGuards dan di Semak Mule, kerana kedua-duanya memegang laporan yang berbeza. Lihat [perbandingan Semak Mule, ScamGuards, PenipuMY dan Whoscall](/semak-mule-vs-scamguards).\n\n**Kalau nombor bersih di semua platform — masih berhati-hati.** Penipu sering guna nombor baru. Guna COD atau bayar melalui checkout platform bila boleh.",
       },
       {
         heading: "Apa Nak Buat Kalau Nombor Itu Memang Penipu?",
@@ -741,14 +745,14 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: "love-scam-malaysia",
     title: "Love Scam Malaysia: Cara Kenal Pasti dan Lindungi Diri (2026)",
     metaTitle:
-      "Love Scam Malaysia — Cara Kenal Pasti & Lapor Penipu Cinta | ScamGuards",
+      "Love Scam Malaysia: Cara Kenal Pasti & Lapor | ScamGuards",
     metaDescription:
-      "Love scam di Malaysia semakin meningkat. Ketahui tanda-tanda penipu cinta, cara semak identiti mereka, dan langkah lapor jika anda menjadi mangsa. Panduan lengkap 2026.",
+      "Tanda-tanda love scam di Malaysia, cara semak nombor dan gambar profil penipu cinta, dan langkah lapor jika anda sudah menghantar wang.",
     publishedAt: "2026-04-14",
-    updatedAt: "2026-04-14",
+    updatedAt: "2026-12-24",
     readingTime: "7 min read",
     excerpt:
-      "Love scam adalah penipuan paling emosional dan paling sukar dikesan. Ini tanda-tanda utama, cara untuk semak, dan apa nak buat kalau anda atau orang yang anda sayang terlibat.",
+      "Tanda-tanda utama love scam, cara untuk semak, dan apa nak buat kalau anda atau orang yang anda sayang terlibat.",
     keywords: [
       "love scam malaysia",
       "love scam",
@@ -763,9 +767,9 @@ export const BLOG_POSTS: BlogPost[] = [
     language: "ms",
     sections: [
       {
-        heading: "Love Scam di Malaysia: RM43.7 Juta Kerugian pada 2024",
+        heading: "Apa Itu Love Scam?",
         content:
-          "Love scam — juga dikenali sebagai romance scam atau penipuan cinta — melibatkan penipu yang berpura-pura mempunyai hubungan romantik dengan mangsa untuk mendapatkan wang.\n\nPada 2024, CCID melaporkan kerugian **RM43.7 juta** daripada love scam di Malaysia sahaja (Sumber: CCID 2024). Dan ini hanyalah kes yang dilaporkan — ramai mangsa malu untuk tampil ke hadapan.\n\nLove scam berbeza daripada penipuan lain kerana ia menyasarkan **emosi, bukan ketamakan**. Mangsa bukan orang bodoh atau lemah — mereka adalah orang biasa yang sedang mencari hubungan. Penipu menggunakan teknik manipulasi psikologi yang sama digunakan oleh sindiket profesional.",
+          "Love scam — juga dikenali sebagai romance scam atau penipuan cinta — melibatkan penipu yang berpura-pura mempunyai hubungan romantik dengan mangsa untuk mendapatkan wang.\n\nPolis merekodkan **978 kes** love scam dengan kerugian **RM43.7 juta** dari Januari hingga November 2025 ([angka PDRM, The Vibes](https://www.thevibes.com/articles/news/116658/malaysia-hit-with-over-67000-online-crime-cases-in-11-months-losses-surpass-rm2.7-billion)). Ini hanya kes yang dilaporkan.\n\nLove scam berbeza daripada penipuan lain kerana ia menyasarkan **emosi, bukan ketamakan**. Mangsa bukan orang bodoh atau lemah — mereka adalah orang biasa yang sedang mencari hubungan. Penipu menggunakan teknik manipulasi psikologi yang sama digunakan oleh sindiket profesional.",
       },
       {
         heading: "Bagaimana Love Scam Berfungsi (Peringkat demi Peringkat)",
@@ -787,11 +791,6 @@ export const BLOG_POSTS: BlogPost[] = [
         content:
           "**Pertama: Jangan malu.** Love scam bukan salah anda. Penipu ini adalah profesional yang dilatih oleh sindiket untuk memanipulasi emosi. Doktor, peguam, dan ahli perniagaan juga menjadi mangsa.\n\n**Langkah segera:**\n\n1. **Hentikan semua komunikasi** — jangan balas mesej atau panggilan. Sekat nombor.\n2. **Hubungi hotline penipuan bank anda** jika anda telah transfer wang — minta fund recall. Semakin cepat, semakin baik.\n3. **Hubungi NSRC di 997** — Pusat Respons Scam Kebangsaan boleh koordinasi pembekuan akaun.\n4. **Buat laporan polis** di balai polis terdekat. Bawa semua bukti — tangkap layar perbualan, resit pemindahan, butiran profil penipu.\n5. **Lapor di ScamGuards** (scamguards.app/submit) — tampal nombor telefon, akaun bank, dan cerita anda. AI akan keluarkan butiran penting secara automatik. Ini memberi amaran kepada mangsa seterusnya.\n\n**Penting:** Jangan bayar sesiapa yang tiba-tiba muncul dan kata mereka boleh \"recover\" duit anda. Ini adalah **recovery scam** — penipuan kedua yang menyasarkan mangsa love scam.",
       },
-      {
-        heading: "Soalan Lazim Tentang Love Scam",
-        content:
-          "**Bolehkah saya dapat balik duit yang hilang?**\nIa bergantung kepada berapa cepat anda bertindak. Telefon bank anda dan 997 (dibuka 24 jam) secepat mungkin: lebih cepat mereka tahu, lebih tinggi peluang bank dapat bekukan akaun penerima. Pemulihan tidak pernah dijamin. Untuk pemindahan antarabangsa, hampir mustahil.\n\n**Adakah love scam hanya berlaku pada orang tua?**\nTidak. CCID melaporkan mangsa merangkumi semua peringkat umur dari 20-an hingga 60-an. Penipu menyesuaikan pendekatan mereka mengikut profil mangsa.\n\n**Apa beza love scam dan sugar daddy/baby scam?**\nLove scam melibatkan hubungan romantik palsu. Sugar scam melibatkan tawaran kewangan palsu (\"Saya bayar RM5,000 sebulan untuk perbualan\") yang memerlukan anda membayar \"yuran pendaftaran\" terlebih dahulu. Kedua-duanya adalah penipuan.\n\n**Bagaimana kalau penipu mengugut nak sebar gambar/video peribadi saya?**\nIni dipanggil **sextortion** dan ia adalah jenayah serius. JANGAN bayar — pembayaran tidak akan menghentikan mereka. Lapor kepada polis segera dan buat aduan kepada MCMC di aduan.mcmc.gov.my untuk membuang kandungan tersebut.",
-      },
     ],
   },
   {
@@ -801,7 +800,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaDescription:
       "Angry at a scammer? Posting their photo can backfire. Freeze their money, put their number and bank account on record, and warn others in 3 simple steps.",
     publishedAt: "2026-09-15",
-    updatedAt: "2026-09-15",
+    updatedAt: "2026-12-24",
     readingTime: "7 min read",
     excerpt:
       "Posting a scammer's face and bank account online feels like justice, but it rarely stops them and can put you on the wrong side of Malaysia's doxxing law. Here's the revenge that works: three steps, mostly copy and paste.",
@@ -903,7 +902,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "How ScamGuards helps",
         content:
-          "ScamGuards is a community-driven scam checker for Malaysia. It exists because its founder was scammed in a WhatsApp trading card group that claimed to filter out scammers. Every report someone submits makes the next person's check more useful.\n\nThe stakes are big. Malaysians lost about RM2.8 billion to scams in 2025, according to Bank Negara Malaysia's 2025 Annual Report ([Fintech News Malaysia](https://fintechnews.my/57531/cyber-security/malaysians-lost-rm2-8-billion-to-scams-in-2025-is-bnms-response-matching-the-crisis/)), and a lot of it starts with one number or bank account nobody thought to check.\n\nSo when you're angry, point that anger somewhere that works. **Call 997** first. Then [report the scammer on ScamGuards](/submit) by pasting the chat, and [check any seller before you pay](/search). If it happened to you, it isn't your fault, and you're far from powerless.",
+          "ScamGuards is a community-driven scam checker for Malaysia. It exists because its founder was scammed in a WhatsApp trading card group that claimed to filter out scammers. Every report someone submits makes the next person's check more useful.\n\nThe stakes are big. Malaysians lost RM2.97 billion to online scams in 2025 ([Home Ministry figures, Malay Mail](https://www.malaymail.com/news/malaysia/2026/11/17/malaysians-lost-rm695b-to-online-scams-since-2023-home-ministry-says/243564)), and a lot of it starts with one number or bank account nobody thought to check.\n\nSo when you're angry, point that anger somewhere that works. **Call 997** first. Then [report the scammer on ScamGuards](/submit) by pasting the chat, and [check any seller before you pay](/search). If it happened to you, it isn't your fault, and you're far from powerless.",
       },
     ],
   },
@@ -914,7 +913,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaDescription:
       "Geram kena tipu? Viralkan gambar scammer boleh makan diri. Bekukan duit, simpan nombor dan akaun bank mereka dalam rekod, dan beri amaran dalam 3 langkah.",
     publishedAt: "2026-09-15",
-    updatedAt: "2026-09-15",
+    updatedAt: "2026-12-24",
     readingTime: "6 minit bacaan",
     excerpt:
       "Viralkan muka dan akaun bank scammer memang puas hati, tapi jarang hentikan mereka, malah boleh buat anda sendiri kena di bawah undang-undang doxxing. Ini cara balas yang betul: tiga langkah, kebanyakannya salin dan tampal.",
@@ -1016,7 +1015,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Bagaimana ScamGuards membantu",
         content:
-          "ScamGuards ialah platform semakan scam berasaskan komuniti untuk Malaysia. Ia wujud kerana pengasasnya sendiri pernah kena tipu dalam group WhatsApp kad dagangan yang mendakwa menapis scammer. Setiap laporan yang dihantar menjadikan semakan orang seterusnya lebih berguna.\n\nTaruhannya besar. Rakyat Malaysia kerugian kira-kira RM2.8 bilion akibat scam pada 2025, menurut Laporan Tahunan 2025 Bank Negara Malaysia ([Fintech News Malaysia](https://fintechnews.my/57531/cyber-security/malaysians-lost-rm2-8-billion-to-scams-in-2025-is-bnms-response-matching-the-crisis/)), dan banyak daripadanya bermula dengan satu nombor atau akaun bank yang tidak disemak.\n\nJadi bila geram, salurkan ke tempat yang berkesan. **Telefon 997** dahulu. Kemudian [lapor scammer di ScamGuards](/submit) dengan menampal perbualan, dan [semak mana-mana penjual sebelum bayar](/search). Kalau ia berlaku kepada anda, itu bukan salah anda, dan anda bukannya tak berdaya.",
+          "ScamGuards ialah platform semakan scam berasaskan komuniti untuk Malaysia. Ia wujud kerana pengasasnya sendiri pernah kena tipu dalam group WhatsApp kad dagangan yang mendakwa menapis scammer. Setiap laporan yang dihantar menjadikan semakan orang seterusnya lebih berguna.\n\nTaruhannya besar. Rakyat Malaysia rugi RM2.97 bilion akibat scam dalam talian pada 2025 ([angka Kementerian Dalam Negeri, Malay Mail](https://www.malaymail.com/news/malaysia/2026/11/17/malaysians-lost-rm695b-to-online-scams-since-2023-home-ministry-says/243564)), dan banyak daripadanya bermula dengan satu nombor atau akaun bank yang tidak disemak.\n\nJadi bila geram, salurkan ke tempat yang berkesan. **Telefon 997** dahulu. Kemudian [lapor scammer di ScamGuards](/submit) dengan menampal perbualan, dan [semak mana-mana penjual sebelum bayar](/search). Kalau ia berlaku kepada anda, itu bukan salah anda, dan anda bukannya tak berdaya.",
       },
     ],
   },
@@ -1027,7 +1026,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaDescription:
       "Lost money to a scam in Malaysia? Free help for what comes next: 997 runs 24/7, AKPK for debt, a free loan check, fake recovery offers and who to talk to.",
     publishedAt: "2026-09-15",
-    updatedAt: "2026-09-15",
+    updatedAt: "2026-12-24",
     readingTime: "7 min read",
     excerpt:
       "Stopping the money comes first. After that come the bills, the debt, fake \"we can get your money back\" offers, and the shame. This guide shows you where to get free help.",
@@ -1097,7 +1096,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaDescription:
       "Kena scam dan hilang duit? Bantuan percuma selepas itu: talian 997 24 jam, AKPK untuk hutang, semak CCRIS percuma, tawaran pemulihan palsu dan tempat mengadu.",
     publishedAt: "2026-09-15",
-    updatedAt: "2026-09-15",
+    updatedAt: "2026-12-24",
     readingTime: "7 minit bacaan",
     excerpt:
       "Perkara pertama ialah menyekat duit. Selepas itu datang bil, hutang, tawaran palsu \"kami boleh dapatkan balik duit anda\", dan rasa malu. Panduan ini tunjuk di mana anda boleh dapat bantuan percuma.",

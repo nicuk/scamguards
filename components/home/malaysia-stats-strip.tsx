@@ -1,12 +1,15 @@
 "use client";
 
 import { useLanguage } from "@/lib/language-context";
+import { ANNUAL, ANNUAL_SOURCE, LOSS_INCREASE_2025_PERCENT, THREE_YEAR_LOSSES_BN } from "@/lib/scam-stats";
+
+const LOST_2025 = ANNUAL[2025].lossesBn;
 
 const stats = [
-  { value: "RM2.77B", labelEn: "Lost to scams (2025)", labelMs: "Kerugian penipuan (2025)" },
-  { value: "67,735", labelEn: "Cases in 2024", labelMs: "Kes pada 2024" },
-  { value: "+76%", labelEn: "Year-on-year increase", labelMs: "Peningkatan tahunan" },
-  { value: "RM5.62B", labelEn: "Total lost 2023-2025", labelMs: "Jumlah kerugian 2023-2025" },
+  { value: `RM${LOST_2025}B`, labelEn: "Lost to online scams (2025)", labelMs: "Kerugian scam dalam talian (2025)" },
+  { value: ANNUAL[2025].cases.toLocaleString("en-MY"), labelEn: "Cases in 2025", labelMs: "Kes pada 2025" },
+  { value: `+${LOSS_INCREASE_2025_PERCENT}%`, labelEn: "Losses vs 2024", labelMs: "Kerugian berbanding 2024" },
+  { value: `RM${THREE_YEAR_LOSSES_BN}B`, labelEn: "Total lost 2023-2025", labelMs: "Jumlah kerugian 2023-2025" },
 ];
 
 export function MalaysiaStatsStrip() {
@@ -17,8 +20,8 @@ export function MalaysiaStatsStrip() {
       <div className="container mx-auto px-4">
         <p className="text-center text-sm font-medium text-muted-foreground mb-4">
           {lang === "ms"
-            ? "Rakyat Malaysia kehilangan RM2.77 bilion kepada penipu pada 2025"
-            : "Malaysians lost RM2.77 billion to scammers in 2025"}
+            ? `Rakyat Malaysia kehilangan RM${LOST_2025} bilion akibat scam dalam talian pada 2025`
+            : `Malaysians lost RM${LOST_2025} billion to online scams in 2025`}
         </p>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 max-w-3xl mx-auto">
           {stats.map((s) => (
@@ -31,12 +34,12 @@ export function MalaysiaStatsStrip() {
         <p className="text-center text-[11px] text-muted-foreground/60 mt-3">
           {lang === "ms" ? "Sumber" : "Source"}:{" "}
           <a
-            href="https://www.malaymail.com/news/malaysia/2026/01/22/home-ministry-malaysias-online-fraud-surge-drains-rm277b-in-2025-the-highest-in-three-years/206298"
+            href={ANNUAL_SOURCE.url}
             target="_blank"
             rel="noopener noreferrer"
             className="underline hover:text-primary"
           >
-            Home Ministry / PDRM
+            {lang === "ms" ? "Kementerian Dalam Negeri, melalui Malay Mail" : "Home Ministry, via Malay Mail"}
           </a>
         </p>
       </div>

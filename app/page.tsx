@@ -40,17 +40,17 @@ const homeFAQs = [
   {
     question: "How does the AI scam checker work?",
     answer:
-      "Simply paste any phone number, email, or bank account into ScamGuards. Our AI instantly searches community scam reports and analyzes patterns to tell you if it's suspicious, safe, or unknown — with a confidence score.",
+      "Simply paste any phone number, email, or bank account into ScamGuards. We search the reports people have sent in, plus entries copied from public lists, and show you what was reported and how many separate people reported it. If nothing is found, it only means nobody has reported it here yet, not that it is safe.",
   },
   {
     question: "Is ScamGuards' AI scam checker free?",
     answer:
-      "Yes, 100% free! No sign-up, no credit card, no limits. Just paste the suspicious details and get instant AI-powered results. Our mission is to protect all Malaysians from scams.",
+      "Yes. Checking and reporting are free, with no sign-up and no credit card. The site is supported by labelled sponsor slots and donations.",
   },
   {
     question: "How do I check if someone is a scammer in Malaysia?",
     answer:
-      "Copy the phone number, email, bank account, or social media from the suspicious person. Paste it into ScamGuards' search box. Click 'Check Now' and our AI will instantly show you if there are any scam reports.",
+      "Copy the phone number, email, bank account, or social media from the suspicious person. Paste it into ScamGuards' search box. Click 'Check Now' and you will see any reports about it. Check PDRM's Semak Mule as well, because it covers cases reported to the police.",
   },
   {
     question: "How do I report a scammer?",
@@ -58,14 +58,14 @@ const homeFAQs = [
       "Click 'Report Scam', paste or type the scammer's details (phone, email, bank account), select the scam type, and submit. You can also paste your whole story and our AI will extract the details automatically!",
   },
   {
-    question: "What types of scams does ScamGuards detect?",
+    question: "What types of scams can I check or report on ScamGuards?",
     answer:
-      "ScamGuards' AI can detect all common scams in Malaysia: Macau scams, love scams, TCG/collectibles scams (Pokemon, One Piece cards), gold/silver scams, Shopee/Carousell scams, job scams, and more.",
+      "Any scam where you have a phone number, bank account or email. Reports cover Macau scams, love scams, trading card scams (Pokemon, One Piece), gold and silver scams, Shopee and Carousell sellers, job scams, loan scams and more.",
   },
   {
     question: "How much money do Malaysians lose to scams?",
     answer:
-      "According to PDRM and the Home Ministry, Malaysians lost RM2.77 billion to scams in 2025 — a 76% increase from RM1.57 billion in 2024. The three-year total from 2023 to 2025 exceeds RM5.62 billion. Investment scams cause the highest losses (RM1.37 billion in 2024), while phone scams (Macau scams) are the most common by case count.",
+      "Malaysians lost RM2.97 billion to online scams in 2025, up 89% from RM1.57 billion in 2024, according to a Home Ministry reply to Parliament in November 2026. Police recorded 66,204 cases in 2025. Fake investment schemes cause the biggest losses, while phone scams (telecommunications fraud, including Macau scams) are the most common by number of cases.",
   },
   {
     question: "Can I get my money back after being scammed?",

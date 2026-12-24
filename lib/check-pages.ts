@@ -346,9 +346,12 @@ const MAX_REQUESTS = 20;
  * Leaves out identifiers with an upheld dispute or removed by a moderator.
  * Returns null when the first read, the dispute read or the removal read
  * fails (logged), so callers can tell "no pages" from "could not read".
+ * With `scamType` (a reports.scam_type key), only identifiers with an active
+ * report of that type.
  */
 export async function fetchIndexableCheckPages(
-  limit: number = CHECK_PAGE_LIMIT
+  limit: number = CHECK_PAGE_LIMIT,
+  scamType?: string
 ): Promise<IndexableCheckPage[] | null> {
   try {
     // Without the dispute and removal lists nothing can be listed safely:
@@ -359,11 +362,13 @@ export async function fetchIndexableCheckPages(
 
     for (let request = 0; request < MAX_REQUESTS; request++) {
       const from = request * ROWS_PER_REQUEST;
-      const { data, error } = await supabase
+      let query = supabase
         .from("data_points")
         .select("type, normalized_value, created_at, reports!inner(status, created_at, description)")
         .in("type", Object.keys(DATA_TYPE_TO_CHECK_TYPE))
-        .eq("reports.status", "active")
+        .eq("reports.status", "active");
+      if (scamType) query = query.eq("reports.scam_type", scamType);
+      const { data, error } = await query
         .order("created_at", { ascending: false })
         .order("id", { ascending: true })
         .range(from, from + ROWS_PER_REQUEST - 1);

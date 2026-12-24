@@ -3,13 +3,13 @@ import Link from "next/link";
 import { ArrowRight, Shield } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { SCAM_TYPES } from "@/lib/scam-data";
-import { SITE_URL, generatePageGraphSchema, generateBreadcrumbSchema, generateItemListSchema } from "@/lib/seo-config";
+import { SITE_URL, generatePageGraphSchema, generateBreadcrumbSchema, generateItemListSchema, SHARE_IMAGES } from "@/lib/seo-config";
 import { jsonLdScript } from "@/lib/json-ld";
 
 export const metadata: Metadata = {
   title: "Common Scams in Malaysia - Know the Types | ScamGuards",
   description:
-    "The most common scams targeting Malaysians: Macau scams, love scams, TCG card scams, investment fraud, e-commerce, gold, loan scams (scam pinjaman) and Telegram job scams.",
+    "How common scams in Malaysia work: Macau, love, trading card, investment, e-commerce, gold, loan (scam pinjaman) and Telegram job scams.",
   keywords: [
     "scams in malaysia",
     "types of scams",
@@ -22,6 +22,7 @@ export const metadata: Metadata = {
     canonical: `${SITE_URL}/scams`,
   },
   openGraph: {
+    images: SHARE_IMAGES,
     title: "Common Scams in Malaysia | ScamGuards",
     description:
       "Learn about the most common scams targeting Malaysians and how to protect yourself.",

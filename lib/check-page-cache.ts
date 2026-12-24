@@ -5,6 +5,7 @@ import {
   isValidCanonicalIdentifier,
   type CheckType,
 } from "@/lib/utils/check-url";
+import { SCAM_TYPES } from "@/lib/scam-data";
 
 /**
  * Keeping the cached /check pages honest.
@@ -35,15 +36,23 @@ function revalidate(path: string, type: "page" | "layout" | undefined, reason: s
   }
 }
 
+/** Scam guides that list reported identifiers (reportedType in lib/scam-data.ts). */
+export const GUIDES_LISTING_REPORTS = SCAM_TYPES.filter((s) => s.reportedType).map(
+  (s) => `/scams/${s.slug}`
+);
+
 /**
  * After a moderator changes a report or a dispute: every page under /check
- * (each identifier's page, the index and its pagination) and the sitemap
- * rebuild on their next request. A moderator action can touch any of them
+ * (each identifier's page, the index and its pagination), the sitemap and
+ * the guides that list reported identifiers rebuild on their next request.
+ * A moderator action can touch any of them
  * (hiding a report, upholding a dispute), and it is rare, so clear them all.
  */
 export function refreshAllCheckPages(reason: string): void {
   revalidate("/check", "layout", reason);
   revalidate("/sitemap.xml", undefined, reason);
+  // Lists reported sellers too (components/reported-by-type.tsx)
+  for (const path of GUIDES_LISTING_REPORTS) revalidate(path, undefined, reason);
 }
 
 export interface DataPointRef {

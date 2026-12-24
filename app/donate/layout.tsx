@@ -1,5 +1,5 @@
 import { Metadata } from "next";
-import { SITE_URL } from "@/lib/seo-config";
+import { SITE_URL, SHARE_IMAGES } from "@/lib/seo-config";
 
 export const metadata: Metadata = {
   title: "Support ScamGuards - Donate | ScamGuards Malaysia",
@@ -10,6 +10,7 @@ export const metadata: Metadata = {
     canonical: `${SITE_URL}/donate`,
   },
   openGraph: {
+    images: SHARE_IMAGES,
     title: "Support ScamGuards Malaysia",
     description:
       "Your donation keeps ScamGuards free for all Malaysians. 100% goes to running costs.",

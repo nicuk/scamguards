@@ -331,9 +331,9 @@ export { scamTypeShortLabel };
 // SEO
 // ---------------------------------------------------------------------------
 
-// Malay first, for the search "senarai scammer" (the owner's choice). No
-// "| ScamGuards" suffix: the title is already longer than results show.
-export const LEADERBOARD_TITLE = "Senarai Scammer Malaysia: Nombor, Akaun Bank & Emel Paling Banyak Dilaporkan";
+// Malay first, for the search "senarai scammer" (the owner's choice), and
+// short enough (under 60 characters) for results to show whole, so no suffix.
+export const LEADERBOARD_TITLE = "Senarai Scammer Malaysia: Nombor & Akaun Bank Dilaporkan";
 export const LEADERBOARD_DESCRIPTION =
   "Senarai nombor, akaun bank & emel yang dilaporkan pengguna. Numbers, accounts & emails reported on ScamGuards; one user report can list one. Not verified.";
 

@@ -24,6 +24,12 @@ import { SCAM_TYPES, getScamBySlug, getAllScamSlugs } from "@/lib/scam-data";
 import { getBlogsForScam, getCheckLinksForScam } from "@/lib/internal-links";
 import { SITE_URL, generatePageGraphSchema, generateFAQSchema, generateBreadcrumbSchema } from "@/lib/seo-config";
 import { jsonLdScript } from "@/lib/json-ld";
+import { renderContent } from "@/app/blog/_components/article-content";
+import { ReportedByType } from "@/components/reported-by-type";
+
+// The card guide lists reported sellers, so every guide is at most 5 minutes
+// old; moderator changes clear it at once (refreshAllCheckPages).
+export const revalidate = 300;
 
 export function generateStaticParams() {
   return getAllScamSlugs().map((slug) => ({ slug }));
@@ -113,7 +119,7 @@ export default function ScamTypePage({
           {/* Hero + TLDR (GEO: definitive answer block for AI engines) */}
           <div className="mb-8">
             <div className="text-5xl mb-4">{scam.heroEmoji}</div>
-            <h1 className="text-3xl md:text-4xl font-bold mb-4">{scam.title} in Malaysia</h1>
+            <h1 className="text-3xl md:text-4xl font-bold mb-4">{scam.h1 ?? `${scam.title} in Malaysia`}</h1>
             <p className="tldr text-lg font-medium leading-relaxed mb-4">{scam.tldr}</p>
             {scam.stats && (
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-destructive/10 text-destructive text-sm font-medium">
@@ -155,6 +161,15 @@ export default function ScamTypePage({
               </Link>
             </CardContent>
           </Card>
+
+          {scam.sections?.map((section) => (
+            <section key={section.heading} className="mb-12">
+              <h2 className="text-2xl font-bold mb-4">{section.heading}</h2>
+              {renderContent(section.content)}
+            </section>
+          ))}
+
+          {scam.reportedType && <ReportedByType scamType={scam.reportedType} />}
 
           {/* How this scam works */}
           <section className="mb-12">
@@ -255,6 +270,12 @@ export default function ScamTypePage({
             <section id="bahasa-melayu" lang="ms-MY" className="mb-12 scroll-mt-24 border-t pt-10">
               <h2 className="text-2xl font-bold mb-4">{scam.ms.title} di Malaysia</h2>
               <p className="text-lg leading-relaxed mb-8">{scam.ms.tldr}</p>
+              {scam.ms.sections?.map((section) => (
+                <div key={section.heading} className="mb-8">
+                  <h3 className="text-xl font-bold mb-4">{section.heading}</h3>
+                  {renderContent(section.content)}
+                </div>
+              ))}
               <h3 className="text-xl font-bold mb-4">Bagaimana penipuan ini berlaku</h3>
               <ol className="list-decimal pl-6 space-y-2 mb-8 text-muted-foreground">
                 {scam.ms.howItWorks.map((step, i) => (

@@ -8,7 +8,14 @@ import { getLandingLinksForBlog, getScamsForBlog } from "@/lib/internal-links";
 import { SponsoredProjectsSection } from "@/components/home/sponsored-projects-section";
 import { StepFlow } from "@/components/blog/step-flow";
 import { ArticleFigures } from "@/components/blog/article-figures";
-import { SITE_URL, generatePageGraphSchema, generateArticleSchema, generateBreadcrumbSchema } from "@/lib/seo-config";
+import {
+  SITE_URL,
+  generatePageGraphSchema,
+  generateArticleSchema,
+  generateBreadcrumbSchema,
+  generateFAQSchema,
+} from "@/lib/seo-config";
+import { BLOG_ANSWERS } from "@/lib/blog-answers";
 import { jsonLdScript } from "@/lib/json-ld";
 import { renderContent } from "@/app/blog/_components/article-content";
 
@@ -70,6 +77,8 @@ export default function BlogPostPage({
   if (!post) notFound();
 
   const postUrl = `${SITE_URL}/blog/${post.slug}`;
+  const { answer, faqs, sources } = BLOG_ANSWERS[post.slug];
+  const malay = post.language === "ms";
   const relatedScams = getScamsForBlog(post.slug);
   const breadcrumbSchema = generateBreadcrumbSchema([
     { name: "Home", url: SITE_URL },
@@ -91,7 +100,7 @@ export default function BlogPostPage({
     postUrl,
     post.title,
     post.metaDescription,
-    [breadcrumbSchema, articleSchema]
+    [breadcrumbSchema, articleSchema, generateFAQSchema(faqs)]
   );
 
   return (
@@ -149,7 +158,16 @@ export default function BlogPostPage({
             )}
           </header>
 
-          {/* First thing after the title: every reader sees it, including the
+          {answer && (
+            <div className="mb-10 rounded-xl border-l-4 border-primary bg-primary/5 p-5">
+              <p className="mb-1 text-sm font-semibold text-primary">
+                {malay ? "Jawapan ringkas" : "Quick answer"}
+              </p>
+              <p className="text-lg leading-relaxed">{answer}</p>
+            </div>
+          )}
+
+          {/* Near the top, under the answer: every reader sees it, including the
               majority who never scroll far into a long guide */}
           <SponsoredProjectsSection placement="inline" className="mb-10" />
 
@@ -166,6 +184,40 @@ export default function BlogPostPage({
               </section>
             ))}
           </div>
+
+          <section className="mt-12 pt-8 border-t">
+            <h2 className="text-2xl font-bold mb-6">
+              {malay ? "Soalan lazim" : "Frequently asked questions"}
+            </h2>
+            <div className="space-y-6">
+              {faqs.map((faq) => (
+                <div key={faq.question}>
+                  <h3 className="font-semibold mb-1">{faq.question}</h3>
+                  <p className="text-muted-foreground">{faq.answer}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="mt-12 pt-8 border-t">
+            <h2 className="text-xl font-bold mb-4">
+              {malay ? "Laman rasmi" : "Official websites"}
+            </h2>
+            <ul className="space-y-1">
+              {sources.map((source) => (
+                <li key={source.url}>
+                  <a
+                    href={source.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[44px] items-center text-primary underline underline-offset-4 hover:no-underline"
+                  >
+                    {source.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
 
           {/* CTAs */}
           <div className="mt-12 pt-8 border-t">

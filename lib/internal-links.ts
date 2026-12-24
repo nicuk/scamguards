@@ -186,7 +186,10 @@ export function getCheckLinksForScam(scamSlug: string): InternalLink[] {
 // Blog posts whose subject maps to a specific scam guide or landing page
 // beyond the default set.
 const BLOG_EXTRA_LINKS: Record<string, string[]> = {
-  "whatsapp-scammer-malaysia-how-to-check": ["/scams/telegram-job-scam"],
+  "whatsapp-scammer-malaysia-how-to-check": ["/semak-mule-vs-scamguards", "/scams/telegram-job-scam"],
+  "semak-nombor-telefon-scammer-malaysia": ["/semak-mule-vs-scamguards"],
+  "shopee-carousell-scams-malaysia": ["/semak-mule-vs-scamguards"],
+  "how-to-spot-tcg-scam-malaysia": ["/scams/tcg-collectibles-scam"],
   "scam-victim-help-malaysia": ["/scams/loan-scam"],
   "bantuan-mangsa-scam-malaysia": ["/scams/loan-scam"],
   "how-to-get-money-back-scammed-malaysia": ["/scams/loan-scam", "/scams/telegram-job-scam"],

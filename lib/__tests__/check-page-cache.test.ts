@@ -16,6 +16,7 @@ vi.mock("next/cache", () => ({
 
 import {
   CHECK_RETRY_AFTER_FAILURE_SECONDS,
+  GUIDES_LISTING_REPORTS,
   checkPathsFor,
   keepCheckPageShortLived,
   refreshAllCheckPages,
@@ -35,13 +36,19 @@ describe("refreshAllCheckPages", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/sitemap.xml");
   });
 
+  it("clears the guides that list reported sellers, so a hidden one goes at once", () => {
+    refreshAllCheckPages("admin_verify");
+    expect(GUIDES_LISTING_REPORTS).toEqual(["/scams/tcg-collectibles-scam"]);
+    expect(revalidatePath).toHaveBeenCalledWith("/scams/tcg-collectibles-scam");
+  });
+
   it("never throws: the moderator's change is already saved", () => {
     revalidatePath.mockImplementation(() => {
       throw new Error("static generation store missing");
     });
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(() => refreshAllCheckPages("admin_delete")).not.toThrow();
-    expect(errors).toHaveBeenCalledTimes(2);
+    expect(errors).toHaveBeenCalledTimes(3);
     errors.mockRestore();
   });
 });

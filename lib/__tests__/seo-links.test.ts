@@ -75,7 +75,7 @@ describe("internal links", () => {
 });
 
 describe("landing page content", () => {
-  it("is bilingual and cites only official (gov.my) sources", () => {
+  it("is bilingual and cites only official (gov.my) sources, or hosts the page declares", () => {
     for (const page of LANDING_PAGES) {
       expect(page.ms.sections.length).toBeGreaterThan(0);
       expect(page.en.sections.length).toBeGreaterThan(0);
@@ -83,7 +83,12 @@ describe("landing page content", () => {
       expect(page.en.faqs.length).toBeGreaterThan(0);
       const text = JSON.stringify(page);
       const external = Array.from(text.matchAll(/https:\/\/([^/"\s)]+)/g)).map((m) => m[1]);
-      for (const host of external) expect(host, page.slug).toMatch(/\.gov\.my$/);
+      for (const host of external) {
+        if (page.outsideHosts?.includes(host)) continue;
+        expect(host, page.slug).toMatch(/\.gov\.my$/);
+      }
+      // A declared host nobody links to is a leftover
+      for (const host of page.outsideHosts ?? []) expect(external, page.slug).toContain(host);
       // "verified" may only appear as "not individually verified"
       expect(text.replace(/not individually verified/gi, "")).not.toMatch(/verified/i);
     }

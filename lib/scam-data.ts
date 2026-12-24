@@ -1,7 +1,18 @@
+import type { SCAM_TYPES as SCAM_TYPE_KEYS } from "@/lib/constants";
+import { BY_TYPE_SOURCE } from "@/lib/scam-stats";
+
+/** An extra part of a guide. `content` uses the blog's light markup. */
+export interface ScamGuideSection {
+  heading: string;
+  content: string;
+}
+
 /** The Bahasa Melayu version of a guide, shown below the English one. */
 export interface ScamTypeMalay {
   title: string;
   tldr: string;
+  /** Shown before "how this scam works". */
+  sections?: ScamGuideSection[];
   howItWorks: string[];
   redFlags: string[];
   whatToDo: string[];
@@ -11,6 +22,8 @@ export interface ScamTypeMalay {
 export interface ScamType {
   slug: string;
   title: string;
+  /** Page heading when "<title> in Malaysia" is not what people search for. */
+  h1?: string;
   metaTitle: string;
   metaDescription: string;
   heroEmoji: string;
@@ -21,6 +34,13 @@ export interface ScamType {
    */
   stats?: string;
   what: string;
+  /** Shown before "How This Scam Works". */
+  sections?: ScamGuideSection[];
+  /**
+   * A report scam_type key (lib/constants.ts). When set, the page lists the
+   * newest identifiers reported under that type, live from the database.
+   */
+  reportedType?: keyof typeof SCAM_TYPE_KEYS;
   howItWorks: string[];
   redFlags: string[];
   whatToDo: string[];
@@ -35,7 +55,7 @@ export interface ScamType {
 }
 
 // Date of the last content change to the six original guides (git log).
-const ORIGINAL_GUIDES_UPDATED = "2026-09-15";
+const ORIGINAL_GUIDES_UPDATED = "2026-12-24";
 
 export const SCAM_TYPES: ScamType[] = [
   {
@@ -45,8 +65,8 @@ export const SCAM_TYPES: ScamType[] = [
     metaDescription:
       "Learn how Macau scams work in Malaysia. Scammers impersonate police, bank officers, or court officials to steal your money. Know the red flags and report scammers.",
     heroEmoji: "📞",
-    tldr: "A Macau scam is a phone call from someone impersonating police, bank officers, or government officials who demand you transfer money to a \"safe account.\" It is the most common scam type in Malaysia, with 28,698 telecommunication fraud cases and RM715.7 million in losses reported in 2024 alone.",
-    stats: "28,698 cases in 2024 · RM715.7 million lost · Most common scam type in Malaysia (Source: CCID/PDRM)",
+    tldr: "A Macau scam is a phone call from someone impersonating police, bank officers, or government officials who demand you transfer money to a \"safe account.\" Police count these calls under telecommunications fraud, the most common online crime in Malaysia: 28,698 cases and RM715.7 million lost from January to November 2025.",
+    stats: "28,698 telecommunications fraud cases · RM715.7 million lost, January to November 2025 (Source: PDRM)",
     what: "A Macau scam is when criminals call you pretending to be police officers, bank officials, court officers, or government agencies like LHDN (tax) or KWSP. They claim you're involved in money laundering, have unpaid taxes, or a warrant for your arrest — then pressure you to transfer money to a \"safe account\" to clear your name.",
     howItWorks: [
       "You receive an unexpected call from someone claiming to be from the police, bank, LHDN, or court",
@@ -70,10 +90,8 @@ export const SCAM_TYPES: ScamType[] = [
       "Report the phone number on ScamGuards so others are warned",
       "Tell your family and friends about the call so they don't fall for it",
     ],
-    realExample:
-      "A retiree in Penang lost RM400,000 after receiving a call from someone claiming to be a \"Sergeant\" from Bukit Aman. They told her that her IC was used to open bank accounts for drug trafficking and she needed to transfer her life savings to a \"Bank Negara protection account\" within 2 hours or face arrest.",
     sources: [
-      { label: "CCID Scam Statistics 2024", url: "https://www.scoop.my/news/276554/malaysia-suffers-rm2-7bil-losses-from-online-scams-in-11-months-reveals-ccid/" },
+      { label: BY_TYPE_SOURCE.label, url: BY_TYPE_SOURCE.url },
       { label: "PDRM Commercial Crime Division", url: "https://www.rmp.gov.my/" },
       { label: "BNM Fraud Alerts", url: "https://www.bnm.gov.my/financial-consumer-alert-list" },
     ],
@@ -107,80 +125,163 @@ export const SCAM_TYPES: ScamType[] = [
   {
     slug: "tcg-collectibles-scam",
     title: "TCG & Collectibles Scam",
-    metaTitle:
-      "TCG Card Scams Malaysia: One Piece & Pokemon | ScamGuards",
+    h1: "One Piece & Pokemon Card Scams in Malaysia",
+    metaTitle: "One Piece & Pokemon Card Scams in Malaysia | ScamGuards",
     metaDescription:
-      "Protect yourself from fake TCG sellers in Malaysia. Scammers on WhatsApp groups, Carousell & Facebook sell fake One Piece, Pokemon cards and never deliver. Check sellers first.",
+      "How to check a One Piece or Pokemon card seller in Malaysia before you pay, the red flags, and recently reported sellers. Cara semak penjual kad.",
     heroEmoji: "🃏",
-    tldr: "TCG scams target buyers of One Piece, Pokemon, and Dragon Ball cards on WhatsApp groups, Carousell, and Facebook Marketplace. Scammers post stolen photos of rare cards, collect bank transfers, and disappear. E-commerce fraud accounted for 14,881 cases and RM123.7 million in losses in Malaysia in 2024.",
-    stats: "14,881 e-commerce fraud cases in 2024 · RM123.7 million lost · WhatsApp groups and Carousell are top platforms (Source: CCID/PDRM)",
-    what: "TCG (Trading Card Game) and collectibles scams target fans of One Piece, Pokemon, Dragon Ball, and other card games. Scammers create fake seller profiles on WhatsApp groups, Facebook Marketplace, and Carousell, offering rare cards at attractive prices. After you pay, the cards never arrive — or you receive cheap fakes.",
+    tldr: "In a card scam, a seller takes your bank transfer for a One Piece, Pokemon or other trading card, then sends nothing or sends a fake. Before you pay, check the seller's phone number and bank account on ScamGuards and PDRM's Semak Mule, ask for a live video of the exact card, and pay on meetup or through a platform's own checkout.",
+    what: "TCG (trading card game) and collectibles scams happen mostly where the only way to pay is a direct bank transfer: WhatsApp groups, Facebook groups and marketplace chats. The seller posts photos of a card they don't have, or takes 'pre-orders' for boxes that never arrive. We found no separate police figure for card scams in Malaysia.",
+    reportedType: "collectibles_scam",
+    sections: [
+      {
+        heading: "How to Check a Card Seller Before You Pay",
+        content:
+          "1. **Ask for the bank account number before you agree to buy.** You need it to check it, and a real seller has no reason to hold it back.\n2. **Search the phone number and the account** on [ScamGuards](/search), then on PDRM's [Semak Mule](https://semakmule.rmp.gov.my/). They hold different reports.\n3. **Compare the names.** The name your bank app shows should match the person you are dealing with.\n4. **Ask for a live video call or a fresh video** of the exact card, front and back, next to a paper with your name and today's date.\n5. **Search the photos.** Run them through Google Lens to see if they came from another listing.\n6. **Choose how you pay.** Meet up and inspect the card, or use a platform's own checkout. On Carousell that means the **Buy** button, which comes with Buyer Protection.\n\nFinding no reports does not make a seller safe. It only means nobody has reported them yet.",
+      },
+      {
+        heading: "Pre-Orders: The Riskiest Way to Buy",
+        content:
+          "With a pre-order you pay weeks before anyone expects a delivery, so a scammer has time to collect from many buyers before the first one complains.\n\nIt has happened across the border. In 2024 a man in Singapore was jailed after taking nearly S$115,000 from 25 Carousell users for Pokemon and One Piece cards ([Malay Mail](https://www.malaymail.com/news/singapore/2024/07/05/jail-for-man-who-cheated-around-rm345000-from-carousell-users-who-pre-ordered-pokemon-one-piece-trading-cards/142771)).\n\nIf you do pre-order, buy from a shop with a physical address, pay by card or platform checkout, and never pay the full price into a personal account.",
+      },
+      {
+        heading: "How to Spot a Fake Card",
+        content:
+          "No single test settles it, so compare the card side by side with one you know is genuine. The grading company CGC examined a counterfeit One Piece card and found these differences ([CGC](https://www.cgccards.com/news/article/13180/)):\n\n- **The text.** It was larger and bolder than on the real card. Odd fonts and spelling mistakes are among the clearest signs of a fake.\n- **The stamp.** Real One Piece cards have a small, nearly transparent 'One Piece Card Game' stamp in the bottom left corner. On the fake it was printed harshly and was not transparent.\n- **The texture and artwork.** The texture was too uniform and the picture had less detail.\n\nFor an expensive card, ask for one that is already graded, and look up its certificate number on the grading company's own website.",
+      },
+    ],
     howItWorks: [
-      "Scammer joins popular TCG WhatsApp groups or Facebook communities posing as a trusted seller",
-      "They post photos of rare, high-value cards (often stolen photos from real sellers)",
-      "They offer prices that seem like a good deal but not suspiciously cheap",
-      "They insist on direct bank transfer instead of platform-protected payment",
-      "After receiving payment, they block you and disappear from the group",
+      "The scammer joins card groups on WhatsApp or Facebook, or lists on a marketplace, and poses as a collector or shop",
+      "They post photos of cards or sealed boxes, often taken from another seller's listing",
+      "The price is good, but not so low that it looks suspicious",
+      "They ask for a direct bank transfer, or a deposit to 'reserve' the card",
+      "After you pay they delay with excuses, then block you and leave the group",
     ],
     redFlags: [
-      "Seller insists on bank transfer instead of COD or platform payment protection",
-      "Brand new account with no reviews or transaction history",
-      "Prices that are significantly below market value for rare cards",
-      "Seller uses stock photos or images easily found on Google",
-      "Refuses to do video call showing the actual cards",
-      "Pressures you to pay quickly because \"many people are interested\"",
-      "WhatsApp group admins claim to \"filter scammers\" but have no verification process",
+      "Bank transfer only: no meetup, no cash on delivery, no platform checkout",
+      "The account name doesn't match the seller, or a new account is given each time",
+      "They won't do a video call or show the card with your name beside it",
+      "A new profile, or one with no past sales you can check with a real buyer",
+      "Pressure to pay now because 'others are asking'",
+      "A pre-order that needs full payment weeks ahead into a personal account",
+      "A group admin says sellers are screened but can't tell you how",
     ],
     whatToDo: [
-      "Always check the seller's phone number or bank account on ScamGuards before paying",
-      "Use COD (Cash on Delivery) for high-value cards whenever possible",
-      "Buy through platforms with buyer protection (Shopee, Carousell with escrow)",
-      "Ask for a video call where the seller shows the cards with your name written on paper",
-      "Report the scammer's details on ScamGuards to protect other collectors",
+      "Check the seller's phone number and bank account on ScamGuards and Semak Mule before paying",
+      "Meet up and inspect the card, or pay through a platform's own checkout",
+      "Ask for a live video of the exact card with your name and today's date",
+      "If you already paid, call your bank's fraud line and 997 straight away, then make a police report",
+      "Keep the chat, the listing, the transfer receipt and the account number",
+      "Report the seller's number and account on ScamGuards so the next collector is warned",
     ],
     realExample:
-      "The founder of ScamGuards was scammed while buying in a WhatsApp group called \"COZ on One Piece\" — a community for One Piece TCG collectors. The group claimed to filter out scammers, but a seller collected payment and never delivered. This experience directly led to the creation of ScamGuards.",
+      "The founder of ScamGuards was scammed while buying in a WhatsApp group called \"COZ on One Piece\", a community for One Piece card collectors. The group claimed to filter out scammers, but a seller collected payment and never delivered. ScamGuards was built because of it.",
     sources: [
-      { label: "CCID E-commerce Fraud Statistics 2024", url: "https://www.scoop.my/news/276554/malaysia-suffers-rm2-7bil-losses-from-online-scams-in-11-months-reveals-ccid/" },
-      { label: "MCMC Scam Content Removal Report", url: "https://freemalaysiatoday.com/category/nation/2024/09/03/32600-fraud-scam-posts-removed-by-mcmc-this-year" },
+      { label: "PDRM: Semak Mule", url: "https://semakmule.rmp.gov.my/" },
+      { label: "MyGOV: NSRC 997 Hotline", url: "https://www.malaysia.gov.my/en/topics/nsrc-997-hotline" },
+      { label: "CGC Cards: counterfeit One Piece card alert", url: "https://www.cgccards.com/news/article/13180/" },
+      { label: "Malay Mail (Jul 2024): jail for Pokemon and One Piece card pre-order scam in Singapore", url: "https://www.malaymail.com/news/singapore/2024/07/05/jail-for-man-who-cheated-around-rm345000-from-carousell-users-who-pre-ordered-pokemon-one-piece-trading-cards/142771" },
     ],
     faqs: [
       {
-        question: "Are WhatsApp TCG groups safe to buy from?",
+        question: "How do I check if a One Piece or Pokemon card seller is a scammer?",
         answer:
-          "Not necessarily. Most WhatsApp groups have no real verification process for sellers, even if they claim to. Always check the seller's bank account or phone number on ScamGuards before transferring money.",
+          "Search their phone number and bank account number on ScamGuards and on PDRM's Semak Mule before you pay. Then ask for a live video of the exact card with your name beside it. If they refuse, or only accept a bank transfer, don't buy.",
       },
       {
-        question: "How do I verify if a card is real before buying?",
+        question: "Are WhatsApp and Facebook card groups safe to buy from?",
         answer:
-          "Ask for a video showing the card's texture, holographic elements, and the back pattern. Request the seller write your name on paper next to the card. Compare with verified images from official TCG databases.",
+          "Treat every seller there as a stranger. You usually pay straight into someone's bank account, with no platform holding the money. A group rule against scammers does not protect your payment.",
       },
       {
-        question: "I bought fake cards. Can I get a refund?",
+        question: "The seller took my money and blocked me. What do I do?",
         answer:
-          "If you paid through a platform with buyer protection, file a dispute immediately. If you used bank transfer, report to your bank and file a police report. Report the seller on ScamGuards to warn others.",
+          "Call your bank's fraud line and the National Scam Response Centre on 997 as soon as possible; 997 is open 24 hours a day. Then make a police report with the chat, the receipt and the account number. Getting the money back is never guaranteed, but calling early gives you the best chance.",
+      },
+      {
+        question: "I received fake cards. Can I get a refund?",
+        answer:
+          "If you paid through a platform's checkout, open a refund request before you confirm you received the item, with photos next to a genuine card. If you paid by bank transfer, call your bank and 997 and make a police report.",
       },
     ],
-    updatedAt: ORIGINAL_GUIDES_UPDATED,
+    updatedAt: "2026-12-24",
     keywords: [
-      "tcg scam malaysia",
-      "one piece card scam",
+      "one piece card scam malaysia",
       "pokemon card scam malaysia",
-      "fake tcg seller",
-      "whatsapp group scam cards",
+      "tcg scam malaysia",
+      "one piece card scammer",
+      "scammer kad pokemon",
+      "scam kad one piece",
+      "check card seller malaysia",
       "carousell card scammer",
+      "fake one piece card",
       "collectibles scam malaysia",
     ],
+    ms: {
+      title: "Scam Kad One Piece & Pokemon",
+      tldr: "Dalam scam kad, penjual menerima transfer bank anda untuk kad One Piece, Pokemon atau kad lain, kemudian tidak menghantar apa-apa atau menghantar kad palsu. Sebelum bayar, semak nombor telefon dan akaun bank penjual di ScamGuards dan Semak Mule PDRM, minta video langsung kad yang sebenar, dan bayar semasa jumpa atau melalui checkout platform.",
+      sections: [
+        {
+          heading: "Cara semak penjual kad sebelum bayar",
+          content:
+            "1. **Minta nombor akaun bank sebelum setuju membeli.** Anda perlukannya untuk membuat semakan, dan penjual sebenar tiada sebab untuk menyembunyikannya.\n2. **Cari nombor telefon dan akaun itu** di [ScamGuards](/search), kemudian di [Semak Mule PDRM](https://semakmule.rmp.gov.my/). Laporan di kedua-duanya berbeza.\n3. **Bandingkan nama.** Nama yang dipaparkan aplikasi bank anda patut sepadan dengan orang yang anda berurusan.\n4. **Minta video call atau video baharu** kad itu, depan dan belakang, di sebelah kertas yang tertulis nama anda dan tarikh hari ini.\n5. **Cari gambar itu** di Google Lens untuk lihat sama ada ia diambil daripada iklan lain.\n6. **Pilih cara bayar.** Jumpa dan periksa kad, atau guna checkout platform. Di Carousell, itu bermaksud butang **Buy**, yang disertakan dengan Buyer Protection.\n\nTiada laporan tidak bermakna penjual itu selamat. Ia cuma bermakna belum ada sesiapa melaporkannya.",
+        },
+        {
+          heading: "Pre-order: cara beli yang paling berisiko",
+          content:
+            "Untuk pre-order, anda membayar berminggu-minggu sebelum kad dijangka sampai. Penipu sempat mengutip wang daripada ramai pembeli sebelum orang pertama mengadu.\n\nPada 2024, seorang lelaki di Singapura dipenjara selepas mengambil hampir S$115,000 daripada 25 pengguna Carousell untuk kad Pokemon dan One Piece ([Malay Mail](https://www.malaymail.com/news/singapore/2024/07/05/jail-for-man-who-cheated-around-rm345000-from-carousell-users-who-pre-ordered-pokemon-one-piece-trading-cards/142771)).\n\nJika mahu pre-order, beli daripada kedai yang ada alamat fizikal, dan jangan bayar harga penuh ke akaun peribadi.",
+        },
+      ],
+      howItWorks: [
+        "Penipu menyertai kumpulan kad di WhatsApp atau Facebook, atau membuat iklan, dan menyamar sebagai pengumpul atau kedai",
+        "Mereka memuat naik gambar kad atau kotak yang belum dibuka, selalunya diambil daripada iklan orang lain",
+        "Harganya menarik, tetapi tidak terlalu murah sampai nampak mencurigakan",
+        "Mereka minta transfer bank terus, atau deposit untuk 'tempah' kad",
+        "Selepas anda bayar, mereka beri alasan, kemudian block anda dan keluar dari kumpulan",
+      ],
+      redFlags: [
+        "Hanya terima transfer bank: tiada jumpa, tiada COD, tiada checkout platform",
+        "Nama akaun tidak sepadan dengan penjual, atau akaun bertukar setiap kali",
+        "Enggan video call atau tunjuk kad bersama nama anda",
+        "Profil baharu, atau tiada jualan lepas yang boleh disahkan dengan pembeli sebenar",
+        "Mendesak anda bayar segera kerana 'ramai lagi tanya'",
+        "Pre-order yang minta bayaran penuh awal ke akaun peribadi",
+      ],
+      whatToDo: [
+        "Semak nombor telefon dan akaun bank penjual di ScamGuards dan Semak Mule sebelum bayar",
+        "Jumpa dan periksa kad, atau bayar melalui checkout platform",
+        "Jika sudah bayar, telefon talian penipuan bank anda dan 997 dengan segera, kemudian buat laporan polis",
+        "Simpan perbualan, iklan, resit transfer dan nombor akaun",
+        "Laporkan nombor dan akaun penjual di ScamGuards supaya pengumpul lain diberi amaran",
+      ],
+      faqs: [
+        {
+          question: "Macam mana nak semak penjual kad Pokemon atau One Piece itu scammer?",
+          answer:
+            "Cari nombor telefon dan nombor akaun bank mereka di ScamGuards dan Semak Mule PDRM sebelum bayar. Kemudian minta video langsung kad itu bersama nama anda. Jika mereka enggan, atau hanya terima transfer bank, jangan beli.",
+        },
+        {
+          question: "Penjual kad sudah ambil duit dan block saya. Apa nak buat?",
+          answer:
+            "Telefon talian penipuan bank anda dan 997 secepat mungkin; 997 dibuka 24 jam sehari. Kemudian buat laporan polis dengan perbualan, resit dan nombor akaun. Wang tidak dijamin dapat balik, tetapi bertindak awal memberi peluang terbaik.",
+        },
+        {
+          question: "Selamat ke beli kad dalam group WhatsApp?",
+          answer:
+            "Anggap setiap penjual di situ sebagai orang yang tidak dikenali. Anda biasanya bayar terus ke akaun bank seseorang, tanpa platform yang memegang wang itu.",
+        },
+      ],
+    },
   },
   {
     slug: "love-scam",
     title: "Love Scam",
-    metaTitle: "Love Scam Malaysia - How Romance Scams Work & How to Report | ScamGuards",
+    metaTitle: "Love Scam Malaysia: Signs & How to Report | ScamGuards",
     metaDescription:
-      "Love scams are the #1 scam in Malaysia by money lost. Learn how romance scammers operate, the warning signs, and how to check suspicious profiles. Free AI scam checker.",
+      "How love scams work in Malaysia, the warning signs, how to check a profile or phone number, and what to do if you already sent money.",
     heroEmoji: "💔",
-    tldr: "A love scam is when a scammer builds a fake romantic relationship with you online, then asks for money. In Malaysia, 978 love scam cases were reported in 2024 with RM43.7 million in losses — but the real figure is likely much higher because many victims don't report due to shame. The average loss per victim is among the highest of any scam type.",
-    stats: "978 reported cases in 2024 · RM43.7 million lost · Average loss ~RM44,700 per victim (Source: CCID/PDRM)",
+    tldr: "A love scam is when a scammer builds a fake romantic relationship with you online, then asks for money. Police recorded 978 love scam cases in Malaysia from January to November 2025, with RM43.7 million lost. That is about RM44,700 per case, and it counts only the people who came forward.",
+    stats: "978 cases · RM43.7 million lost, January to November 2025 · About RM44,700 per case (Source: PDRM)",
     what: "A love scam (romance scam) is when a scammer creates a fake online identity to build a romantic relationship with you. Over weeks or months, they gain your trust and affection — then start asking for money. They may claim to need funds for emergencies, travel to visit you, medical bills, or business opportunities. Victims often lose hundreds of thousands of ringgit.",
     howItWorks: [
       "Scammer contacts you on dating apps, Facebook, Instagram, or even WhatsApp with an attractive profile",
@@ -205,10 +306,8 @@ export const SCAM_TYPES: ScamType[] = [
       "Report to police and your bank if you've already sent money",
       "Report the scammer's details on ScamGuards to protect others",
     ],
-    realExample:
-      "A woman in KL lost RM1.2 million to a man she met on a dating app who claimed to be a British engineer working on an oil rig. Over 8 months, he asked for money for \"medical bills\", \"customs fees\" for a package, and an \"investment opportunity\". He was actually part of a scam syndicate operating from Southeast Asia.",
     sources: [
-      { label: "CCID Love Scam Statistics 2024", url: "https://www.scoop.my/news/276554/malaysia-suffers-rm2-7bil-losses-from-online-scams-in-11-months-reveals-ccid/" },
+      { label: BY_TYPE_SOURCE.label, url: BY_TYPE_SOURCE.url },
       { label: "PDRM Online Scam Syndicate Busts", url: "https://www.malaymail.com/news/malaysia/2024/12/17/police-bust-up-40-groups-running-online-scams-from-malaysia-collar-426-suspects/160241" },
     ],
     faqs: [
@@ -242,12 +341,12 @@ export const SCAM_TYPES: ScamType[] = [
     slug: "investment-scam",
     title: "Investment Scam",
     metaTitle:
-      "Investment Scam Malaysia - Forex, Crypto & Ponzi Schemes | ScamGuards",
+      "Investment Scam Malaysia: Forex, Crypto, Ponzi | ScamGuards",
     metaDescription:
-      "Investment scams in Malaysia promise guaranteed returns through forex, crypto, or gold schemes. Learn to spot fake investment platforms and report scammers. Free AI checker.",
+      "Investment scams in Malaysia promise guaranteed returns from forex, crypto or gold. How to spot a fake platform, check it with SC and BNM, and report it.",
     heroEmoji: "📈",
-    tldr: "Investment scams promise guaranteed returns through forex, crypto, or Ponzi schemes. They are the deadliest scam type in Malaysia by money lost — 9,296 cases with RM1.37 billion in losses in 2024. That's more money lost than all other scam types combined. If someone promises guaranteed returns, it's a scam.",
-    stats: "9,296 cases in 2024 · RM1.37 billion lost · Highest financial loss of any scam type in Malaysia (Source: CCID/PDRM)",
+    tldr: "Investment scams promise guaranteed returns through forex, crypto, or Ponzi schemes. They cost Malaysians more than any other online scam: 9,296 cases and over RM1.37 billion lost from January to November 2025, about half of everything lost to online scams in that period. If someone promises guaranteed returns, treat it as a scam.",
+    stats: "9,296 cases · Over RM1.37 billion lost, January to November 2025 · Highest losses of any type (Source: PDRM)",
     what: "Investment scams promise unrealistically high returns with little or no risk. In Malaysia, these commonly take the form of forex trading schemes, cryptocurrency platforms, gold investment programs, or Ponzi/pyramid structures. Scammers create professional-looking websites and apps, show fake profit screenshots, and use \"successful\" investors (often paid actors) to recruit victims.",
     howItWorks: [
       "You see an ad on social media or get invited by a friend to an \"exclusive\" investment opportunity",
@@ -272,12 +371,10 @@ export const SCAM_TYPES: ScamType[] = [
       "Report to BNM if it involves banking or money lending",
       "Report the scammer's details on ScamGuards to warn others",
     ],
-    realExample:
-      "A crypto investment platform promoted heavily on Malaysian TikTok and Instagram promised 15% monthly returns. Thousands invested after seeing \"proof\" of withdrawals from early investors. After collecting over RM50 million, the platform suddenly required a \"30% tax deposit\" to withdraw — then the website went offline and the operators vanished.",
     sources: [
       { label: "Securities Commission Malaysia Investor Alert", url: "https://www.sc.com.my/investor-alert-list" },
       { label: "BNM Financial Consumer Alert", url: "https://www.bnm.gov.my/financial-consumer-alert-list" },
-      { label: "CCID Investment Fraud Statistics", url: "https://www.scoop.my/news/276554/malaysia-suffers-rm2-7bil-losses-from-online-scams-in-11-months-reveals-ccid/" },
+      { label: BY_TYPE_SOURCE.label, url: BY_TYPE_SOURCE.url },
     ],
     faqs: [
       {
@@ -315,8 +412,8 @@ export const SCAM_TYPES: ScamType[] = [
     metaDescription:
       "Avoid online shopping scams on Shopee, Carousell, Facebook Marketplace & Lazada in Malaysia. Learn to spot fake sellers, check before you buy. Free AI scam checker.",
     heroEmoji: "🛒",
-    tldr: "E-commerce scams are fake sellers on Shopee, Carousell, Facebook Marketplace, and Lazada who take your money and never deliver. In 2024, Malaysia recorded 14,881 e-commerce fraud cases with RM123.7 million lost. The number one rule: never pay outside the platform's payment protection system.",
-    stats: "14,881 cases in 2024 · RM123.7 million lost · Second most common scam type by case count (Source: CCID/PDRM)",
+    tldr: "E-commerce scams are fake sellers on Shopee, Carousell, Facebook Marketplace, and Lazada who take your money and never deliver. Police recorded 14,881 e-commerce fraud cases from January to November 2025, with RM123.7 million lost. The number one rule: never pay outside the platform's payment protection system.",
+    stats: "14,881 cases · RM123.7 million lost, January to November 2025 · Second most common type (Source: PDRM)",
     what: "E-commerce scams involve fake sellers on platforms like Shopee, Lazada, Carousell, Facebook Marketplace, and Mudah. They list products (often electronics, branded goods, or concert tickets) at attractive prices, collect payment, and either send nothing, send a fake/broken item, or send a completely different product.",
     howItWorks: [
       "Scammer creates a listing for a popular product at a price just below market (not suspiciously cheap)",
@@ -341,10 +438,8 @@ export const SCAM_TYPES: ScamType[] = [
       "File a dispute through the platform if you receive a wrong or fake item",
       "Report the seller on ScamGuards to warn others",
     ],
-    realExample:
-      "A university student in Johor Bahru found a PS5 on Carousell for RM1,800 (normal price RM2,500). The seller convinced him to pay via bank transfer \"to avoid platform fees\". After transferring the money, the seller blocked him. The same seller had scammed 12 other people using different names but the same bank account.",
     sources: [
-      { label: "CCID E-commerce Fraud Data 2024", url: "https://www.scoop.my/news/276554/malaysia-suffers-rm2-7bil-losses-from-online-scams-in-11-months-reveals-ccid/" },
+      { label: BY_TYPE_SOURCE.label, url: BY_TYPE_SOURCE.url },
       { label: "Free Malaysia Today: MCMC removals of fraud and scam posts (Sep 2024)", url: "https://freemalaysiatoday.com/category/nation/2024/09/03/32600-fraud-scam-posts-removed-by-mcmc-this-year" },
     ],
     faqs: [
@@ -379,12 +474,11 @@ export const SCAM_TYPES: ScamType[] = [
     slug: "gold-silver-scam",
     title: "Gold & Silver Investment Scam",
     metaTitle:
-      "Gold & Silver Scam Malaysia - Fake Precious Metals Dealers | ScamGuards",
+      "Gold & Silver Scam Malaysia: Fake Dealers | ScamGuards",
     metaDescription:
-      "Beware of gold and silver investment scams in Malaysia. Fake dealers promise below-market prices or guaranteed buy-back. Check sellers before investing. Free AI checker.",
+      "Fake gold and silver dealers in Malaysia promise below-market prices or guaranteed buy-back. The red flags, and how to check a dealer before you pay.",
     heroEmoji: "🥇",
-    tldr: "Gold and silver scams in Malaysia exploit cultural trust in precious metals. Fake dealers offer below-market prices or guaranteed buy-back schemes, then vanish with your money. Gold investment scams fall under the RM1.37 billion lost to non-existent investment schemes in Malaysia in 2024. Only buy from BNM-registered dealers.",
-    stats: "Part of RM1.37 billion in investment fraud losses in 2024 · Only buy from Bank Negara-registered dealers (Source: BNM, CCID/PDRM)",
+    tldr: "Gold and silver scams in Malaysia exploit cultural trust in precious metals. Fake dealers offer below-market prices or guaranteed buy-back schemes, then vanish with your money. Bank Negara Malaysia and the Securities Commission both publish alert lists, so check the company there before you pay.",
     what: "Gold and silver scams in Malaysia exploit the cultural value of precious metals. Scammers create fake dealerships, offer gold at below-market prices, run gold savings schemes with guaranteed returns, or sell gold-plated items as solid gold. Some operate as legitimate-looking businesses for months before disappearing with investors' money.",
     howItWorks: [
       "Company offers gold at prices 10-20% below the market rate, claiming they buy \"direct from mines\"",
@@ -409,8 +503,6 @@ export const SCAM_TYPES: ScamType[] = [
       "If investing, always take physical delivery — never leave gold with a non-bank entity",
       "Report suspicious dealers on ScamGuards to protect other buyers",
     ],
-    realExample:
-      "A gold investment company in Kuala Lumpur offered gold savings accounts with a guaranteed 3% monthly return and a buy-back guarantee. Over 2 years, they collected RM80 million from hundreds of investors. The company suddenly closed all branches and the directors fled. Victims who tried to redeem their gold found their certificates were worthless.",
     sources: [
       { label: "BNM Financial Consumer Alert List", url: "https://www.bnm.gov.my/financial-consumer-alert-list" },
       { label: "SC Malaysia Investor Alert", url: "https://www.sc.com.my/investor-alert-list" },
@@ -449,7 +541,7 @@ export const SCAM_TYPES: ScamType[] = [
     title: "Loan Scam",
     metaTitle: "Loan Scam Malaysia (Scam Pinjaman): Red Flags | ScamGuards",
     metaDescription:
-      "Scammer pinjaman ask for a 'processing fee' or deposit before the loan is paid out, then vanish. How loan scams work in Malaysia, the red flags, and how to check a moneylender with KPKT.",
+      "Scammer pinjaman ask for a 'processing fee' before the loan is paid out, then vanish. The red flags, and how to check a moneylender's licence with KPKT.",
     heroEmoji: "💸",
     tldr: "A loan scam is a fake offer of a fast personal loan, usually advertised on Facebook, TikTok, WhatsApp or Telegram. Once you apply, you are told the loan is approved but that you must first pay a fee, insurance or a deposit. You pay, more fees follow, and the loan never arrives. Moneylenders in Malaysia are licensed by the Ministry of Housing and Local Government (Kementerian Perumahan dan Kerajaan Tempatan, KPKT), so check a lender's licence before you pay anyone anything.",
     what: "In a loan scam, someone poses as a moneylender, a bank agent or a 'loan consultant' and promises quick approval, often 'no CTOS, no CCRIS, blacklist also can'. They collect your IC, payslip and bank details, announce that the loan is approved, and then ask you to pay something before the money is released: a processing fee, stamp duty, insurance, a 'deposit to prove you can repay', or a payment to 'unfreeze' the loan. Every payment is followed by another reason to pay. The loan does not exist.",
@@ -566,9 +658,9 @@ export const SCAM_TYPES: ScamType[] = [
   {
     slug: "telegram-job-scam",
     title: "Telegram Job Scam",
-    metaTitle: "Telegram Job Scam Malaysia (Scam Kerja Part Time) | ScamGuards",
+    metaTitle: "Telegram Job Scam (Scam Kerja Part Time) | ScamGuards",
     metaDescription:
-      "'Like and share' tasks, small first payouts, then deposits to unlock your commission. How part-time job scams on Telegram and WhatsApp work in Malaysia, and what to do. Scam kerja part time.",
+      "'Like and share' tasks, small first payouts, then deposits to unlock your pay. How Telegram and WhatsApp job scams work in Malaysia, and what to do.",
     heroEmoji: "💼",
     tldr: "A Telegram job scam offers easy part-time work, such as liking videos, following accounts or rating products, for commission. The first small payouts are real, to win your trust. Then you are told to pay a deposit or 'top up' to unlock bigger tasks or withdraw your earnings, and that money is gone. Bukit Aman's Commercial Crime Investigation Department (CCID) reported that part-time job scam cases more than doubled in 2025 compared with 2024.",
     stats:
