@@ -23,11 +23,11 @@ import { scrubbedPageFields } from "@/lib/analytics-url";
 
 export type SearchResultKind = "found" | "none";
 /** Where a report was started from. */
-export type ReportEntry = "results_none" | "results_found" | "check_page" | "direct";
+export type ReportEntry = "results_none" | "results_found" | "check_page" | "card_group" | "direct";
 
 type EventSpec = Record<string, "number" | "boolean" | readonly string[]>;
 
-const ENTRY_VALUES = ["results_none", "results_found", "check_page", "direct"] as const;
+const ENTRY_VALUES = ["results_none", "results_found", "check_page", "card_group", "direct"] as const;
 const ID_TYPES = [
   "phone", "email", "bank_account", "whatsapp", "telegram", "ewallet",
   "social_media", "website", "crypto_wallet", "name", "company", "mixed",

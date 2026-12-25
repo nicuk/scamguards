@@ -58,7 +58,7 @@ describe("addPhone", () => {
 });
 
 describe("the report form", () => {
-  const form = readFileSync(join(process.cwd(), "app/submit/page.tsx"), "utf8");
+  const form = readFileSync(join(process.cwd(), "components/submit/submit-form.tsx"), "utf8");
 
   it("shows the note", () => {
     expect(form).toContain("<IdentifierHintNote");
