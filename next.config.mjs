@@ -17,6 +17,8 @@ const nextConfig = {
         destination: "https://scamguards.app/:path*",
         permanent: true,
       },
+      // A card group link with its number lost (lib/card-groups.ts)
+      { source: "/kad", destination: "/submit", permanent: false },
       // Merged posts: old address -> the post that took over its content
       {
         source: "/blog/whatsapp-scammer-malaysia-how-to-check",

@@ -51,9 +51,11 @@ interface SmartReportPasteProps {
     description: string;
   }) => void;
   onBatchAnalyzed?: (scammers: ScammerEntry[]) => void;
+  /** Changes the type the AI read, before it is shown (card group links). */
+  adjustScamType?: (read: ScamType | null) => ScamType;
 }
 
-export function SmartReportPaste({ onAnalyzed, onBatchAnalyzed }: SmartReportPasteProps) {
+export function SmartReportPaste({ onAnalyzed, onBatchAnalyzed, adjustScamType }: SmartReportPasteProps) {
   const [text, setText] = useState("");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [result, setResult] = useState<AnalysisResult | null>(null);
@@ -84,6 +86,9 @@ export function SmartReportPaste({ onAnalyzed, onBatchAnalyzed }: SmartReportPas
         throw new Error(data.error || "Analysis failed");
       }
 
+      if (adjustScamType && Array.isArray(data.scammers)) {
+        data.scammers = data.scammers.map((s: ScammerEntry) => ({ ...s, scamType: adjustScamType(s.scamType) }));
+      }
       setResult(data);
       setShowResults(true);
       
