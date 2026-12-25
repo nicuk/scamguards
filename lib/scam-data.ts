@@ -407,13 +407,32 @@ export const SCAM_TYPES: ScamType[] = [
   {
     slug: "ecommerce-scam",
     title: "E-commerce Scam",
+    h1: "Online Shopping Scams in Malaysia: Facebook, Mudah and Chat Sellers",
     metaTitle:
-      "E-commerce Scams Malaysia: Shopee & Carousell | ScamGuards",
+      "Facebook Marketplace Scam Malaysia: Check a Seller",
     metaDescription:
-      "Avoid online shopping scams on Shopee, Carousell, Facebook Marketplace & Lazada in Malaysia. Learn to spot fake sellers, check before you buy. Free AI scam checker.",
+      "Buying on Facebook Marketplace, Mudah or WhatsApp? How to check a seller in Malaysia before you pay, with recently reported sellers. Cara semak penjual online.",
     heroEmoji: "🛒",
     tldr: "E-commerce scams are fake sellers on Shopee, Carousell, Facebook Marketplace, and Lazada who take your money and never deliver. Police recorded 14,881 e-commerce fraud cases from January to November 2025, with RM123.7 million lost. The number one rule: never pay outside the platform's payment protection system.",
     stats: "14,881 cases · RM123.7 million lost, January to November 2025 · Second most common type (Source: PDRM)",
+    reportedType: "ecommerce_scam",
+    sections: [
+      {
+        heading: "How to Check a Seller on Facebook Marketplace, Mudah or WhatsApp",
+        content:
+          "Here you usually pay a stranger's bank account directly, and nobody holds the money for you. So check first:\n\n1. **Get the phone number and bank account before you agree to buy.** A real seller has no reason to hold them back.\n2. **Search both** on [ScamGuards](/search) and PDRM's [Semak Mule](https://semakmule.rmp.gov.my/).\n3. **Stop at your bank app's confirmation screen** and compare the recipient's name with the seller's. If it doesn't match, cancel. More on this: [checking a bank account](/semak-akaun-bank-scammer).\n4. **Ask for a new video of the item** with your name and today's date on paper.\n5. **Search the photos** on Google Lens to see if they came from another listing.\n6. **Meet and inspect it before you pay**, in a public place. For anything that has to be posted, use a platform with its own checkout.\n\nBuying on Shopee, Lazada or Carousell? Those have a checkout, so the advice is different: [how to check a Shopee or Carousell seller](/blog/shopee-carousell-scams-malaysia).",
+      },
+      {
+        heading: "Sellers Get Scammed Too",
+        content:
+          "- **Fake payment screenshot.** The 'buyer' sends a receipt and wants the item now. Check that the money is in your account in your own banking app before you hand anything over.\n- **'You must pay first to receive the money.'** You never need to pay a fee, enter your card number or share a TAC to receive a payment.\n- **A link to 'claim' the payment.** Don't open it. It is there to collect your bank login.",
+      },
+      {
+        heading: "Paid a Shop That Won't Deliver?",
+        content:
+          "First decide which problem you have.\n\n**A scammer who vanished:** call your bank's fraud line and 997, then make a police report. Follow [how to get your money back](/blog/how-to-get-money-back-scammed-malaysia).\n\n**A real business that won't refund you:** you may be able to claim at the Consumer Claims Tribunal (Tribunal Tuntutan Pengguna Malaysia). It hears claims of up to RM50,000, and filing costs RM5 ([TTPM](https://ttpm.kpdn.gov.my/soalan-lazim.html)). Its FAQ doesn't say whether it covers private individuals selling their own things, so ask first on 1-800-88-9811.",
+      },
+    ],
     what: "E-commerce scams involve fake sellers on platforms like Shopee, Lazada, Carousell, Facebook Marketplace, and Mudah. They list products (often electronics, branded goods, or concert tickets) at attractive prices, collect payment, and either send nothing, send a fake/broken item, or send a completely different product.",
     howItWorks: [
       "Scammer creates a listing for a popular product at a price just below market (not suspiciously cheap)",
@@ -440,9 +459,16 @@ export const SCAM_TYPES: ScamType[] = [
     ],
     sources: [
       { label: BY_TYPE_SOURCE.label, url: BY_TYPE_SOURCE.url },
+      { label: "Tribunal Tuntutan Pengguna Malaysia (TTPM): FAQ, in Malay", url: "https://ttpm.kpdn.gov.my/soalan-lazim.html" },
+      { label: "PDRM: Semak Mule", url: "https://semakmule.rmp.gov.my/" },
       { label: "Free Malaysia Today: MCMC removals of fraud and scam posts (Sep 2024)", url: "https://freemalaysiatoday.com/category/nation/2024/09/03/32600-fraud-scam-posts-removed-by-mcmc-this-year" },
     ],
     faqs: [
+      {
+        question: "Is Facebook Marketplace safe in Malaysia?",
+        answer:
+          "Treat every seller as a stranger. If you pay by bank transfer, nobody holds the money for you. Search the seller's phone number and bank account first, and meet to inspect the item before you pay.",
+      },
       {
         question: "Is it safe to buy on Shopee and Lazada?",
         answer:
@@ -451,7 +477,7 @@ export const SCAM_TYPES: ScamType[] = [
       {
         question: "How do I get a refund from Shopee/Lazada?",
         answer:
-          "Open a dispute through the platform's resolution center before the auto-confirm period ends. Provide evidence (photos of wrong item, chat screenshots). If the seller sent a fake tracking number, the platform should side with you.",
+          "Open a dispute through the platform's resolution center before the auto-confirm period ends. Provide evidence (photos of wrong item, chat screenshots). The platform looks at the evidence from both sides before it decides.",
       },
       {
         question: "Someone is using my photos to scam people. What do I do?",
@@ -459,7 +485,7 @@ export const SCAM_TYPES: ScamType[] = [
           "Report the fake listing to the platform immediately. Take screenshots as evidence. File a police report if someone is impersonating you. Report on ScamGuards so people checking that account are warned.",
       },
     ],
-    updatedAt: ORIGINAL_GUIDES_UPDATED,
+    updatedAt: "2026-12-25",
     keywords: [
       "shopee scam malaysia",
       "carousell scam malaysia",
@@ -468,7 +494,51 @@ export const SCAM_TYPES: ScamType[] = [
       "facebook marketplace scam malaysia",
       "penipuan beli online",
       "mudah scam",
+      "check facebook seller malaysia",
+      "cara semak penjual online",
     ],
+    ms: {
+      title: "Scam Beli Barang Online",
+      tldr: "Dalam scam beli online, penjual mengambil bayaran anda kemudian hilang, atau menghantar barang palsu. Risikonya paling tinggi di Facebook Marketplace, Mudah dan group WhatsApp, kerana anda bayar terus ke akaun bank orang yang tidak dikenali. Semak nombor telefon dan akaun bank penjual dahulu, dan periksa barang sebelum bayar.",
+      sections: [
+        {
+          heading: "Cara semak penjual online sebelum bayar",
+          content:
+            "1. **Minta nombor telefon dan akaun bank sebelum setuju membeli.**\n2. **Cari kedua-duanya** di [ScamGuards](/search) dan [Semak Mule PDRM](https://semakmule.rmp.gov.my/).\n3. **Berhenti di skrin pengesahan aplikasi bank** dan bandingkan nama penerima dengan nama penjual. Tidak sepadan? Batalkan. Lihat [cara semak akaun bank](/semak-akaun-bank-scammer).\n4. **Minta video baharu barang itu** bersama nama anda dan tarikh hari ini di atas kertas.\n5. **Jumpa dan periksa barang sebelum bayar**, di tempat awam. Jika barang perlu dipos, guna platform yang ada checkout sendiri.\n\nBeli di Shopee, Lazada atau Carousell? Lihat [cara kenal pasti penjual palsu di Shopee dan Carousell](/blog/scam-shopee-carousell-malaysia-bm).",
+        },
+      ],
+      howItWorks: [
+        "Penipu membuat iklan barang yang dicari ramai, selalunya dengan gambar daripada iklan orang lain",
+        "Harganya menarik, tetapi tidak terlalu murah",
+        "Mereka minta transfer bank terus, atau deposit untuk 'tempah' barang",
+        "Selepas anda bayar, mereka memberi alasan, meminta bayaran tambahan, atau terus block anda",
+      ],
+      redFlags: [
+        "Hanya terima transfer bank, dan enggan berjumpa atau COD",
+        "Nama akaun tidak sepadan dengan nama penjual",
+        "Mendesak: 'ramai lagi tanya', 'tinggal satu sahaja'",
+        "Enggan video call atau tunjuk barang sebenar",
+        "Akaun baharu, tanpa ulasan yang boleh disemak",
+      ],
+      whatToDo: [
+        "Semak nombor telefon dan akaun bank penjual di ScamGuards dan Semak Mule",
+        "Bayar selepas periksa barang, atau melalui checkout platform",
+        "Jika sudah bayar, telefon talian penipuan bank anda dan 997 dengan segera, kemudian buat laporan polis",
+        "Laporkan penjual itu di ScamGuards supaya pembeli lain diberi amaran",
+      ],
+      faqs: [
+        {
+          question: "Selamat ke beli barang di Facebook Marketplace?",
+          answer:
+            "Anggap setiap penjual sebagai orang yang tidak dikenali. Jika anda bayar melalui transfer bank, tiada sesiapa memegang wang itu untuk anda. Semak nombor telefon dan akaun bank penjual dahulu, dan periksa barang sebelum bayar.",
+        },
+        {
+          question: "Penjual online tak hantar barang. Apa nak buat?",
+          answer:
+            "Jika penjual itu hilang, telefon bank anda dan 997 segera, kemudian buat laporan polis. Jika ia perniagaan sebenar yang enggan memulangkan wang, anda mungkin boleh menuntut di Tribunal Tuntutan Pengguna Malaysia, untuk tuntutan sehingga RM50,000 dengan yuran RM5.",
+        },
+      ],
+    },
   },
   {
     slug: "gold-silver-scam",
@@ -539,12 +609,27 @@ export const SCAM_TYPES: ScamType[] = [
   {
     slug: "loan-scam",
     title: "Loan Scam",
-    metaTitle: "Loan Scam Malaysia (Scam Pinjaman): Red Flags | ScamGuards",
+    h1: "Loan Scams in Malaysia (Scam Pinjaman): Is This Lender Real?",
+    metaTitle: "Is This Loan a Scam? Check a Lender (KPKT) | ScamGuards",
     metaDescription:
-      "Scammer pinjaman ask for a 'processing fee' before the loan is paid out, then vanish. The red flags, and how to check a moneylender's licence with KPKT.",
+      "Asked to pay a fee before your loan comes through? Don't. How to check a lender's KPKT licence in Malaysia. Cara semak syarikat pinjaman berlesen atau scam.",
     heroEmoji: "💸",
     tldr: "A loan scam is a fake offer of a fast personal loan, usually advertised on Facebook, TikTok, WhatsApp or Telegram. Once you apply, you are told the loan is approved but that you must first pay a fee, insurance or a deposit. You pay, more fees follow, and the loan never arrives. Moneylenders in Malaysia are licensed by the Ministry of Housing and Local Government (Kementerian Perumahan dan Kerajaan Tempatan, KPKT), so check a lender's licence before you pay anyone anything.",
     what: "In a loan scam, someone poses as a moneylender, a bank agent or a 'loan consultant' and promises quick approval, often 'no CTOS, no CCRIS, blacklist also can'. They collect your IC, payslip and bank details, announce that the loan is approved, and then ask you to pay something before the money is released: a processing fee, stamp duty, insurance, a 'deposit to prove you can repay', or a payment to 'unfreeze' the loan. Every payment is followed by another reason to pay. The loan does not exist.",
+    // Shows once five loan-scam identifiers have a report (MIN_REPORTED_TO_SHOW)
+    reportedType: "loan_scam",
+    sections: [
+      {
+        heading: "How to Check If a Loan Company Is Real",
+        content:
+          "Do this before you send your IC, your payslip or any money.\n\n1. **Look up the licence.** Search the company in KPKT's free **i-KrediKom** app, or call KPKT on **03-8000 8000** ([KPKT](https://www.kpkt.gov.my/index.php/pages/view/585)). The app covers Peninsular Malaysia; for a lender in Sabah, Sarawak or Labuan, ask the licensing authority there ([RinggitPlus](https://ringgitplus.com/en/blog/personal-finance-news/new-digital-portal-to-monitor-licensed-moneylenders-in-real-time.html)).\n2. **Call the company yourself.** Scammers borrow the names of real, licensed companies. Use the phone number on the official record, not the one in the ad or the chat.\n3. **Read the ad.** KPKT says a moneylender's ad must show the licence number, the advertising permit number, the lender's name, address and phone number, and the interest rate.\n4. **Ask where you will sign.** KPKT says a licensed lender's loan transactions may only be done at its approved premises. If everything happens on WhatsApp, stop.\n5. **Search the phone number and bank account** on [ScamGuards](/search) and [Semak Mule](https://semakmule.rmp.gov.my/).\n\n**Is it a bank loan?** Call the bank on the number on its own website and ask whether the agent and the offer are real.",
+      },
+      {
+        heading: "Blacklisted: Can I Still Get a Loan Online?",
+        content:
+          "Be most careful here. 'Blacklist pun lulus' (approved even if you're blacklisted) is aimed at people whom banks have turned down, and who may pay a fee out of worry.\n\n- **Nobody can guarantee approval** before looking at your income and documents. An offer that does is a warning sign.\n- **KPKT's moneylender FAQ says nothing about credit records**, so whether to lend to you is each licensed lender's own decision. Check the licence first, as above.\n- **Never pay to be approved**, to 'clear' your CCRIS or CTOS record, or to unlock the money.\n\n**Struggling with bank debts?** Talk to **AKPK** before you borrow again. It was set up by Bank Negara Malaysia, its debt management help is free, and it never uses agents: call **03-2616 7766** ([AKPK](https://www.akpk.org.my/debt-management)).",
+      },
+    ],
     howItWorks: [
       "You see an ad or get a message offering a fast loan with easy approval, even for people with a poor credit record",
       "The 'agent' moves the chat to WhatsApp or Telegram and asks for a copy of your IC, your payslip and your bank account details",
@@ -563,7 +648,7 @@ export const SCAM_TYPES: ScamType[] = [
       "The interest quoted is above the legal limit for licensed moneylenders (18% a year unsecured, 12% secured, according to KPKT)",
     ],
     whatToDo: [
-      "Check the lender's licence on the KPKT website (kpkt.gov.my) or the KPKT i-KrediKom app before you share documents or pay",
+      "Check the lender's licence in KPKT's i-KrediKom app, or call KPKT on 03-8000 8000, before you share documents or pay",
       "Never pay a fee or deposit to 'release' a loan",
       "Check the bank account they want you to pay on ScamGuards and on PDRM's Semak Mule before you transfer anything",
       "If you already paid, call your bank's fraud line and the National Scam Response Centre on 997 straight away, then make a police report",
@@ -572,6 +657,8 @@ export const SCAM_TYPES: ScamType[] = [
     ],
     sources: [
       { label: "KPKT: Moneylenders FAQ (licensing, interest limits, i-KrediKom)", url: "https://www.kpkt.gov.my/index.php/pages/view/585" },
+      { label: "RinggitPlus (Nov 2025): where to check a moneylender's licence", url: "https://ringgitplus.com/en/blog/personal-finance-news/new-digital-portal-to-monitor-licensed-moneylenders-in-real-time.html" },
+      { label: "AKPK: free help with bank debt", url: "https://www.akpk.org.my/debt-management" },
       { label: "Bank Negara Malaysia: Financial Consumer Alert List", url: "https://www.bnm.gov.my/financial-consumer-alert-list" },
       { label: "Bank Negara Malaysia: CCRIS", url: "https://www.bnm.gov.my/ccris" },
       { label: "MyGOV: NSRC 997 Hotline", url: "https://www.malaysia.gov.my/en/topics/nsrc-997-hotline" },
@@ -586,7 +673,12 @@ export const SCAM_TYPES: ScamType[] = [
       {
         question: "How do I check if a moneylender is licensed?",
         answer:
-          "Search the lender on the KPKT website (kpkt.gov.my) or in KPKT's i-KrediKom app. KPKT also says every moneylender advertisement must show the licence number, the advertising permit number, the lender's name, address and phone number, and the interest rate.",
+          "Search the lender in KPKT's i-KrediKom app (Peninsular Malaysia), or call KPKT on 03-8000 8000. KPKT also says every moneylender advertisement must show the licence number, the advertising permit number, the lender's name, address and phone number, and the interest rate.",
+      },
+      {
+        question: "Can I get a personal loan online in Malaysia if I'm blacklisted?",
+        answer:
+          "Be very careful: scammers target people who have been turned down. No lender can guarantee approval, and KPKT says a licensed moneylender's transactions may only be done at its approved premises. Check the licence first, and never pay a fee to be approved. For bank debts, AKPK gives free help on 03-2616 7766.",
       },
       {
         question: "What interest can a licensed moneylender charge?",
@@ -599,9 +691,12 @@ export const SCAM_TYPES: ScamType[] = [
           "Check your CCRIS record through Bank Negara Malaysia's eCCRIS for any loan or card you did not apply for, tell your bank, and make a police report. If you also paid money, call your bank and 997 as soon as possible.",
       },
     ],
-    updatedAt: "2026-12-13",
+    updatedAt: "2026-12-25",
     keywords: [
       "loan scam malaysia",
+      "is this loan company legit malaysia",
+      "semak syarikat pinjaman berlesen",
+      "pinjaman blacklist online",
       "scam pinjaman",
       "scammer pinjaman",
       "penipuan pinjaman peribadi",
@@ -612,6 +707,18 @@ export const SCAM_TYPES: ScamType[] = [
     ms: {
       title: "Scam Pinjaman",
       tldr: "Scam pinjaman ialah tawaran pinjaman peribadi palsu yang biasanya diiklankan di Facebook, TikTok, WhatsApp atau Telegram. Selepas anda memohon, anda diberitahu pinjaman sudah lulus, tetapi perlu bayar yuran, insurans atau deposit dahulu. Anda bayar, yuran lain pula diminta, dan pinjaman tidak pernah masuk. Pemberi pinjam wang di Malaysia dilesenkan oleh Kementerian Perumahan dan Kerajaan Tempatan (KPKT), jadi semak lesen mereka sebelum membayar apa-apa.",
+      sections: [
+        {
+          heading: "Cara semak syarikat pinjaman itu betul atau scam",
+          content:
+            "Buat ini sebelum anda hantar IC, slip gaji atau apa-apa bayaran.\n\n1. **Semak lesen.** Cari nama syarikat itu dalam aplikasi percuma KPKT, **i-KrediKom**, atau telefon KPKT di **03-8000 8000** ([KPKT](https://www.kpkt.gov.my/index.php/pages/view/585)). Aplikasi itu meliputi Semenanjung Malaysia; untuk pemberi pinjam di Sabah, Sarawak atau Labuan, tanya pihak berkuasa pelesenan di sana ([RinggitPlus](https://ringgitplus.com/en/blog/personal-finance-news/new-digital-portal-to-monitor-licensed-moneylenders-in-real-time.html)).\n2. **Telefon sendiri syarikat itu.** Scammer meminjam nama syarikat berlesen yang sebenar. Guna nombor telefon dalam rekod rasmi, bukan nombor dalam iklan atau chat.\n3. **Baca iklan itu.** KPKT menyatakan iklan pemberi pinjam wang mesti memaparkan nombor lesen, nombor permit iklan, nama, alamat dan nombor telefon pemberi pinjam, serta kadar faedah.\n4. **Tanya di mana anda akan tandatangan.** KPKT menyatakan transaksi pinjaman hanya boleh dilakukan di alamat premis yang diluluskan. Jika semuanya melalui WhatsApp, berhenti.\n5. **Semak nombor telefon dan akaun bank mereka** di [ScamGuards](/search) dan [Semak Mule](https://semakmule.rmp.gov.my/).",
+        },
+        {
+          heading: "Kena blacklist: boleh ke mohon pinjaman peribadi segera online?",
+          content:
+            "Di sinilah anda perlu paling berhati-hati. 'Blacklist pun lulus' disasarkan kepada orang yang ditolak bank dan mungkin sanggup bayar yuran kerana terdesak.\n\n- **Tiada siapa boleh jamin lulus** sebelum melihat pendapatan dan dokumen anda. Tawaran seperti itu ialah tanda amaran.\n- **Soalan Lazim KPKT tidak menyebut tentang rekod kredit**, jadi setiap pemberi pinjam berlesen membuat keputusan sendiri. Semak lesen dahulu.\n- **Jangan bayar untuk diluluskan**, untuk 'bersihkan' rekod CCRIS atau CTOS, atau untuk lepaskan wang pinjaman.\n\n**Susah nak bayar hutang bank?** Bercakap dengan **AKPK** sebelum meminjam lagi. Ia ditubuhkan oleh Bank Negara Malaysia, bantuan pengurusan hutangnya percuma, dan ia tidak menggunakan ejen: telefon **03-2616 7766** ([AKPK](https://www.akpk.org.my/debt-management)).",
+        },
+      ],
       howItWorks: [
         "Anda nampak iklan atau terima mesej menawarkan pinjaman segera, lulus mudah, walaupun rekod kredit anda teruk",
         "'Ejen' itu pindahkan perbualan ke WhatsApp atau Telegram dan minta salinan IC, slip gaji dan butiran akaun bank anda",
@@ -629,7 +736,7 @@ export const SCAM_TYPES: ScamType[] = [
         "Mereka minta login perbankan internet, TAC atau OTP anda",
       ],
       whatToDo: [
-        "Semak lesen pemberi pinjam di laman web KPKT (kpkt.gov.my) atau aplikasi i-KrediKom sebelum hantar dokumen atau buat bayaran",
+        "Semak lesen pemberi pinjam dalam aplikasi i-KrediKom KPKT, atau telefon KPKT di 03-8000 8000, sebelum hantar dokumen atau buat bayaran",
         "Jangan sekali-kali bayar yuran atau deposit untuk 'lepaskan' pinjaman",
         "Semak akaun bank yang mereka minta anda bayar di ScamGuards dan Semak Mule PDRM sebelum transfer",
         "Jika sudah bayar, telefon talian penipuan bank anda dan Pusat Respons Scam Kebangsaan (NSRC) di 997 segera, kemudian buat laporan polis",
@@ -645,7 +752,12 @@ export const SCAM_TYPES: ScamType[] = [
         {
           question: "Bagaimana nak semak pemberi pinjam wang berlesen?",
           answer:
-            "Cari nama pemberi pinjam di laman web KPKT (kpkt.gov.my) atau aplikasi i-KrediKom. KPKT juga menyatakan setiap iklan pemberi pinjam wang mesti memaparkan nombor lesen, nombor permit iklan, nama, alamat dan nombor telefon pemberi pinjam, serta kadar faedah.",
+            "Cari nama pemberi pinjam dalam aplikasi i-KrediKom KPKT (Semenanjung Malaysia), atau telefon KPKT di 03-8000 8000. KPKT juga menyatakan setiap iklan pemberi pinjam wang mesti memaparkan nombor lesen, nombor permit iklan, nama, alamat dan nombor telefon pemberi pinjam, serta kadar faedah.",
+        },
+        {
+          question: "Boleh ke saya memohon pinjaman peribadi segera online jika saya blacklist?",
+          answer:
+            "Berhati-hati, kerana scammer menyasarkan orang yang pernah ditolak bank. Tiada pemberi pinjam boleh menjamin kelulusan, dan KPKT menyatakan transaksi pinjaman wang berlesen hanya boleh dilakukan di premis yang diluluskan. Semak lesen dahulu, dan jangan bayar yuran untuk diluluskan. Untuk hutang bank, AKPK membantu secara percuma di 03-2616 7766.",
         },
         {
           question: "Berapa kadar faedah maksimum pemberi pinjam wang berlesen?",

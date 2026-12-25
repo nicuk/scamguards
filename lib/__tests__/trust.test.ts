@@ -3,6 +3,7 @@ import {
   EMPTY_TRUST,
   HEAT_THRESHOLDS,
   confidenceFor,
+  heatLabel,
   heatLevelFor,
   parseIdentifierTrust,
   strongestTrust,
@@ -91,5 +92,14 @@ describe("strongestTrust", () => {
 
   it("returns the empty trust for no identifiers", () => {
     expect(strongestTrust([])).toEqual(EMPTY_TRUST);
+  });
+});
+
+describe("heatLabel", () => {
+  it("never calls a reported identifier low risk", () => {
+    for (const lang of ["en", "ms"] as const) {
+      expect(heatLabel(heatLevelFor(1), lang)).not.toMatch(/low|rendah|risk|risiko/i);
+    }
+    expect(heatLabel(heatLevelFor(10))).toBe("Critical risk");
   });
 });

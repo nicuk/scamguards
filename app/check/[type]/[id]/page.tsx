@@ -16,6 +16,7 @@ import {
 import { checkPageRobots, loadCheckAggregate, type CheckAggregate } from "@/lib/check-page-data";
 import { SITE_URL, SITE_NAME, generateFAQSchema } from "@/lib/seo-config";
 import { buildReportPrefillPath } from "@/lib/report-prefill";
+import { heatLabel } from "@/lib/trust";
 import {
   buildCheckPath,
   canonicalizeIdentifier,
@@ -262,7 +263,7 @@ export default async function CheckPage({
           className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold uppercase tracking-wide ${heatColors[aggregate.heatLevel]}`}
         >
           <ShieldAlert className="h-3.5 w-3.5" />
-          {aggregate.heatLevel} risk
+          {facts.fromListsOnly ? "On a public list" : heatLabel(aggregate.heatLevel)}
         </div>
         <h1 className="mt-4 text-3xl md:text-4xl font-bold tracking-tight break-words">
           <span lang="ms-MY">{checkPageQuestion(type, canonical, "ms")}</span>

@@ -38,7 +38,12 @@ describe("refreshAllCheckPages", () => {
 
   it("clears the guides that list reported sellers, so a hidden one goes at once", () => {
     refreshAllCheckPages("admin_verify");
-    expect(GUIDES_LISTING_REPORTS).toEqual(["/scams/tcg-collectibles-scam"]);
+    expect(GUIDES_LISTING_REPORTS).toEqual([
+      "/scams/tcg-collectibles-scam",
+      "/scams/ecommerce-scam",
+      "/scams/loan-scam",
+      "/semak-akaun-bank-scammer",
+    ]);
     expect(revalidatePath).toHaveBeenCalledWith("/scams/tcg-collectibles-scam");
   });
 
@@ -48,7 +53,7 @@ describe("refreshAllCheckPages", () => {
     });
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(() => refreshAllCheckPages("admin_delete")).not.toThrow();
-    expect(errors).toHaveBeenCalledTimes(3);
+    expect(errors).toHaveBeenCalledTimes(2 + GUIDES_LISTING_REPORTS.length);
     errors.mockRestore();
   });
 });

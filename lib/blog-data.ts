@@ -91,44 +91,54 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
   },
   {
+    // Also answers /blog/whatsapp-scammer-malaysia-how-to-check, merged into it
+    // on 25 Dec 2026 (redirect in next.config.mjs).
     slug: "what-to-do-if-scammed-whatsapp-malaysia",
-    title: "What to Do If You Got Scammed on WhatsApp in Malaysia",
+    title: "WhatsApp Scammer in Malaysia: Check a Number, or What to Do If You Paid",
     metaTitle:
-      "Got Scammed on WhatsApp? What to Do in Malaysia | ScamGuards",
+      "WhatsApp Scammer Malaysia: Check a Number | ScamGuards",
     metaDescription:
-      "Step-by-step guide for Malaysians who got scammed through WhatsApp. How to report to police, bank recall, and protect others from the same scammer.",
+      "How to check a WhatsApp number in Malaysia before you pay, the signs of a scammer, how to report the number, and what to do first if you already paid.",
     publishedAt: "2025-03-16",
-    updatedAt: "2026-12-24",
-    readingTime: "4 min read",
+    updatedAt: "2026-12-25",
+    readingTime: "5 min read",
     excerpt:
-      "Scammed through WhatsApp? Don't panic. Here are the exact steps to take right now — from bank recall to police report to warning others.",
+      "Check a WhatsApp number before you pay, spot the signs of a scam, and know who to call first if you already sent money.",
     keywords: [
+      "whatsapp scammer malaysia",
+      "check whatsapp number scammer",
       "scammed on whatsapp",
-      "what to do after scam malaysia",
-      "report whatsapp scammer",
+      "report scammer malaysia whatsapp number",
+      "whatsapp scammer phone number",
+      "malaysia whatsapp scam",
+      "verify whatsapp seller malaysia",
       "kena tipu whatsapp",
-      "how to report scammer malaysia",
     ],
     sections: [
       {
-        heading: "Act Fast: Every Minute Counts",
+        heading: "Already Paid? Do This First",
         content:
-          "If you've just been scammed, the clock is ticking. The faster you act, the higher the chance of recovering your money. Recovery is never guaranteed, but the sooner your bank and the National Scam Response Centre (997, open 24 hours) hear about it, the better the chance the transfer can be frozen.\n\nHere's what to do right now, in this order:\n\n1. **Call your bank immediately** — Use the fraud/scam hotline, not the general line. Tell them you want to request a fund recall. The receiving bank can freeze the account if the money hasn't been withdrawn yet.\n\n2. **Screenshot everything** — Before the scammer blocks you, screenshot the entire WhatsApp conversation, their profile photo, phone number, and any bank account details they sent.\n\n3. **Do NOT delete the chat** — You'll need it as evidence for the police report.",
+          `Don't finish reading. The sooner your bank and 997 know, the better the chance the money can still be stopped. It is never guaranteed.\n\n1. **Call your bank's fraud line** and ask for a fund recall.\n2. **Call 997**, the National Scam Response Centre, open 24 hours a day.\n3. **Screenshot the chat** before the scammer blocks you: the messages, the profile, the phone number and the bank account. Don't delete the chat.\n4. **Make a police report**, with the screenshots and the transfer receipt.\n\n**Bank fraud lines:**\n\n${bankHotlineList("en")}\n\nWhat happens next, and your real chances: [how to get your money back](/blog/how-to-get-money-back-scammed-malaysia).`,
       },
       {
-        heading: "File a Police Report",
+        heading: "How to Check a WhatsApp Number",
         content:
-          "Go to your nearest police station and file a report. Bring:\n\n- Screenshots of the WhatsApp conversation\n- Bank transfer receipt/proof\n- The scammer's phone number and bank account details\n- Any other communications (emails, social media)\n\nAsk for the report number — you'll need it for your bank's investigation.",
+          "The name and photo on WhatsApp are easy to fake. The number is often the one real detail you have.\n\n1. **Open the chat, tap the contact name and copy the number.**\n2. **Paste it into the [ScamGuards search](/search).** You see any reports: how many, from how many separate people, and the type of scam. You can also paste a whole message, and it finds the numbers and accounts in it.\n3. **Check it on PDRM's [Semak Mule](https://semakmule.rmp.gov.my/)**, which is built from police reports.\n4. **If they gave you a bank account, check that too:** [semak akaun bank scammer](/semak-akaun-bank-scammer).\n\nNothing found only means nobody has reported it there yet. Scammers change numbers often.",
       },
       {
-        heading: "Report on ScamGuards",
+        heading: "Signs You Are Talking to a WhatsApp Scammer",
         content:
-          "This is where you help the next person. Go to scamguards.app/submit and:\n\n1. Paste the scammer's phone number, bank account, and any other details\n2. Select the scam type (e-commerce, investment, etc.)\n3. Describe what happened\n\nOur AI will extract the key identifiers from your report and add them to our database. The next person who checks that phone number or bank account will see the warning — and hopefully avoid losing their money.\n\nYou can report anonymously. No sign-up needed.",
+          "- **They only take a bank transfer** and refuse to meet, use cash on delivery or a platform's checkout\n- **They rush you:** \"another buyer is waiting\", \"valid today only\"\n- **They won't video call** or show the item live\n- **The account name doesn't match** the person you are talking to\n- **They moved you to WhatsApp** from Shopee, Carousell or Facebook, where there was some protection\n- **They ask for a TAC, an OTP or a six-digit WhatsApp code.** Nobody genuine needs it\n- **A 'friend' with a new number** asks for money. Call the friend on the old number first",
       },
       {
-        heading: "Bank Fraud Hotlines in Malaysia",
+        heading: "Common WhatsApp Scams in Malaysia",
         content:
-          `Keep these numbers saved in your phone:\n\n${bankHotlineList("en")}\n\n**BNM LINK & BNMTELELINK**: 1-300-88-5465\n\nCall your bank's fraud line first — they can initiate a recall faster than a general customer service line.`,
+          "- **Fake sellers** in buy-sell and [card trading groups](/scams/tcg-collectibles-scam): you pay, then you are blocked\n- **Fake police or bank officers** who tell you to move money to a 'safe account': a [Macau scam](/scams/macau-scam)\n- **Easy online jobs** that ask for a deposit: a [Telegram or WhatsApp job scam](/scams/telegram-job-scam)\n- **Fast loans** with a fee before the money comes: a [loan scam](/scams/loan-scam)\n- **Investment groups** full of profit screenshots: an [investment scam](/scams/investment-scam)",
+      },
+      {
+        heading: "How to Report a WhatsApp Scammer's Number",
+        content:
+          "You can do this even if you lost nothing.\n\n1. **In WhatsApp:** open the chat, tap the contact name, scroll down and tap Report, then Block.\n2. **MCMC**, which takes complaints about phone numbers: [aduan.mcmc.gov.my](https://aduan.mcmc.gov.my/).\n3. **[ScamGuards](/submit):** paste the number and what happened. There is no sign-up, and the next person who checks the number sees your warning.\n\nFor websites, sellers and bank accounts, see [how to report a scammer in Malaysia](/blog/how-to-report-scammer-malaysia).",
       },
     ],
   },
@@ -182,7 +192,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaDescription:
       "How to report a scammer in Malaysia: bank fraud lines, 997, the police, and where to report a phone number, bank account, website or seller.",
     publishedAt: "2025-03-19",
-    updatedAt: "2026-12-24",
+    updatedAt: "2026-12-25",
     readingTime: "7 min read",
     excerpt:
       "Where to report a scammer in Malaysia, depending on what you have: a payment, a phone number, a bank account, a website or an online seller. With hotlines and what to bring.",
@@ -234,6 +244,11 @@ export const BLOG_POSTS: BlogPost[] = [
         heading: "Step 3: Make a Police Report",
         content:
           "Go to your nearest police station (**balai polis**) and say you want to report an online scam. If you called 997, ask whether that call was already recorded as a police report, and give the reference number.\n\n**Bring:**\n\n- Your IC\n- Screenshots of every conversation, with the phone number or username showing\n- The transfer receipt\n- The scammer's phone number, bank account, email or profile link\n- The advert or product page\n\nKeep a copy of the report. Your bank may ask for it.",
+      },
+      {
+        heading: "Sample Police Report for an Online Scam",
+        content:
+          "This is our own example to help you put the facts in order. It is not an official form, and the officer may write it differently. Replace the parts in capitals and leave out anything that isn't true for you.\n\n\"On DATE at about TIME, I saw an advert for ITEM on PLATFORM. I contacted the seller, who used the name NAME and the phone number NUMBER. The seller asked me to pay RM AMOUNT by bank transfer to account number ACCOUNT at BANK, under the name ACCOUNT NAME. I made the transfer on DATE at TIME, reference REFERENCE. After that the seller stopped replying and I did not receive the item. My total loss is RM AMOUNT. I called my bank and 997 on DATE; the reference number is REFERENCE. I am making this report for the police to investigate.\"\n\nIt covers what an investigator needs: **who, how they contacted you, where the money went, how much, and when**. Reports are often written in Malay; there is a [Malay version of this example](/blog/cara-lapor-penipu-malaysia).",
       },
       {
         heading: "How to Report a Scam Phone Number or SMS in Malaysia",
@@ -326,10 +341,10 @@ export const BLOG_POSTS: BlogPost[] = [
     metaTitle:
       "Scammed? How to Get Your Money Back in Malaysia | ScamGuards",
     metaDescription:
-      "Scammed and want your money back? Step-by-step fund recall guide for Malaysia. Why speed matters, bank hotlines, NSRC 997, and realistic recovery expectations.",
+      "Can you get your money back after a scam in Malaysia? What to do by how you paid (transfer, card, Shopee), what to do if the bank says no, and the real odds.",
     publishedAt: "2025-03-21",
-    updatedAt: "2026-12-24",
-    readingTime: "5 min read",
+    updatedAt: "2026-12-25",
+    readingTime: "6 min read",
     excerpt:
       "Lost money to a scammer? Act as soon as possible. Here's exactly how the fund recall process works in Malaysia and what your realistic chances are.",
     keywords: [
@@ -360,6 +375,16 @@ export const BLOG_POSTS: BlogPost[] = [
         heading: "Step 3: File a Police Report (Required for Bank Investigation)",
         content:
           "Your bank will likely require a police report number to proceed with the fund recall investigation. Go to your nearest **balai polis**.\n\n**What to bring:**\n- IC card\n- Phone with all chat screenshots\n- Bank transfer receipt\n- NSRC case reference (if you called 997)\n- Scammer's details (phone, bank account, email, social media)\n\nThe police report creates an official record. CCID may contact you for additional details if the case is linked to a larger syndicate.\n\nOnce you have the police report number, call your bank again and provide it. This usually triggers a formal investigation.",
+      },
+      {
+        heading: "What You Can Do Depends on How You Paid",
+        content:
+          "- **Bank transfer or DuitNow:** ask your bank for a fund recall and call 997, as above. This is the one where minutes matter.\n- **Shopee, Lazada or Carousell checkout:** open a refund request in the app **before** you confirm you received the order. Add photos or a video of the parcel.\n- **Debit or credit card:** ask the bank to block the card and dispute the charge. It can fail if you gave away the code: in one case published by the financial ombudsman, a customer who had shared her card details and OTPs did not get her money back ([FMOS](https://www.fmos.org.my/en/unauthorised-transfers-to-e-commerce-platform-2/)).\n- **E-wallet:** contact the e-wallet's own support as well as 997.\n- **Cash:** there is no transfer to stop, so start with the police report.\n- **A real business that won't deliver or refund:** you may be able to claim at the **Consumer Claims Tribunal** (TTPM). It hears claims up to RM50,000, and filing costs RM5 ([TTPM](https://ttpm.kpdn.gov.my/soalan-lazim.html)). It helps with a seller you can identify, not with a scammer who used a false name.",
+      },
+      {
+        heading: "What If the Bank Says No?",
+        content:
+          "1. **Ask for the bank's decision in writing.** You need it for the next step.\n2. **Complain to the bank formally** if you disagree. The ombudsman only looks at a case after you have done this.\n3. **Take it to FMOS**, the Financial Markets Ombudsman Service. It is free. Go within **6 months** of the bank's final decision, or once 60 days have passed with no reply ([FMOS](https://www.fmos.org.my/en/how-to-file-a-dispute/)).\n\n**Know the limit.** FMOS lists **unauthorised** transactions, up to RM250,000, as something it covers ([FMOS](https://www.fmos.org.my/en/our-scope/)). Its pages don't say whether a transfer you made yourself, because you were tricked, counts. Ask before you file: **03-2272 2811**.\n\nThe rules your bank must follow are explained in [help for scam victims](/blog/scam-victim-help-malaysia).",
       },
       {
         heading: "Realistic Expectations: Will I Actually Get My Money Back?",
@@ -418,61 +443,6 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
   },
   {
-    slug: "whatsapp-scammer-malaysia-how-to-check",
-    title: "WhatsApp Scammer Malaysia: How to Check a Number Before You Pay",
-    metaTitle:
-      "WhatsApp Scammer Malaysia: Check a Number | ScamGuards",
-    metaDescription:
-      "How to check if a WhatsApp number belongs to a scammer in Malaysia, the red flags to spot, what to do if you already paid, and how to report the number.",
-    publishedAt: "2025-03-23",
-    updatedAt: "2026-12-24",
-    readingTime: "6 min read",
-    excerpt:
-      "Someone contacted you on WhatsApp wanting to sell something or offer a deal? Check the number first. Here's how to spot a WhatsApp scammer in Malaysia before you lose your money.",
-    keywords: [
-      "whatsapp scammer malaysia",
-      "check whatsapp scammer",
-      "scammer numbers malaysia check",
-      "whatsapp scammer phone number",
-      "how to spot whatsapp scammer malaysia",
-      "malaysia whatsapp scam",
-      "verify whatsapp seller malaysia",
-      "whatsapp scam malaysia 2025",
-    ],
-    sections: [
-      {
-        heading: "Why Check a WhatsApp Number First",
-        content:
-          "Many scams in Malaysia pass through WhatsApp at some point: a seller in a buy-sell group, someone offering a job, a \"bank officer\" calling about your account, or a stranger offering investment returns. The number is often the one real detail you have, because the name and photo are easy to fake.\n\n**The safest move: check the number before you pay.** It takes 10 seconds and costs nothing.",
-      },
-      {
-        heading: "How to Check if a WhatsApp Number Is a Scammer",
-        content:
-          "**Method 1: ScamGuards**\n1. Copy the WhatsApp number\n2. Go to **scamguards.app/search**\n3. Paste the number\n4. You see any reports about it: how many, by how many separate people, and the type of scam\n\nIf nothing comes up, it only means nobody has reported that number here yet. It doesn't mean the number is safe.\n\n**Method 2: Google the number**\nPaste the number into Google with quotes: `\"+60123456789 scammer\"`. If it shows up in Lowyat forums, Facebook scam groups, or other complaint sites, it's been flagged before.\n\n**Method 3: Check on Semak Mule (PDRM)**\nThe police run a portal at https://semakmule.rmp.gov.my/ where you can check phone numbers, bank accounts and company names linked to police reports. More on checking accounts: [semak akaun bank scammer](/semak-akaun-bank-scammer).\n\n**Method 4: Reverse lookup**\nApps like GetContact or Truecaller sometimes have community-tagged labels. If a number is widely tagged as \"SCAMMER\" or \"FRAUD\", that's a clear warning.",
-      },
-      {
-        heading: "Red Flags: How to Spot a WhatsApp Scammer",
-        content:
-          "**Profile red flags:**\n- New account (no profile picture, or stock photo profile pic)\n- Profile shows foreign country code but claims to be in Malaysia\n- No mutual groups or contacts\n- Account created recently (you can sometimes see this via WhatsApp Business)\n\n**Conversation red flags:**\n- **Pressure tactics:** \"Offer only valid today\", \"Another buyer is waiting\", \"Need to confirm now\"\n- **Too good to be true pricing:** Selling RM500 items for RM100, claiming it's urgent sale\n- **Asks to move off-platform:** Wants you to contact via a different number or app\n- **Refuses video call:** Won't show the item live on camera\n- **Wants bank transfer only:** Refuses DuitNow QR, refuses meetup, refuses COD\n- **Sends fake receipts or screenshots:** Payment confirmations that look off\n\n**The biggest red flag:** Any seller who insists on bank transfer before you receive the item and refuses all other arrangements is almost certainly a scammer.",
-      },
-      {
-        heading: "Common WhatsApp Scam Types in Malaysia",
-        content:
-          "**Buy-sell group scams**\nScammer joins Facebook or WhatsApp buy-sell groups, lists in-demand items (PS5, iPhones, concert tickets, trading cards) at attractive prices, collects payment, and disappears. The item never arrives.\n\n**\"Bank officer\" scams (Macau Scam variant)**\nCaller claims to be from your bank or PDRM, says your account is compromised, and instructs you to transfer funds to a \"safe account\". Bank officers will **never** ask you to transfer money.\n\n**Job scam via WhatsApp**\nSomeone messages you about a high-paying work-from-home job. After you \"accept\", they ask for a deposit or training fee. No job exists. See [how Telegram and WhatsApp job scams work](/scams/telegram-job-scam).\n\n**Investment group scams**\nAdded to a WhatsApp group with testimonials of high returns. Early \"investors\" (all fake accounts) show profit screenshots. You invest. You lose everything.\n\n**Parcel scam**\nMessage claiming you have an undelivered parcel and need to pay a customs/release fee via link. The link steals your banking credentials.",
-      },
-      {
-        heading: "What to Do If You've Already Paid a WhatsApp Scammer",
-        content:
-          "Act immediately: the sooner your bank and 997 know, the better the chance the transfer can be frozen. Recovery is never guaranteed.\n\n1. **Call your bank's fraud hotline** (not the general line) and request a fund recall. The numbers are in [how to report a scammer](/blog/how-to-report-scammer-malaysia).\n\n2. **Call NSRC at 997** — National Scam Response Centre coordinates cross-bank freezing of scammer accounts (open daily, 24 hours, according to the official MyGOV portal)\n\n3. **Make a police report** at your nearest police station\n\n4. **Report the number at ScamGuards** — go to **scamguards.app/submit**, paste the WhatsApp number and your conversation. This warns the next person who checks that number.\n\n5. **Report and block on WhatsApp** — open the chat → tap the contact name → Report → Block. This flags the account to WhatsApp for removal.\n\nFor a complete step-by-step guide: [How to Report a Scammer in Malaysia](/blog/how-to-report-scammer-malaysia)",
-      },
-      {
-        heading: "How to Report a WhatsApp Scammer's Number",
-        content:
-          "Reporting to multiple channels maximises impact:\n\n**ScamGuards** (warns the public immediately):\n- scamguards.app/submit — paste the number and conversation\n\n**MCMC** (takes complaints about phone numbers):\n- https://aduan.mcmc.gov.my/\n\n**WhatsApp itself:**\n- Open chat → Tap contact name → Scroll down → Report\n\n**PDRM Semak Mule:**\n- If they gave you a bank account: check it at https://semakmule.rmp.gov.my/\n\nThe more reports a number accumulates in ScamGuards, the higher its risk score — making it easier for the next person to avoid the same trap.",
-      },
-    ],
-  },
-  {
     slug: "cara-lapor-penipu-malaysia",
     title: "Cara Report Scammer di Malaysia: Lapor Penipu Langkah demi Langkah",
     metaTitle:
@@ -480,7 +450,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaDescription:
       "Cara report scammer di Malaysia: talian bank, 997, polis, dan tempat lapor nombor telefon, akaun bank, laman web atau penjual penipu. Nombor hotline disertakan.",
     publishedAt: "2025-03-22",
-    updatedAt: "2026-12-24",
+    updatedAt: "2026-12-25",
     readingTime: "7 minit bacaan",
     excerpt:
       "Di mana nak report scammer di Malaysia, ikut apa yang anda ada: bayaran, nombor telefon, akaun bank, laman web atau penjual online. Dengan hotline dan apa yang perlu dibawa.",
@@ -523,6 +493,11 @@ export const BLOG_POSTS: BlogPost[] = [
         heading: "Langkah 3: Buat Laporan Polis",
         content:
           "Pergi ke **balai polis** terdekat dan beritahu anda mahu melaporkan penipuan online. Jika anda sudah menelefon 997, tanya sama ada panggilan itu sudah direkodkan sebagai laporan polis, dan berikan nombor rujukannya.\n\n**Bawa:**\n\n- IC anda\n- Tangkap layar setiap perbualan, dengan nombor telefon atau nama pengguna kelihatan\n- Resit pemindahan\n- Nombor telefon, akaun bank, e-mel atau pautan profil scammer\n- Iklan atau halaman produk\n\nSimpan satu salinan laporan. Bank anda mungkin memintanya.",
+      },
+      {
+        heading: "Contoh Laporan Polis Kes Penipuan Duit",
+        content:
+          "Ini contoh kami sendiri untuk membantu anda menyusun fakta. Ia bukan borang rasmi, dan pegawai polis mungkin menulisnya dengan cara lain. Ganti bahagian berhuruf besar, dan buang apa yang tidak benar untuk kes anda.\n\n\"Pada TARIKH, lebih kurang jam MASA, saya ternampak iklan BARANG di PLATFORM. Saya menghubungi penjual yang menggunakan nama NAMA dan nombor telefon NOMBOR. Penjual meminta saya membayar RM JUMLAH melalui pindahan bank ke akaun nombor AKAUN, bank BANK, atas nama NAMA AKAUN. Saya membuat pindahan itu pada TARIKH jam MASA, nombor rujukan RUJUKAN. Selepas itu penjual tidak lagi membalas mesej dan saya tidak menerima barang tersebut. Jumlah kerugian saya ialah RM JUMLAH. Saya telah menghubungi bank saya dan 997 pada TARIKH; nombor rujukannya ialah RUJUKAN. Saya membuat laporan ini untuk siasatan pihak polis.\"\n\nIa merangkumi perkara yang diperlukan oleh penyiasat: **siapa, cara mereka menghubungi anda, ke mana wang itu pergi, berapa jumlahnya dan bila**.",
       },
       {
         heading: "Cara Report Nombor Telefon atau SMS Scammer",

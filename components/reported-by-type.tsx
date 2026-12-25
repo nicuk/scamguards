@@ -4,6 +4,7 @@ import { keepCheckPageShortLived } from "@/lib/check-page-cache";
 import { fetchIndexableCheckPages } from "@/lib/check-pages";
 import { reportedListView } from "@/lib/reported-by-type";
 import { SCAM_TYPES } from "@/lib/constants";
+import type { CheckType } from "@/lib/utils/check-url";
 
 /**
  * The newest identifiers reported under one scam type, on that scam's guide.
@@ -38,6 +39,50 @@ export async function ReportedByType({ scamType }: { scamType: keyof typeof SCAM
       <p lang="ms-MY" className="mt-2 text-sm text-muted-foreground">
         Laporan dihantar oleh pengguna atau disalin daripada senarai awam, dan tidak disahkan satu
         per satu. Ia satu amaran, bukan bukti.
+      </p>
+    </section>
+  );
+}
+
+const NEWEST_COPY: Record<CheckType, { ms: string; en: string }> = {
+  phone: { ms: "Nombor telefon terbaru yang dilaporkan", en: "Newest reported phone numbers" },
+  account: { ms: "Akaun bank terbaru yang dilaporkan", en: "Newest reported bank accounts" },
+  email: { ms: "E-mel terbaru yang dilaporkan", en: "Newest reported email addresses" },
+};
+
+/**
+ * The newest reported identifiers of one kind, on a bilingual landing page
+ * (reportedList in lib/landing-pages.ts). Same rules as ReportedByType.
+ */
+export async function NewestReported({ type }: { type: CheckType }) {
+  const pages = await fetchIndexableCheckPages();
+  if (pages === null) await keepCheckPageShortLived(`a failed read of ${type} reports`);
+  const view = reportedListView(pages?.filter((p) => p.type === type) ?? null);
+  if (!view) return null;
+  const copy = NEWEST_COPY[type];
+
+  return (
+    <section className="my-10 scroll-mt-24" id="reported">
+      <h2 className="text-2xl font-bold mb-4">
+        <span lang="ms-MY">{copy.ms}</span>
+        <span className="block mt-1 text-lg font-semibold text-muted-foreground">{copy.en}</span>
+      </h2>
+      <CheckIndexList items={view.items} />
+      <p className="mt-4 text-sm">
+        <Link href={`/check/${type}`} className="font-medium text-primary hover:underline">
+          Lihat semua / See all {view.total}
+        </Link>
+      </p>
+      <p lang="ms-MY" className="mt-3 text-sm text-muted-foreground">
+        Laporan dihantar oleh pengguna atau disalin daripada senarai awam, dan tidak disahkan satu
+        per satu. Ia satu amaran, bukan bukti.
+      </p>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Reports are user-submitted or copied from public lists, and not individually verified. A
+        listing is a warning, not proof.{" "}
+        <Link href="/dispute" className="underline hover:text-primary">
+          Dispute a report
+        </Link>
       </p>
     </section>
   );

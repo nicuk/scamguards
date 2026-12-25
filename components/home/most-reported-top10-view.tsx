@@ -88,7 +88,7 @@ export function MostReportedTop10View({ entries }: { entries: LeaderboardEntry[]
                   <EntryStory story={e.story} className="mt-2" />
                 </div>
                 <div className="-my-1 -mr-1 flex flex-shrink-0 items-center gap-1 sm:-mr-2">
-                  <HeatBadge level={e.heatLevel} className="hidden sm:inline-flex" />
+                  <HeatBadge level={e.heatLevel} lang={lang} className="hidden sm:inline-flex" />
                   <ShareControl
                     checkType={e.checkType}
                     canonical={e.canonical}

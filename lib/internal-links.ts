@@ -18,7 +18,7 @@ const SCAM_TO_BLOGS: Record<string, string[]> = {
   ],
   "tcg-collectibles-scam": [
     "how-to-spot-tcg-scam-malaysia",
-    "whatsapp-scammer-malaysia-how-to-check",
+    "what-to-do-if-scammed-whatsapp-malaysia",
   ],
   "love-scam": [
     "love-scam-malaysia",
@@ -41,7 +41,7 @@ const SCAM_TO_BLOGS: Record<string, string[]> = {
     "cara-dedah-scammer-malaysia",
   ],
   "gold-silver-scam": [
-    "whatsapp-scammer-malaysia-how-to-check",
+    "what-to-do-if-scammed-whatsapp-malaysia",
     "how-to-report-scammer-malaysia",
   ],
   "loan-scam": [
@@ -51,7 +51,7 @@ const SCAM_TO_BLOGS: Record<string, string[]> = {
     "cara-lapor-penipu-malaysia",
   ],
   "telegram-job-scam": [
-    "whatsapp-scammer-malaysia-how-to-check",
+    "what-to-do-if-scammed-whatsapp-malaysia",
     "how-to-report-scammer-malaysia",
     "how-to-get-money-back-scammed-malaysia",
     "kena-tipu-online-apa-nak-buat",
@@ -186,7 +186,7 @@ export function getCheckLinksForScam(scamSlug: string): InternalLink[] {
 // Blog posts whose subject maps to a specific scam guide or landing page
 // beyond the default set.
 const BLOG_EXTRA_LINKS: Record<string, string[]> = {
-  "whatsapp-scammer-malaysia-how-to-check": ["/semak-mule-vs-scamguards", "/scams/telegram-job-scam"],
+  "what-to-do-if-scammed-whatsapp-malaysia": ["/semak-mule-vs-scamguards", "/scams/telegram-job-scam"],
   "semak-nombor-telefon-scammer-malaysia": ["/semak-mule-vs-scamguards"],
   "shopee-carousell-scams-malaysia": ["/semak-mule-vs-scamguards"],
   "how-to-spot-tcg-scam-malaysia": ["/scams/tcg-collectibles-scam"],

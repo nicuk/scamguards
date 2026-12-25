@@ -55,8 +55,13 @@ export const BLOG_ANSWERS: Record<string, BlogAnswers> = {
   },
   "what-to-do-if-scammed-whatsapp-malaysia": {
     answer:
-      "Call your bank's fraud line now, then call 997, the National Scam Response Centre, which is open 24 hours a day. After that, make a police report and keep the chat, the number and the transfer receipt.",
+      "Before you pay, search the WhatsApp number on ScamGuards and on PDRM's Semak Mule. If you already paid, call your bank's fraud line now, then 997, which is open 24 hours a day, then make a police report and keep the chat.",
     faqs: [
+      {
+        question: "Can I find out who owns a WhatsApp number in Malaysia?",
+        answer:
+          "Not from a scam checker. ScamGuards and Semak Mule show whether a number has been reported, not who it is registered to. The police can investigate that.",
+      },
       {
         question: "Should I delete the WhatsApp chat after a scam?",
         answer:
@@ -68,7 +73,7 @@ export const BLOG_ANSWERS: Record<string, BlogAnswers> = {
           "Sometimes, but it is never guaranteed. The money can only be held while it is still in an account, so call your bank and 997 as soon as possible.",
       },
     ],
-    sources: [NSRC, SEMAK_MULE],
+    sources: [SEMAK_MULE, NSRC, MCMC],
   },
   "protect-yourself-online-scams-malaysia": {
     answer:
@@ -143,6 +148,11 @@ export const BLOG_ANSWERS: Record<string, BlogAnswers> = {
         answer:
           "Don't pay one. The police, 997 and your bank never charge a fee to return money, and police have warned about fake recovery offers aimed at scam victims.",
       },
+      {
+        question: "Can I complain if my bank refuses to refund a scam?",
+        answer:
+          "Yes. Complain to the bank first, then to the Financial Markets Ombudsman Service (FMOS) within 6 months of its final decision. It is free. FMOS covers unauthorised transactions; ask it first if you made the transfer yourself.",
+      },
     ],
     sources: [NSRC, BNM_FAIR],
   },
@@ -162,23 +172,6 @@ export const BLOG_ANSWERS: Record<string, BlogAnswers> = {
       },
     ],
     sources: [SEMAK_MULE, NSRC],
-  },
-  "whatsapp-scammer-malaysia-how-to-check": {
-    answer:
-      "Copy the WhatsApp number and search it on ScamGuards and on PDRM's Semak Mule before you pay. If it has been reported, don't pay. If nothing comes up, it only means nobody has reported it there yet.",
-    faqs: [
-      {
-        question: "Can I find out who owns a WhatsApp number in Malaysia?",
-        answer:
-          "Not from a scam checker. ScamGuards and Semak Mule show whether a number has been reported, not who it is registered to. The police can investigate that.",
-      },
-      {
-        question: "How do I report a WhatsApp scammer's number?",
-        answer:
-          "Report and block the contact in WhatsApp, complain to MCMC, and add the number to ScamGuards. If you lost money, call your bank and 997 first.",
-      },
-    ],
-    sources: [SEMAK_MULE, MCMC, NSRC],
   },
   "cara-lapor-penipu-malaysia": {
     faqs: [
