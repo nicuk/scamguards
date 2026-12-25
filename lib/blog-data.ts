@@ -1134,6 +1134,225 @@ export const BLOG_POSTS: BlogPost[] = [
       },
     ],
   },
+  // The four posts below (25 Dec 2026) answer questions Google suggests to
+  // Malaysian searchers that no other page here answered. Malay only, because
+  // that is the wording people use. Sources were read on that date.
+  {
+    slug: "scammer-homestay-malaysia",
+    title: "Scammer Homestay: Cara Semak Homestay Sebelum Bayar Deposit",
+    metaTitle: "Scammer Homestay: Cara Semak Sebelum Bayar | ScamGuards",
+    metaDescription:
+      "Cara semak homestay scammer sebelum bayar deposit: nombor telefon, akaun bank, lokasi dan gambar. Termasuk apa nak buat jika homestay itu tidak wujud.",
+    publishedAt: "2026-12-25",
+    updatedAt: "2026-12-25",
+    readingTime: "4 minit bacaan",
+    excerpt:
+      "Iklan homestay di Facebook atau TikTok nampak menarik? Buat semakan ini dahulu sebelum anda hantar deposit.",
+    keywords: [
+      "scammer homestay",
+      "homestay scammer",
+      "scam homestay",
+      "scam rumah sewa",
+      "cara semak homestay scammer",
+      "homestay tidak wujud",
+      "deposit homestay scam",
+    ],
+    language: "ms",
+    sections: [
+      {
+        heading: "Cara Semak Homestay Sebelum Bayar",
+        content:
+          "1. **Minta nombor telefon, nombor akaun bank dan alamat penuh** sebelum setuju menempah.\n2. **Cari nombor telefon dan akaun itu** di [ScamGuards](/search) dan [Semak Mule PDRM](https://semakmule.rmp.gov.my/).\n3. **Cari alamat itu di Google Maps.** Bandingkan bangunan dan jalan dengan gambar dalam iklan.\n4. **Cari gambar iklan di Google Lens.** Jika gambar yang sama muncul dengan nama homestay lain, jangan bayar.\n5. **Minta video call dari dalam rumah itu.** Video yang dihantar sahaja tidak cukup, kerana ia boleh diambil daripada iklan orang lain.\n6. **Hubungi homestay itu melalui saluran lain**, contohnya nombor di Google Maps, dan tanya sama ada orang yang anda hubungi memang wakil mereka.\n7. **Berhenti di skrin pengesahan aplikasi bank.** Jika nama penerima tidak sepadan dengan pemilik atau syarikat homestay, batalkan. Lihat [cara semak akaun bank](/semak-akaun-bank-scammer).\n\nTiada rekod hanya bermakna belum ada orang melaporkannya di situ. Ia bukan bukti homestay itu wujud.",
+      },
+      {
+        heading: "Bagaimana Scam Homestay Berlaku",
+        content:
+          "Penipu mengiklankan homestay pada harga menarik di Facebook atau TikTok, memindahkan perbualan ke WhatsApp, kemudian meminta deposit atau bayaran penuh ke akaun bank.\n\nPada Disember 2026, polis Kapit, Sarawak melaporkan tiga kes tempahan homestay melalui Facebook. Mangsa hanya sedar ditipu apabila tiba dan mendapati homestay itu tidak wujud atau sudah diduduki orang lain ([TVS](https://www.tvsarawak.my/2026/12/04/tiga-kes-penipuan-tempahan-homestay-dilapor-di-kapit/)).\n\nPada bulan yang sama, dua orang di Miri kerugian RM1,574 secara keseluruhan selepas membayar iklan homestay palsu di TikTok dan Facebook. Seorang daripada mereka membayar deposit RM300, kemudian baki RM774, dan hanya sedar selepas membaca hantaran mangsa lain di Facebook ([The Borneo Post](https://www.theborneopost.com/2026/12/23/mirians-fall-victim-to-scam-homestay-ads-on-tiktok-facebook/)).",
+      },
+      {
+        heading: "Tanda Homestay Itu Mungkin Scam",
+        content:
+          "- **Harga jauh lebih murah** daripada homestay lain di kawasan yang sama, terutama pada musim cuti\n- **Mendesak:** \"ramai lagi tanya\", \"bayar sekarang kalau nak lock tarikh\"\n- **Minta bayaran penuh** sebelum anda dapat mengesahkan rumah itu\n- **Alamat tidak jelas**, atau hanya diberi \"selepas bayar\"\n- **Nama akaun bank tidak sepadan** dengan pemilik atau homestay\n- **Page baharu** dengan ruangan komen ditutup\n- **Enggan video call**",
+      },
+      {
+        heading: "Perlu Ke Homestay Berdaftar dengan MOTAC?",
+        content:
+          "Kementerian pelancongan (MOTAC) menerbitkan direktori homestay di bawah [Program Pengalaman Homestay Malaysia](https://www.motac.gov.my/program-pengalaman-homestay-malaysia/), dan mempunyai [halaman semakan](https://www.motac.gov.my/semakan/) untuk hotel berdaftar.\n\nDirektori itu untuk peserta program tersebut. Rumah sewa harian biasa yang dipanggil \"homestay\" mungkin tiada di situ, jadi tiada dalam direktori tidak semestinya scam.\n\nSebaliknya, nama yang ada dalam senarai juga boleh disalahgunakan. Jika anda jumpa homestay itu dalam direktori, hubungi nombor yang tertera **di situ**, bukan nombor dalam iklan.",
+      },
+      {
+        heading: "Cara Bayar yang Lebih Selamat",
+        content:
+          "- **Tempah dan bayar dalam platform tempahan.** Jangan ikut jika tuan rumah minta anda batalkan dan bayar terus ke akaun bank.\n- **Jika perlu transfer, bayar deposit kecil sahaja** selepas semua semakan di atas, dan baki semasa daftar masuk.\n- **Simpan iklan, perbualan dan resit** sehingga percutian tamat.",
+      },
+      {
+        heading: "Sudah Bayar dan Homestay Tidak Wujud?",
+        content:
+          "1. **Telefon talian penipuan bank anda sekarang**, kemudian **997** (Pusat Respons Scam Kebangsaan).\n2. **Ambil tangkap layar** iklan, profil, perbualan dan resit sebelum penipu memadamnya.\n3. **Buat laporan polis.**\n4. **Laporkan page atau iklan itu** kepada Facebook atau TikTok.\n5. **[Laporkan nombor telefon dan akaun itu di ScamGuards](/submit)**, supaya keluarga seterusnya yang menyemak nampak amaran anda.\n\nNombor talian bank dan langkah penuh ada dalam [kena tipu online: apa nak buat](/blog/kena-tipu-online-apa-nak-buat).",
+      },
+    ],
+  },
+  {
+    slug: "whatsapp-kena-hack-apa-nak-buat",
+    title: "WhatsApp Kena Hack? Cara Ambil Balik Akaun Anda",
+    metaTitle: "WhatsApp Kena Hack? Apa Perlu Buat | ScamGuards",
+    metaDescription:
+      "WhatsApp kena hack? Daftar semula nombor anda dengan kod 6 digit untuk log keluar penggodam. Langkah penuh, jika diminta PIN, dan jika kawan sudah bayar.",
+    publishedAt: "2026-12-25",
+    updatedAt: "2026-12-25",
+    readingTime: "4 minit bacaan",
+    excerpt:
+      "Cara log keluar penggodam daripada akaun WhatsApp anda, apa yang tidak berkesan, dan apa nak buat jika kawan sudah hantar duit.",
+    keywords: [
+      "whatsapp kena hack",
+      "whatsapp kena hack apa perlu buat",
+      "akaun whatsapp kena hack",
+      "tanda whatsapp kena hack",
+      "cara report whatsapp kena hack",
+      "whatsapp hacked malaysia",
+      "kod 6 digit whatsapp",
+    ],
+    language: "ms",
+    sections: [
+      {
+        heading: "Cara Ambil Balik Akaun WhatsApp",
+        content:
+          "Langkah ini mengikut [Pusat Bantuan WhatsApp](https://faq.whatsapp.com/1131652977717250/?locale=ms_MY):\n\n1. **Buka WhatsApp di telefon anda** dan pilih untuk log masuk kembali.\n2. **Masukkan nombor telefon anda** dengan kod negara (+60).\n3. **Masukkan kod 6 digit** yang anda terima melalui SMS atau panggilan. Jangan beri kod itu kepada sesiapa.\n4. **Semua peranti lain akan log keluar secara automatik**, termasuk peranti penggodam.\n5. **Semak Peranti Terpaut** (Linked Devices) dalam Tetapan, dan log keluar apa-apa yang anda tidak kenal.\n6. **Hidupkan pengesahan dua langkah** dalam Tetapan, di bawah Akaun.",
+      },
+      {
+        heading: "WhatsApp Minta PIN yang Anda Tidak Tahu?",
+        content:
+          "Penggodam mungkin telah menghidupkan pengesahan dua langkah. WhatsApp menyatakan anda perlu **tunggu 7 hari**, kemudian cuba lagi.\n\nTetapi penggodam sudah pun dilog keluar sebaik sahaja anda memasukkan kod 6 digit daripada SMS, walaupun anda belum tahu PIN itu ([WhatsApp](https://faq.whatsapp.com/1131652977717250/?locale=ms_MY)). Sementara menunggu, beritahu kenalan anda melalui panggilan atau aplikasi lain.",
+      },
+      {
+        heading: "Tiga Perkara yang Tidak Membantu",
+        content:
+          "WhatsApp sendiri menerangkan tiga perkara ini ([Pusat Bantuan WhatsApp](https://faq.whatsapp.com/1131652977717250/?locale=ms_MY)):\n\n- **Menukar kata laluan** tidak mengeluarkan orang lain daripada akaun anda. Anda perlu mendaftar semula dengan kod 6 digit.\n- **Menyekat kad SIM** tidak melog keluar peranti lain. Jika SIM anda hilang, minta syarikat telefon menggantikan SIM dengan nombor yang sama, kemudian daftar semula.\n- **Melaporkan akaun anda sendiri terlalu awal** boleh menyebabkan akaun itu diharamkan. Cuba pulihkan akaun dahulu.",
+      },
+      {
+        heading: "Tanda WhatsApp Anda Kena Hack",
+        content:
+          "- Anda tiba-tiba dilog keluar, dan WhatsApp berkata nombor anda didaftarkan pada telefon lain\n- Kawan bertanya kenapa anda minta pinjam duit\n- Ada mesej yang anda tidak pernah hantar\n- Ada peranti yang anda tidak kenal dalam senarai Peranti Terpaut\n- Anda menerima kod 6 digit yang anda tidak minta. Ini bermakna seseorang cuba mendaftar nombor anda. Selagi anda tidak memberi kod itu, dia belum berjaya dengan cara ini",
+      },
+      {
+        heading: "Bagaimana Akaun Itu Boleh Diambil",
+        content:
+          "Cara yang biasa ialah meminta kod. Penipu menghantar mesej daripada akaun kawan anda yang sudah digodam: \"Saya tersalah hantar kod ke nombor awak, boleh bagi?\" Kod itu sebenarnya kunci akaun **anda**. Dalam amarannya, MCMC menyebut penyamaran sebagai rakan, ahli keluarga dan kakitangan WhatsApp ([Sebenarnya.my](https://sebenarnya.my/waspada-penipuan-melalui-akaun-whatsapp/)).\n\nCara lain ialah kod QR atau kod pautan. Anda disuruh mengimbas atau memasukkan kod untuk \"mengundi\" atau \"menuntut hadiah\", sedangkan ia memautkan WhatsApp anda kepada peranti penipu.",
+      },
+      {
+        heading: "Cara Report WhatsApp Kena Hack",
+        content:
+          "Ambil balik akaun dahulu, kemudian laporkan. MCMC menyatakan mangsa pengambilalihan akaun WhatsApp boleh melapor kepada **balai polis berhampiran** atau kepada **MCMC** ([Sebenarnya.my](https://sebenarnya.my/waspada-penipuan-melalui-akaun-whatsapp/)). Portal aduan MCMC ialah [aduan.mcmc.gov.my](https://aduan.mcmc.gov.my/).\n\nBawa tangkap layar mesej penggodam, tarikh dan masa anda dilog keluar, dan nombor akaun bank yang dia berikan kepada kenalan anda.",
+      },
+      {
+        heading: "Kawan Sudah Hantar Duit kepada Penggodam?",
+        content:
+          "1. **Kawan anda perlu telefon banknya sendiri sekarang**, kemudian **997**. Transfer itu dibuat dari akaunnya, jadi banknya yang perlu diberitahu.\n2. **Simpan nombor akaun bank** yang diberi oleh penggodam, bersama tangkap layar perbualan.\n3. **Anda dan kawan anda patut membuat laporan polis.** Laporan anda merekodkan bahawa akaun itu digodam.\n4. **[Laporkan akaun bank itu di ScamGuards](/submit)**, dan semak sama ada ia pernah dilaporkan di [halaman semak akaun bank](/semak-akaun-bank-scammer).\n\nMesej untuk kenalan anda: \"WhatsApp saya kena hack. Jangan hantar duit atau kod kepada sesiapa yang guna nama saya. Telefon saya dahulu.\"",
+      },
+    ],
+  },
+  {
+    slug: "akaun-bank-dibekukan-kerana-scammer",
+    title: "Akaun Bank Dibekukan Kerana Scammer: Punca dan Apa Nak Buat",
+    metaTitle: "Akaun Bank Dibekukan Kerana Scammer | ScamGuards",
+    metaDescription:
+      "Akaun bank kena freeze kerana dikaitkan dengan scammer? Siapa perlu dihubungi, beza sekatan bank dan perintah polis, had 18 bulan, dan cara buat rayuan.",
+    publishedAt: "2026-12-25",
+    updatedAt: "2026-12-25",
+    readingTime: "5 minit bacaan",
+    excerpt:
+      "Kenapa akaun boleh dibekukan walaupun anda rasa tidak bersalah, soalan yang perlu ditanya kepada bank, dan siapa sebenarnya boleh membukanya semula.",
+    keywords: [
+      "akaun bank dibekukan",
+      "akaun bank dibekukan kerana scammer",
+      "akaun bank kena freeze",
+      "kenapa akaun bank kena freeze",
+      "cara unfreeze akaun bank",
+      "tempoh akaun bank dibekukan",
+      "keldai akaun hukuman",
+    ],
+    language: "ms",
+    sections: [
+      {
+        heading: "Apa Nak Buat Dahulu",
+        content:
+          "1. **Telefon bank anda** melalui nombor di belakang kad atau di laman rasmi bank.\n2. **Tanya satu soalan ini:** adakah sekatan itu keputusan bank sendiri, atau perintah polis?\n3. **Catat nombor rujukan, tarikh dan nama unit** yang mengendalikannya. Jika ia perintah polis, minta balai atau pegawai penyiasat yang terlibat.\n4. **Kumpul bukti dari mana wang itu datang:** invois, perbualan dengan pembeli, resit penghantaran, slip gaji.\n5. **Buat laporan polis** jika anda ditipu, contohnya jika orang lain menggunakan akaun anda.\n\n**Bukan 997.** Talian itu untuk mangsa yang baru kehilangan wang. Pusat Respons Scam Kebangsaan sendiri menyatakan akaun yang disekat perlu dibincangkan dengan bank anda ([NFCC](https://nfcc.jpm.gov.my/index.php/en/about-nsrc)).",
+      },
+      {
+        heading: "Kenapa Akaun Bank Dibekukan?",
+        content:
+          "Bank Negara Malaysia menyenaraikan antara sebabnya ([BNM](https://www.bnm.gov.my/contact-us/enquiries-or-complaints/enquiries-or-requests/frequently-asked-questions/)):\n\n- Bank mengesyaki akaun itu disalahgunakan, termasuk untuk scam, oleh anda **atau pihak ketiga**\n- Arahan daripada pihak berkuasa\n- Perintah mahkamah\n- Hal kebankrapan\n\nIni bermakna akaun anda boleh terlibat walaupun anda bukan penipu. Contohnya, seorang \"pembeli\" membayar anda dengan wang yang diambil daripada mangsa lain.\n\nBNM juga menyatakan bank boleh membekukan akaun mengikut terma akaun itu tanpa memberi sebab. Sebelum **menutup** akaun, bank perlu memberi notis dan memulangkan baki yang ada.",
+      },
+      {
+        heading: "Siapa Boleh Buka Semula Akaun Itu?",
+        content:
+          "**Jika bank yang menyekat:** buat rayuan kepada unit aduan bank. Keputusan terletak pada bank, dan Bank Negara Malaysia menyatakan ia tidak campur tangan dalam keputusan itu ([BNM](https://www.bnm.gov.my/contact-us/enquiries-or-complaints/enquiries-or-requests/frequently-asked-questions/)).\n\n**Jika polis yang mengarahkan:** bank perlu mematuhi perintah itu, jadi berbincang dahulu dengan pegawai penyiasat. Di bawah seksyen 116D Kanun Tatacara Jenayah, orang yang dinamakan dalam perintah bertulis itu boleh memohon kepada **Mahkamah Sesyen** untuk mengubah atau membatalkannya. Mahkamah perlu mengambil kira perbelanjaan sara hidup yang munasabah untuk anda dan keluarga ([teks pindaan 2024](https://mylaw.my/legislation/akta-kanun-tatacara-jenayah-pindaan-2024)). Dapatkan nasihat peguam untuk permohonan ini.",
+      },
+      {
+        heading: "Berapa Lama Akaun Bank Dibekukan?",
+        content:
+          "**Sekatan oleh bank:** kami tidak menemui tempoh tetap yang diterbitkan oleh Bank Negara. Tanya bank bila semakan itu dijangka selesai, dan minta jawapan bertulis.\n\n**Perintah polis di bawah seksyen 116D:** perintah bertulis itu luput selepas **18 bulan** dari tarikhnya, jika tiada pendakwaan dimulakan berkaitan wang itu ([teks pindaan 2024](https://mylaw.my/legislation/akta-kanun-tatacara-jenayah-pindaan-2024)).\n\nIni maklumat umum, bukan nasihat undang-undang. Sekatan di bawah undang-undang lain, contohnya undang-undang pengubahan wang haram, mempunyai peraturan sendiri.",
+      },
+      {
+        heading: "Pernah Beri Akaun atau Kad kepada Orang Lain?",
+        content:
+          "Itulah yang dipanggil **keldai akaun**, dan ia satu kesalahan walaupun anda hanya \"menyewakan\" akaun. Polis menyatakan hukuman berikut di bawah Kanun Keseksaan ([Sinar Harian, Julai 2025](https://www.sinarharian.com.my/article/740039/berita/semasa/keldai-akaun-boleh-dipenjara-hingga-10-tahun)):\n\n- **Seksyen 424A**, memiliki instrumen pembayaran orang lain tanpa kuasa sah: penjara sehingga 5 tahun dan denda sehingga RM50,000\n- **Seksyen 424B**, menyerahkan akaun anda kepada orang lain: penjara sehingga 7 tahun dan denda RM100,000\n- **Seksyen 424C**, transaksi tanpa tujuan yang sah: penjara 3 hingga 10 tahun dan denda RM10,000 hingga RM150,000\n\nPolis mengenal pasti 51,197 akaun keldai pada 2024, menurut laporan yang sama.\n\nJika ini berlaku kepada anda, berhenti menggunakan akaun itu, simpan semua perbualan dengan orang yang memintanya, dan bercakap dengan peguam sebelum memberi keterangan. Tawaran sebegini sering datang sebagai [kerja part time di Telegram](/scams/telegram-job-scam).",
+      },
+      {
+        heading: "Jangan Bayar Sesiapa untuk \"Unfreeze\" Akaun",
+        content:
+          "Selain peguam yang anda lantik sendiri, sesiapa yang menawarkan untuk membuka akaun dengan bayaran patut dianggap scammer. Mereka mungkin mengaku pegawai bank, polis atau \"ejen dalaman\".\n\n- **Jangan beri kata laluan, TAC atau kad** kepada mereka\n- **Jangan pindahkan wang** ke \"akaun selamat\"\n- **Semak dahulu** nombor yang menghubungi anda di [ScamGuards](/search)\n\nAnda juga boleh menyemak nombor akaun anda sendiri di [Semak Mule PDRM](https://semakmule.rmp.gov.my/). BNM merujuk pengguna ke portal itu untuk maklumat lanjut.",
+      },
+    ],
+  },
+  {
+    slug: "cara-check-website-scammer",
+    title: "Cara Check Website dan Syarikat Scammer di Malaysia",
+    metaTitle: "Cara Check Website & Syarikat Scammer | ScamGuards",
+    metaDescription:
+      "Cara check website scammer dan semak syarikat sebelum bayar: akaun bank, SSM, umur domain, Google Safe Browsing dan senarai amaran BNM serta SC. Percuma.",
+    publishedAt: "2026-12-25",
+    updatedAt: "2026-12-25",
+    readingTime: "4 minit bacaan",
+    excerpt:
+      "Enam semakan yang boleh dibuat sendiri sebelum anda membayar di laman web atau kepada syarikat yang anda tidak kenal.",
+    keywords: [
+      "cara check website scammer",
+      "check website scam malaysia",
+      "semak website scammer",
+      "semak syarikat scammer",
+      "cara check company scammer",
+      "scam company check malaysia",
+      "website scam check",
+    ],
+    language: "ms",
+    sections: [
+      {
+        heading: "6 Cara Check Website Sebelum Bayar",
+        content:
+          "1. **Lihat ke mana duit itu pergi.** Pergi sampai ke halaman bayaran, tetapi jangan bayar lagi. Kedai online yang hanya memberi nombor akaun bank peribadi ialah tanda amaran besar.\n2. **Semak akaun bank dan nombor telefon** di halaman itu pada [ScamGuards](/search) dan [Semak Mule PDRM](https://semakmule.rmp.gov.my/). Semak Mule juga menerima nama syarikat.\n3. **Semak umur domain.** Untuk alamat .my, guna [WHOIS MYNIC](https://mynic.my/whois/). Untuk .com dan lain-lain, guna [ICANN Lookup](https://lookup.icann.org/). Laman yang mengaku \"sejak 2010\" tetapi didaftarkan bulan lepas patut dielakkan.\n4. **Semak di [Google Safe Browsing](https://transparencyreport.google.com/safe-browsing/search).** Ia menunjukkan sama ada Google menemui kandungan tidak selamat di laman itu.\n5. **Baca alamat huruf demi huruf.** Laman tiruan menukar satu huruf, atau menambah perkataan seperti \"secure\" atau \"login\" selepas nama bank.\n6. **Cari nama laman itu bersama perkataan \"scam\"**, dan baca ulasan di luar laman itu sendiri.\n\nTiada satu pun semakan ini mencukupi secara sendirian. Laman yang baru dibuat mungkin belum ada rekod di mana-mana.",
+      },
+      {
+        heading: "Cara Semak Syarikat Scammer Melalui SSM",
+        content:
+          "1. **Cari nombor pendaftaran** di bahagian bawah laman, invois atau resit.\n2. **Masukkan nama atau nombor itu di [SSM e-Info](https://www.ssm-einfo.my/)**, portal rasmi Suruhanjaya Syarikat Malaysia.\n3. **Bandingkan** nama di SSM dengan nama di laman web **dan** nama pada akaun bank.\n\n**Berdaftar tidak bermakna selamat.** SSM mengesahkan syarikat itu wujud, bukan bahawa ia jujur. Penipu juga boleh menyalin nombor pendaftaran syarikat lain. Sebab itu nama pada akaun bank penting.",
+      },
+      {
+        heading: "Jika Ia Syarikat Pelaburan atau Pinjaman",
+        content:
+          "Pendaftaran SSM sahaja tidak membenarkan syarikat menawarkan pelaburan atau pinjaman kepada orang ramai.\n\n- **Pelaburan:** cari nama itu di [Investment Checker](https://www.sc.com.my/investment-checker) Suruhanjaya Sekuriti, yang menunjukkan siapa yang dibenarkan, dan di [senarai amaran pelabur](https://www.sc.com.my/investor-alert-list). Lihat juga [cara kenal scam pelaburan](/scams/investment-scam).\n- **Skim kewangan lain:** semak [senarai amaran Bank Negara Malaysia](https://www.bnm.gov.my/financial-consumer-alert-list).\n- **Pinjaman:** semak lesen pemberi pinjam wang. Caranya ada dalam [panduan scam pinjaman](/scams/loan-scam).\n\nTiada dalam senarai amaran tidak bermakna syarikat itu diluluskan. Cari namanya dalam senarai yang **berlesen**.",
+      },
+      {
+        heading: "Tanda Website Itu Mungkin Scam",
+        content:
+          "- Semua barang diskaun besar, dengan jam kira detik\n- Hanya menerima transfer bank ke akaun peribadi\n- Tiada alamat atau nombor telefon, cuma WhatsApp\n- Gambar dan ayat disalin daripada kedai lain\n- Minta nombor kad, kata laluan bank atau TAC di luar halaman bank\n- Minta anda memasang aplikasi (fail APK) dari luar Google Play atau App Store\n\n**Ikon kunci bukan bukti.** Ia hanya bermakna sambungan ke laman itu disulitkan. Laman scam pun boleh ada ikon kunci.",
+      },
+      {
+        heading: "Sudah Bayar atau Masukkan Maklumat Bank?",
+        content:
+          "1. **Telefon talian penipuan bank anda sekarang.** Minta mereka menghentikan transfer atau menyekat kad.\n2. **Telefon 997** jika wang sudah keluar.\n3. **Tukar kata laluan bank** dari peranti lain jika anda memasang aplikasi yang mereka beri.\n4. **Buat laporan polis**, dengan alamat laman, tangkap layar dan resit.\n5. **Laporkan laman itu** kepada MCMC dan Google. Pautannya ada dalam [cara report scammer](/blog/cara-lapor-penipu-malaysia).\n6. **[Laporkan akaun bank atau nombor telefon itu di ScamGuards](/submit)** untuk memberi amaran kepada pembeli seterusnya.",
+      },
+    ],
+  },
 ];
 
 export function getBlogBySlug(slug: string): BlogPost | undefined {
