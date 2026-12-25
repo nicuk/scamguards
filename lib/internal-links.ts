@@ -15,6 +15,8 @@ const SCAM_TO_BLOGS: Record<string, string[]> = {
     "how-to-report-scammer-malaysia",
     "how-to-get-money-back-scammed-malaysia",
     "scam-victim-help-malaysia",
+    "akaun-bank-dibekukan-kerana-scammer",
+    "whatsapp-kena-hack-apa-nak-buat",
   ],
   "tcg-collectibles-scam": [
     "how-to-spot-tcg-scam-malaysia",
@@ -32,6 +34,7 @@ const SCAM_TO_BLOGS: Record<string, string[]> = {
     "cara-lapor-penipu-malaysia",
     "scam-victim-help-malaysia",
     "bantuan-mangsa-scam-malaysia",
+    "cara-check-website-scammer",
   ],
   "ecommerce-scam": [
     "shopee-carousell-scams-malaysia",
@@ -39,6 +42,8 @@ const SCAM_TO_BLOGS: Record<string, string[]> = {
     "kena-tipu-online-apa-nak-buat",
     "expose-scammer-malaysia",
     "cara-dedah-scammer-malaysia",
+    "scammer-homestay-malaysia",
+    "cara-check-website-scammer",
   ],
   "gold-silver-scam": [
     "what-to-do-if-scammed-whatsapp-malaysia",
@@ -55,6 +60,7 @@ const SCAM_TO_BLOGS: Record<string, string[]> = {
     "how-to-report-scammer-malaysia",
     "how-to-get-money-back-scammed-malaysia",
     "kena-tipu-online-apa-nak-buat",
+    "akaun-bank-dibekukan-kerana-scammer",
   ],
 };
 

@@ -29,6 +29,10 @@ const SC_ALERT = {
   label: "Securities Commission Malaysia: Investor Alert List",
   url: "https://www.sc.com.my/investor-alert-list",
 };
+const MOTAC_HOMESTAY = {
+  label: "MOTAC: Program Pengalaman Homestay Malaysia",
+  url: "https://www.motac.gov.my/program-pengalaman-homestay-malaysia/",
+};
 const BNM_CCRIS = { label: "Bank Negara Malaysia: CCRIS", url: "https://www.bnm.gov.my/ccris" };
 const BNM_FAIR = {
   label: "Bank Negara Malaysia: Fair Treatment of Financial Consumers",
@@ -338,5 +342,109 @@ export const BLOG_ANSWERS: Record<string, BlogAnswers> = {
       },
     ],
     sources: [NSRC, BNM_CCRIS, BNM_FAIR],
+  },
+  "scammer-homestay-malaysia": {
+    answer:
+      "Sebelum bayar deposit homestay, semak nombor telefon dan akaun bank pemilik di ScamGuards dan Semak Mule PDRM, sahkan alamat di Google Maps, dan minta video call dari dalam rumah itu. Jangan bayar jika nama akaun tidak sepadan atau mereka enggan video call.",
+    faqs: [
+      {
+        question: "Ada senarai scammer homestay di Malaysia?",
+        answer:
+          "Kami tidak menemui senarai rasmi khusus untuk homestay. Semak nombor telefon dan akaun bank satu per satu di Semak Mule PDRM dan ScamGuards, kerana penipu boleh menukar nama homestay dengan mudah.",
+      },
+      {
+        question: "Berapa deposit homestay yang patut dibayar?",
+        answer:
+          "Bayar sekecil yang boleh, dan hanya selepas anda mengesahkan rumah serta pemiliknya. Berhati-hati jika bayaran penuh diminta sebelum anda dapat menyemak apa-apa.",
+      },
+      {
+        question: "Gambar homestay saya digunakan oleh scammer. Apa patut saya buat?",
+        answer:
+          "Laporkan iklan palsu itu kepada platform, buat laporan polis, dan letak amaran di page rasmi anda bersama nombor telefon dan nama akaun bank anda yang sebenar.",
+      },
+    ],
+    sources: [SEMAK_MULE, MOTAC_HOMESTAY, NSRC],
+  },
+  "whatsapp-kena-hack-apa-nak-buat": {
+    answer:
+      "Buka WhatsApp di telefon anda dan daftar semula nombor anda dengan kod 6 digit yang dihantar melalui SMS atau panggilan. Semua peranti lain, termasuk penggodam, akan dilog keluar. Kemudian beritahu kenalan supaya jangan hantar duit, dan hidupkan pengesahan dua langkah.",
+    faqs: [
+      {
+        question: "Boleh ke penggodam baca chat WhatsApp saya yang lama?",
+        answer:
+          "Jika dia mendaftarkan nombor anda pada telefon baharu, tidak. WhatsApp menyatakan mesej disimpan pada peranti anda, jadi perbualan terdahulu tidak dapat dibaca dengan cara itu.",
+      },
+      {
+        question: "Boleh ke WhatsApp beritahu siapa yang hack akaun saya?",
+        answer:
+          "Tidak. WhatsApp menyatakan ia tidak dapat memberi maklumat tentang orang yang mengakses akaun anda, atau waktu dan lokasinya. Buat laporan polis jika ada kerugian.",
+      },
+      {
+        question: "Kawan minta pinjam duit di WhatsApp. Macam mana nak tahu itu memang dia?",
+        answer:
+          "Telefon kawan itu dengan panggilan biasa dan dengar suaranya sebelum menghantar apa-apa. Jika nama pada akaun bank bukan nama kawan anda, jangan bayar.",
+      },
+    ],
+    sources: [
+      {
+        label: "NFCC: Pusat Respons Scam Kebangsaan (NSRC)",
+        url: "https://nfcc.jpm.gov.my/index.php/en/about-nsrc",
+      },
+      MCMC,
+    ],
+  },
+  "akaun-bank-dibekukan-kerana-scammer": {
+    answer:
+      "Hubungi bank anda, bukan 997, dan tanya sama ada akaun itu disekat oleh bank atau atas perintah polis. Sekatan bank dirayu melalui unit aduan bank. Perintah polis di bawah seksyen 116D boleh dibatalkan oleh Mahkamah Sesyen, dan luput selepas 18 bulan tanpa pendakwaan.",
+    faqs: [
+      {
+        question: "Boleh ke Bank Negara buka semula akaun saya?",
+        answer:
+          "Tidak. Bank Negara Malaysia menyatakan ia tidak campur tangan dalam keputusan bank untuk membuka semula akaun. Rayuan perlu dibuat kepada unit aduan bank anda.",
+      },
+      {
+        question: "Kenapa bank lain menolak permohonan akaun baharu saya?",
+        answer:
+          "Bank Negara Malaysia menyatakan ia tidak menyimpan senarai hitam pelanggan. Ia menasihatkan anda bertanya kepada bank yang pernah anda gunakan, atau menyemak portal Semak Mule polis.",
+      },
+      {
+        question: "Salah ke kalau saya cuma pinjamkan akaun kepada kawan?",
+        answer:
+          "Boleh jadi salah. Menyerahkan akaun atau kawalan akaun kepada orang lain ialah kesalahan di bawah seksyen 424B Kanun Keseksaan, dengan hukuman penjara sehingga 7 tahun.",
+      },
+    ],
+    sources: [
+      {
+        label: "Bank Negara Malaysia: soalan lazim tentang akaun yang dibekukan",
+        url: "https://www.bnm.gov.my/contact-us/enquiries-or-complaints/enquiries-or-requests/frequently-asked-questions/",
+      },
+      {
+        label: "NFCC: soalan lazim NSRC 997",
+        url: "https://nfcc.jpm.gov.my/index.php/en/about-nsrc",
+      },
+      SEMAK_MULE,
+    ],
+  },
+  "cara-check-website-scammer": {
+    answer:
+      "Semak akaun bank dan nombor telefon di laman itu pada ScamGuards dan Semak Mule PDRM, cari syarikatnya di SSM e-Info, dan lihat umur domain melalui WHOIS. Jangan bayar jika laman itu baru didaftarkan dan hanya menerima transfer ke akaun peribadi.",
+    faqs: [
+      {
+        question: "Syarikat berdaftar SSM. Selamat ke?",
+        answer:
+          "Tidak semestinya. Pendaftaran SSM menunjukkan syarikat itu wujud, bukan bahawa ia jujur atau berlesen untuk menawarkan pelaburan atau pinjaman.",
+      },
+      {
+        question: "Boleh ke ScamGuards check website?",
+        answer:
+          "ScamGuards paling berguna untuk nombor telefon, akaun bank dan e-mel yang tertera di laman itu. Untuk laman web itu sendiri, guna WHOIS dan Google Safe Browsing.",
+      },
+      {
+        question: "Saya cuma buka pautan scam dan tidak isi apa-apa. Bahaya ke?",
+        answer:
+          "Risikonya jauh lebih rendah jika anda tidak mengisi maklumat dan tidak memasang apa-apa. Tutup halaman itu, dan padam fail yang dimuat turun tanpa membukanya.",
+      },
+    ],
+    sources: [SEMAK_MULE, SC_ALERT, BNM_ALERT],
   },
 };
