@@ -102,6 +102,8 @@ export default function BlogPostPage({
     post.metaDescription,
     [breadcrumbSchema, articleSchema, generateFAQSchema(faqs)]
   );
+  // The default is English, so say when the page is in Malay
+  if (malay) (pageGraph["@graph"][0] as Record<string, unknown>).inLanguage = "ms-MY";
 
   return (
     <>
@@ -112,7 +114,8 @@ export default function BlogPostPage({
 
       <article
         className="container mx-auto px-4 py-12"
-        lang={post.language === "ms" ? "ms-MY" : undefined}
+        lang={malay ? "ms-MY" : undefined}
+        data-page-lang={malay ? "ms-MY" : "en-MY"}
       >
         <div className="max-w-2xl mx-auto">
           {/* Breadcrumb */}

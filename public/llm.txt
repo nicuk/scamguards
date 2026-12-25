@@ -92,6 +92,12 @@ A: Search their phone number, bank account or email at https://scamguards.app/se
 Q: How do I check a One Piece or Pokemon card seller?
 A: Search their phone number and bank account before you pay, ask for a live video of the exact card, and avoid bank transfers to people you haven't met. Guide: https://scamguards.app/scams/tcg-collectibles-scam
 
+Q: How do I check a bank account before I transfer in Malaysia?
+A: Search the account number on ScamGuards and on PDRM's Semak Mule. Then enter it in your banking app: the recipient's name is shown before you confirm a DuitNow transfer. If it doesn't match the seller, cancel. Guide: https://scamguards.app/semak-akaun-bank-scammer
+
+Q: How do I check if a loan company is real in Malaysia?
+A: Look up its licence in KPKT's i-KrediKom app (Peninsular Malaysia) or call KPKT on 03-8000 8000, and never pay a fee before the loan is released. Guide: https://scamguards.app/scams/loan-scam
+
 Q: Is ScamGuards free?
 A: Yes. Checking and reporting are free, with no sign-up. The site is supported by labelled sponsor slots and donations.
 
@@ -110,9 +116,8 @@ A: RM2.97 billion in 2025, RM1.57 billion in 2024 and RM1.22 billion in 2023, ac
 - Malaysia Scam Statistics 2025 and 2026: https://scamguards.app/blog/malaysia-scam-statistics-2025
 - How to Get Your Money Back After Being Scammed: https://scamguards.app/blog/how-to-get-money-back-scammed-malaysia
 - Shopee & Carousell Scams: https://scamguards.app/blog/shopee-carousell-scams-malaysia
-- How to Check a WhatsApp Number: https://scamguards.app/blog/whatsapp-scammer-malaysia-how-to-check
 - How to Spot a TCG Card Scam: https://scamguards.app/blog/how-to-spot-tcg-scam-malaysia
-- What to Do If Scammed on WhatsApp: https://scamguards.app/blog/what-to-do-if-scammed-whatsapp-malaysia
+- WhatsApp Scammer: Check a Number, or What to Do If You Paid: https://scamguards.app/blog/what-to-do-if-scammed-whatsapp-malaysia
 - 10 Rules to Stay Safe Online: https://scamguards.app/blog/protect-yourself-online-scams-malaysia
 - Want to Expose a Scammer? 3 Steps: https://scamguards.app/blog/expose-scammer-malaysia
 - Free Help for Scam Victims: https://scamguards.app/blog/scam-victim-help-malaysia

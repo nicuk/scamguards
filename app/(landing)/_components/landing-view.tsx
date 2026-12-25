@@ -9,6 +9,7 @@ import {
   type LandingPage,
   type LandingTable,
 } from "@/lib/landing-pages";
+import { NewestReported } from "@/components/reported-by-type";
 import { getRelatedLinksForLanding } from "@/lib/internal-links";
 import {
   SITE_URL,
@@ -173,7 +174,7 @@ export function LandingView({ slug }: { slug: string }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(graph) }}
       />
-      <article className="container mx-auto px-4 py-12">
+      <article className="container mx-auto px-4 py-12" data-page-lang="ms-MY">
         <div className="max-w-2xl mx-auto">
           <nav className="flex items-center gap-2 text-sm text-muted-foreground mb-8">
             <Link href="/" className="hover:text-primary">Home</Link>
@@ -214,6 +215,8 @@ export function LandingView({ slug }: { slug: string }) {
               Lapor Scammer / Report
             </Link>
           </div>
+
+          {page.reportedList && <NewestReported type={page.reportedList} />}
 
           <SponsoredProjectsSection placement="inline" className="mb-10" />
 

@@ -5,6 +5,7 @@ import {
   isValidCanonicalIdentifier,
   type CheckType,
 } from "@/lib/utils/check-url";
+import { LANDING_PAGES } from "@/lib/landing-pages";
 import { SCAM_TYPES } from "@/lib/scam-data";
 
 /**
@@ -36,10 +37,14 @@ function revalidate(path: string, type: "page" | "layout" | undefined, reason: s
   }
 }
 
-/** Scam guides that list reported identifiers (reportedType in lib/scam-data.ts). */
-export const GUIDES_LISTING_REPORTS = SCAM_TYPES.filter((s) => s.reportedType).map(
-  (s) => `/scams/${s.slug}`
-);
+/**
+ * Guides that list reported identifiers: reportedType in lib/scam-data.ts and
+ * reportedList in lib/landing-pages.ts.
+ */
+export const GUIDES_LISTING_REPORTS = [
+  ...SCAM_TYPES.filter((s) => s.reportedType).map((s) => `/scams/${s.slug}`),
+  ...LANDING_PAGES.filter((p) => p.reportedList).map((p) => `/${p.slug}`),
+];
 
 /**
  * After a moderator changes a report or a dispute: every page under /check
@@ -51,7 +56,7 @@ export const GUIDES_LISTING_REPORTS = SCAM_TYPES.filter((s) => s.reportedType).m
 export function refreshAllCheckPages(reason: string): void {
   revalidate("/check", "layout", reason);
   revalidate("/sitemap.xml", undefined, reason);
-  // Lists reported sellers too (components/reported-by-type.tsx)
+  // They list reported identifiers too (components/reported-by-type.tsx)
   for (const path of GUIDES_LISTING_REPORTS) revalidate(path, undefined, reason);
 }
 

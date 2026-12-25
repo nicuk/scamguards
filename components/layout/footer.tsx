@@ -56,6 +56,14 @@ export function Footer() {
               </li>
               <li>
                 <Link
+                  href="/semak-akaun-bank-scammer"
+                  className="text-muted-foreground hover:text-primary transition-colors"
+                >
+                  <span lang="ms-MY">Semak Akaun Bank</span> / Check a Bank Account
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/how-it-works"
                   className="text-muted-foreground hover:text-primary transition-colors"
                 >

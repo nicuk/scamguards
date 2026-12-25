@@ -31,6 +31,21 @@ export function heatLevelFor(distinctSources: number): HeatLevel {
   return "LOW";
 }
 
+/**
+ * The badge text. The lowest level never says "low risk": one or two reports
+ * is little evidence, not evidence of safety.
+ */
+const HEAT_LABELS: Record<HeatLevel, { en: string; ms: string }> = {
+  LOW: { en: "Reported", ms: "Dilaporkan" },
+  MEDIUM: { en: "Medium risk", ms: "Risiko sederhana" },
+  HIGH: { en: "High risk", ms: "Risiko tinggi" },
+  CRITICAL: { en: "Critical risk", ms: "Risiko kritikal" },
+};
+
+export function heatLabel(level: HeatLevel, lang: "en" | "ms" = "en"): string {
+  return HEAT_LABELS[level][lang];
+}
+
 /** 50 base + 10 per separate source, capped at 100. */
 export function confidenceFor(distinctSources: number): number {
   return Math.min(100, 50 + Math.max(0, distinctSources) * 10);

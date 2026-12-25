@@ -1,3 +1,5 @@
+import type { CheckType } from "@/lib/utils/check-url";
+
 /**
  * Bilingual landing pages for searches the site had no page for (Search
  * Console, Sep and Dec 2026): checking a bank account / akaun keldai, and
@@ -53,10 +55,16 @@ export interface LandingPage {
   en: LandingLocale;
   sources: { label: string; url: string }[];
   /**
-   * Hosts this page may link to besides gov.my. Only the comparison page needs
-   * them: a statement about another checker cites that checker's own site.
+   * Hosts this page may link to besides gov.my: a statement about another
+   * checker, or about how a bank's transfer screen works, cites its own site.
    */
   outsideHosts?: string[];
+  /**
+   * List the newest identifiers of this type with an active report, live from
+   * the database. The route must also `export const revalidate`, and
+   * lib/check-page-cache.ts clears it after a moderator's change.
+   */
+  reportedList?: CheckType;
 }
 
 const SEMAK_MULE = "https://semakmule.rmp.gov.my/";
@@ -68,9 +76,9 @@ export const LANDING_PAGES: LandingPage[] = [
     linkTitle: "Semak akaun bank scammer (akaun keldai)",
     linkDescription:
       "Check a bank account before you transfer: ScamGuards, PDRM's Semak Mule, and what an akaun keldai is.",
-    metaTitle: "Semak Akaun Bank Scammer & Akaun Keldai | ScamGuards",
+    metaTitle: "Semak Akaun Bank Scammer & Nama Pemilik | ScamGuards",
     metaDescription:
-      "Semak nombor akaun bank sebelum transfer di ScamGuards dan Semak Mule PDRM. Apa itu akaun keldai, dan apa nak buat jika sudah bayar. Bank account check.",
+      "Cek akaun bank scammer sebelum transfer: semak report, nama pemilik akaun dan akaun keldai. Percuma, tanpa daftar. Check a bank account for scam reports.",
     keywords: [
       "semak akaun bank scammer",
       "semak akaun keldai",
@@ -79,16 +87,20 @@ export const LANDING_PAGES: LandingPage[] = [
       "check scammer bank account malaysia",
       "semak nombor akaun penipu",
       "cara semak akaun bank scammer",
+      "cek akaun bank scammer",
+      "semak akaun yang ada report",
+      "semak pemilik akaun bank",
       "mule account malaysia",
     ],
-    updatedAt: "2026-12-15",
+    reportedList: "account",
+    updatedAt: "2026-12-25",
     ms: {
       h1: "Semak akaun bank scammer sebelum anda transfer",
       intro:
         "Sebelum bayar kepada penjual, 'ejen' atau 'syarikat' yang anda tidak kenal, semak dulu nombor akaun bank mereka. Ia percuma dan mengambil masa kurang seminit.",
       sections: [
         {
-          heading: "Cara semak akaun bank di ScamGuards",
+          heading: "Cara semak akaun yang ada report",
           content:
             "1. Salin nombor akaun bank yang diberi kepada anda.\n2. Tampal di [halaman semak ScamGuards](/search). Tak perlu daftar.\n3. Jika akaun itu pernah dilaporkan, anda akan nampak jumlah laporan, berapa pelapor berasingan, jenis penipuan dan tarikh laporan.\n\nSetiap akaun yang dilaporkan juga ada halaman sendiri. Lihat semuanya di [senarai akaun bank yang dilaporkan](/check/account).\n\nLaporan di ScamGuards dihantar oleh pengguna atau disalin daripada senarai awam, dan tidak disahkan satu per satu. Tiada laporan tidak bermaksud akaun itu selamat; ia cuma bermaksud belum ada sesiapa melaporkannya di sini.",
         },
@@ -96,6 +108,11 @@ export const LANDING_PAGES: LandingPage[] = [
           heading: "Semak juga di Semak Mule (PDRM)",
           content:
             "Semak Mule ialah portal Jabatan Siasatan Jenayah Komersial (JSJK) Polis Diraja Malaysia di [semakmule.rmp.gov.my](https://semakmule.rmp.gov.my/). Di situ anda boleh menyemak nombor akaun bank, nombor telefon dan nama syarikat yang dikaitkan dengan laporan polis.\n\nSemak di kedua-dua tempat. Semak Mule berdasarkan laporan polis. ScamGuards mengumpul laporan orang ramai, termasuk kes yang mungkin belum dilaporkan kepada polis.",
+        },
+        {
+          heading: "Boleh semak nama pemilik akaun bank?",
+          content:
+            "Boleh, sebahagiannya. Kami tidak tahu mana-mana laman awam yang memberi nama pemilik sesuatu nombor akaun, tetapi anda boleh melihatnya semasa membuat transfer:\n\n1. Dalam aplikasi bank anda, pilih transfer DuitNow, kemudian masukkan bank dan nombor akaun penerima.\n2. **Berhenti di skrin pengesahan.** Nama penerima dipaparkan sebelum anda sahkan. Terma DuitNow UOB, misalnya, menyatakan anda bertanggungjawab memastikan nama yang dipaparkan itu ialah penerima yang dimaksudkan ([UOB](https://www.uob.com.my/assets/pdf/tnc/DuitNow-tnc-bm.pdf)).\n3. Bandingkan nama itu dengan nama penjual, syarikat atau 'ejen'. **Tidak sepadan? Batalkan, jangan sahkan.**\n\nNama yang sepadan pula bukan bukti akaun itu selamat, kerana akaun keldai pun ada pemilik sebenar. Jadi semak juga nombor akaun itu.\n\nDi ScamGuards, halaman akaun memaparkan nama hanya jika sekurang-kurangnya dua pelapor berasingan memberi nama yang sama.",
         },
         {
           heading: "Apa itu akaun keldai?",
@@ -108,6 +125,11 @@ export const LANDING_PAGES: LandingPage[] = [
             "- Penjual atau syarikat minta anda bayar ke akaun atas nama individu, bukan nama syarikat\n- Nama penerima yang dipaparkan oleh aplikasi bank anda tidak sepadan dengan nama penjual atau syarikat\n- Nombor akaun bertukar setiap kali anda perlu bayar\n- Anda didesak bayar segera 'sebelum tawaran tamat'\n- Pinjaman atau kerja yang minta anda bayar dulu sebelum duit diberi (lihat [scam pinjaman](/scams/loan-scam))",
         },
         {
+          heading: "Cara report akaun bank scammer",
+          content:
+            "**Belum bayar?** [Laporkan nombor akaun itu di ScamGuards](/submit) bersama apa yang berlaku. Ia mengambil masa kira-kira dua minit, tanpa daftar. Laporan dengan keterangan yang cukup diterbitkan terus, supaya orang seterusnya yang menyemak akaun itu nampak amaran anda.\n\n**Sudah bayar?** Bank dan 997 dahulu, seperti di bawah. Kemudian buat laporan polis, dan masukkan nombor akaun, nama bank serta nama pada akaun itu. Panduan penuh, termasuk contoh laporan polis: [cara report scammer](/blog/cara-lapor-penipu-malaysia).",
+        },
+        {
           heading: "Sudah transfer? Buat ini segera",
           content:
             "1. **Telefon talian penipuan bank anda** dan minta transaksi itu disekat.\n2. **Telefon 997**, Pusat Respons Scam Kebangsaan (NSRC). Portal rasmi kerajaan MyGOV menyatakan talian ini beroperasi setiap hari, 24 jam, dan menasihatkan mangsa menelefon dalam tempoh 24 jam selepas sedar ditipu supaya akaun dan transaksi boleh disekat.\n3. Buat laporan polis di balai polis berhampiran.\n4. Simpan bukti: resit transfer, nombor akaun penerima, tangkapan skrin perbualan.\n5. [Laporkan akaun itu di ScamGuards](/submit) supaya orang seterusnya yang menyemak nampak amaran.\n\nPemulihan wang tidak dijamin, tetapi laporan yang cepat memberi peluang terbaik.",
@@ -118,6 +140,11 @@ export const LANDING_PAGES: LandingPage[] = [
           question: "Bagaimana nak tahu akaun bank itu milik scammer?",
           answer:
             "Tampal nombor akaun di halaman semak ScamGuards dan di Semak Mule PDRM (semakmule.rmp.gov.my). Jika akaun itu pernah dilaporkan, berhenti dan jangan bayar. Jika tiada rekod, ia belum bermaksud selamat, jadi perhatikan tanda-tanda lain.",
+        },
+        {
+          question: "Macam mana nak semak nama pemilik akaun bank?",
+          answer:
+            "Masukkan nombor akaun itu dalam aplikasi bank anda seperti mahu membuat transfer DuitNow. Nama penerima dipaparkan sebelum anda sahkan. Jika nama itu tidak sepadan dengan orang yang anda berurusan, batalkan.",
         },
         {
           question: "Kenapa nama pada akaun bukan nama orang yang saya berurusan?",
@@ -142,7 +169,7 @@ export const LANDING_PAGES: LandingPage[] = [
         "Before you pay a seller, agent or 'company' you don't know, check their bank account number first. It is free and takes less than a minute.",
       sections: [
         {
-          heading: "How to check a bank account on ScamGuards",
+          heading: "How to check a bank account for reports",
           content:
             "1. Copy the bank account number you were given.\n2. Paste it into the [ScamGuards search](/search). No sign-up.\n3. If the account has been reported, you'll see how many reports there are, how many separate reporters, the scam types and the dates.\n\nEvery reported account also has its own page. Browse them in the [list of reported bank accounts](/check/account).\n\nReports on ScamGuards are user-submitted or copied from public lists, and not individually verified. No reports does not mean an account is safe; it only means nobody has reported it here yet.",
         },
@@ -150,6 +177,11 @@ export const LANDING_PAGES: LandingPage[] = [
           heading: "Also check PDRM's Semak Mule",
           content:
             "Semak Mule is the Royal Malaysia Police Commercial Crime Investigation Department (CCID) portal at [semakmule.rmp.gov.my](https://semakmule.rmp.gov.my/). It lets you check bank account numbers, phone numbers and company names linked to police reports.\n\nUse both. Semak Mule is built from police reports; ScamGuards collects reports from the public, including cases that may never have reached the police.",
+        },
+        {
+          heading: "Can you check who owns a bank account?",
+          content:
+            "Partly. We don't know of any public website that gives you the owner of an account number, but you can see the name while making a transfer:\n\n1. In your banking app, choose a DuitNow transfer, then enter the recipient's bank and account number.\n2. **Stop at the confirmation screen.** The recipient's name is shown before you confirm. UOB's DuitNow terms, for example, say it is your responsibility to make sure the name shown is the person you mean to pay ([UOB, in Malay](https://www.uob.com.my/assets/pdf/tnc/DuitNow-tnc-bm.pdf)).\n3. Compare it with the name of the seller, company or agent. **No match? Cancel, don't confirm.**\n\nA matching name doesn't prove the account is safe either, because a mule account has a real owner too. So check the account number as well.\n\nOn ScamGuards, an account's page shows a name only when at least two separate reporters gave the same one.",
         },
         {
           heading: "What is a mule account (akaun keldai)?",
@@ -162,6 +194,11 @@ export const LANDING_PAGES: LandingPage[] = [
             "- A seller or company asks you to pay a personal account instead of a company account\n- The recipient name your banking app shows doesn't match the seller or company\n- The account number changes every time you need to pay\n- You are pushed to pay now 'before the offer ends'\n- A loan or job asks you to pay before you receive anything (see [loan scams](/scams/loan-scam))",
         },
         {
+          heading: "How to report a scammer's bank account",
+          content:
+            "**Haven't paid?** [Report the account number on ScamGuards](/submit) with what happened. It takes about two minutes, with no sign-up. A report with a proper description is published straight away, so the next person who checks the account sees your warning.\n\n**Already paid?** Your bank and 997 come first, as below. Then make a police report that includes the account number, the bank and the name on the account. Full guide, with a sample police report: [how to report a scammer](/blog/how-to-report-scammer-malaysia).",
+        },
+        {
           heading: "Already transferred? Do this now",
           content:
             "1. **Call your bank's fraud line** and ask them to stop the transaction.\n2. **Call 997**, the National Scam Response Centre (NSRC). The official MyGOV portal says the line runs daily, 24 hours, and advises calling within 24 hours of discovering the scam so that accounts and transactions can be blocked.\n3. Make a police report at the nearest police station.\n4. Keep evidence: the transfer receipt, the account number you paid, screenshots of the chat.\n5. [Report the account on ScamGuards](/submit) so the next person who checks it sees the warning.\n\nRecovery is never guaranteed, but a fast report gives you the best chance.",
@@ -172,6 +209,11 @@ export const LANDING_PAGES: LandingPage[] = [
           question: "How do I know if a bank account belongs to a scammer?",
           answer:
             "Paste the account number into ScamGuards search and into PDRM's Semak Mule (semakmule.rmp.gov.my). If it has been reported, stop and don't pay. If there's no record, that is not proof it's safe, so watch for the other warning signs.",
+        },
+        {
+          question: "How can I check the name of a bank account owner in Malaysia?",
+          answer:
+            "Enter the account number in your banking app as if you were making a DuitNow transfer. The recipient's name is shown before you confirm. If it doesn't match the person you are dealing with, cancel.",
         },
         {
           question: "Is it an offence to let someone use my bank account?",
@@ -189,7 +231,9 @@ export const LANDING_PAGES: LandingPage[] = [
       { label: "PDRM: Semak Mule", url: SEMAK_MULE },
       { label: "MyGOV: NSRC 997 Hotline", url: NSRC_MYGOV },
       { label: "Bank Negara Malaysia: Financial Consumer Alert List", url: "https://www.bnm.gov.my/financial-consumer-alert-list" },
+      { label: "UOB: DuitNow terms and conditions (Bahasa Melayu)", url: "https://www.uob.com.my/assets/pdf/tnc/DuitNow-tnc-bm.pdf" },
     ],
+    outsideHosts: ["www.uob.com.my"],
   },
   {
     slug: "nombor-tidak-dikenali",
