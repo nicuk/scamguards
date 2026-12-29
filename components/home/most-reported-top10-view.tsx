@@ -19,8 +19,8 @@ const FOCUS =
 export const TOP10_COPY = {
   en: {
     title: "Top 10 most reported",
-    intro: "Phone numbers, bank accounts and emails reported on ScamGuards, by separate reporters, then the most recent. They appear automatically, and one can rest on a single user report that we have not checked. Not legal proof; anyone named can dispute an entry.",
-    reporters: (n: number) => (n === 1 ? "1 reporter" : `${n} separate reporters`),
+    intro: "Phone numbers, bank accounts and emails reported on ScamGuards, by separate sources, then the most recent. A source is a person who reported it here, or a public list or warning we copied it from. They appear automatically, and one can rest on a single user report that we have not checked. Not legal proof; anyone named can dispute an entry.",
+    reporters: (n: number) => (n === 1 ? "1 source" : `${n} separate sources`),
     categories: "Reported as",
     seeAll: "See the full list",
     browseAll: "Browse every reported number, account and email",
@@ -28,8 +28,8 @@ export const TOP10_COPY = {
   },
   ms: {
     title: "10 paling banyak dilaporkan",
-    intro: "Nombor telefon, akaun bank dan e-mel yang dilaporkan di ScamGuards, mengikut bilangan pelapor berasingan, kemudian yang terbaru. Ia dipaparkan secara automatik, dan satu entri boleh berdasarkan satu laporan pengguna sahaja yang tidak kami semak. Bukan bukti undang-undang; sesiapa yang dinamakan boleh membuat pertikaian.",
-    reporters: (n: number) => (n === 1 ? "1 pelapor" : `${n} pelapor berasingan`),
+    intro: "Nombor telefon, akaun bank dan e-mel yang dilaporkan di ScamGuards, mengikut bilangan sumber berasingan, kemudian yang terbaru. Sumber ialah orang yang melaporkannya di sini, atau senarai atau amaran awam yang kami salin. Ia dipaparkan secara automatik, dan satu entri boleh berdasarkan satu laporan pengguna sahaja yang tidak kami semak. Bukan bukti undang-undang; sesiapa yang dinamakan boleh membuat pertikaian.",
+    reporters: (n: number) => (n === 1 ? "1 sumber" : `${n} sumber berasingan`),
     categories: "Dilaporkan sebagai",
     seeAll: "Lihat senarai penuh",
     browseAll: "Lihat semua nombor, akaun dan e-mel yang dilaporkan",

@@ -346,7 +346,7 @@ export function leaderboardMeta(filters: LeaderboardFilters): { title: string; d
   const when = WINDOW_LABELS[filters.window].en;
   return {
     title: `Most Reported ${what}, ${when} | ScamGuards`,
-    description: `${what} reported on ScamGuards (${when.toLowerCase()}), by separate reporters. One user report can list one. Not verified, not legal proof.`,
+    description: `${what} reported on ScamGuards (${when.toLowerCase()}), by separate sources. One user report can list one. Not verified, not legal proof.`,
   };
 }
 

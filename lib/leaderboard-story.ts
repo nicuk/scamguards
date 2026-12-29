@@ -13,6 +13,8 @@ export interface Story {
   text: string;
   /** The report's created_at (ISO). */
   reportedAt: string;
+  /** The list or warning it was copied from (lib/report-origin.ts); absent for a user's report. */
+  copiedFrom?: string;
 }
 
 export function validDate(v: unknown): v is string {
@@ -22,10 +24,10 @@ export function validDate(v: unknown): v is string {
 /** What parseLeaderboardRows accepts as a story: anything else becomes null. */
 export function parseStory(raw: unknown): Story | null {
   if (!raw || typeof raw !== "object") return null;
-  const { text, reportedAt } = raw as Record<string, unknown>;
+  const { text, reportedAt, copiedFrom } = raw as Record<string, unknown>;
   if (typeof text !== "string" || text.trim() === "" || Array.from(text).length > STORY_MAX_CHARS) return null;
   if (!validDate(reportedAt)) return null;
-  return { text, reportedAt };
+  return typeof copiedFrom === "string" && copiedFrom ? { text, reportedAt, copiedFrom } : { text, reportedAt };
 }
 
 /**
@@ -53,6 +55,6 @@ export function relativeDay(iso: string, now: number, lang: "en" | "ms"): string
 }
 
 export const STORY_COPY = {
-  en: { wrote: "A reporter wrote" },
-  ms: { wrote: "Pelapor menulis" },
+  en: { wrote: "A reporter wrote", copied: (from: string) => `Copied from ${from}` },
+  ms: { wrote: "Pelapor menulis", copied: (from: string) => `Disalin daripada ${from}` },
 } as const;

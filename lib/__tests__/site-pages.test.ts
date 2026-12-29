@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { SITE_PAGES } from "@/lib/site-pages";
-import { PUBLIC_LIST_SOURCES } from "@/lib/report-origin";
+import { PUBLIC_LIST_SOURCES, PUBLISHED_WARNING_SOURCES } from "@/lib/report-origin";
 import { SITE_OWNER } from "@/lib/site-owner";
 import { BLOG_POSTS } from "@/lib/blog-data";
 
@@ -39,9 +39,9 @@ describe("about, contact and privacy", () => {
     }
   });
 
-  it("name every list entries were copied from", () => {
+  it("name every list and warning entries were copied from", () => {
     for (const text of both("about")) {
-      for (const source of PUBLIC_LIST_SOURCES) expect(text).toContain(source);
+      for (const source of [...PUBLIC_LIST_SOURCES, ...PUBLISHED_WARNING_SOURCES]) expect(text).toContain(source);
     }
   });
 

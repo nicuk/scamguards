@@ -38,6 +38,18 @@ describe("pickStories", () => {
     });
   });
 
+  it("says where a copied entry came from, never that a reporter wrote it", () => {
+    const text = "Police said a woman was called from this number by someone posing as an MCMC officer, and lost her savings.";
+    const [copied, own] = [`${text} Source: DayakDaily.`, text].map((description) =>
+      pickStories([report({ description })], [PHONE]).get(storyKey(PHONE.type, PHONE.normalized_value))
+    );
+    expect(copied?.copiedFrom).toBe("DayakDaily");
+    expect(own).toBeDefined();
+    expect(own).not.toHaveProperty("copiedFrom");
+    // the label survives the cached round trip
+    expect(parseStory(JSON.parse(JSON.stringify(copied)))?.copiedFrom).toBe("DayakDaily");
+  });
+
   it("masks what the recent-reports strip masks: numbers, emails, links, names", () => {
     const stories = pickStories(
       [report({ description: "The seller told me to call 012-345 6789 or write to ali.scam@gmail.com, pay first on www.fake-shop.com, then stopped replying." })],

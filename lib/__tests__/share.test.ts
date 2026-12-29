@@ -26,26 +26,26 @@ describe("share text", () => {
   it("is bilingual, the reader's language first, and ends with the link", () => {
     const en = shareText({ display: "012-345 6789", distinctSources: 3, url: URL_ }, "en").split("\n");
     expect(en).toHaveLength(3);
-    expect(en[0]).toBe("012-345 6789 has been reported by 3 separate reporters on ScamGuards (reports not verified). Check before you pay:");
-    expect(en[1]).toBe("012-345 6789 telah dilaporkan oleh 3 pelapor berasingan di ScamGuards (laporan tidak disahkan). Semak dulu sebelum bayar:");
+    expect(en[0]).toBe("012-345 6789 has been reported by 3 separate sources on ScamGuards (reports not verified). Check before you pay:");
+    expect(en[1]).toBe("012-345 6789 telah dilaporkan oleh 3 sumber berasingan di ScamGuards (laporan tidak disahkan). Semak dulu sebelum bayar:");
     expect(en[2]).toBe(URL_);
     const ms = shareText({ display: "012-345 6789", distinctSources: 3, url: URL_ }, "ms").split("\n");
     expect(ms[0]).toMatch(/^012-345 6789 telah dilaporkan/);
     expect(ms[1]).toMatch(/^012-345 6789 has been reported/);
   });
 
-  it("says 1 reporter / 1 pelapor for one, and claims no number when the count is unknown", () => {
+  it("says 1 source / 1 sumber for one, and claims no number when the count is unknown", () => {
     const one = shareText({ display: "a@b.co", distinctSources: 1, url: URL_ }, "en");
-    expect(one).toContain("reported by 1 reporter on");
-    expect(one).toContain("oleh 1 pelapor di");
+    expect(one).toContain("reported by 1 source on");
+    expect(one).toContain("oleh 1 sumber di");
     expect(one).not.toMatch(/1 separate|1 pelapor berasingan/);
     const none = shareText({ display: "a@b.co", distinctSources: 0, url: URL_ }, "en");
     expect(none).toContain("has been reported on ScamGuards");
     expect(none).not.toMatch(/\b0\b/);
-    expect(reportersPhrase(1, "en")).toBe("Reported by 1 reporter");
-    expect(reportersPhrase(2, "ms")).toBe("Dilaporkan oleh 2 pelapor berasingan");
-    expect(reportersPhrase(1, "ms")).toBe("Dilaporkan oleh 1 pelapor");
-    expect(reportersPhrase(2, "en")).toBe("Reported by 2 separate reporters");
+    expect(reportersPhrase(1, "en")).toBe("Reported by 1 source");
+    expect(reportersPhrase(2, "ms")).toBe("Dilaporkan oleh 2 sumber berasingan");
+    expect(reportersPhrase(1, "ms")).toBe("Dilaporkan oleh 1 sumber");
+    expect(reportersPhrase(2, "en")).toBe("Reported by 2 separate sources");
     expect(reportersPhrase(0, "en")).toBeNull();
   });
 

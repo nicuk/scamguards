@@ -40,7 +40,7 @@ const homeFAQs = [
   {
     question: "How does the AI scam checker work?",
     answer:
-      "Simply paste any phone number, email, or bank account into ScamGuards. We search the reports people have sent in, plus entries copied from public lists, and show you what was reported and how many separate people reported it. If nothing is found, it only means nobody has reported it here yet, not that it is safe.",
+      "Simply paste any phone number, email, or bank account into ScamGuards. We search the reports people have sent in, plus entries copied from public lists and published warnings, and show you what was reported and how many separate people reported it. If nothing is found, it only means nobody has reported it here yet, not that it is safe.",
   },
   {
     question: "Is ScamGuards' AI scam checker free?",

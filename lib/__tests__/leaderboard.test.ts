@@ -399,8 +399,8 @@ describe("titles and JSON-LD", () => {
     expect(page).toMatch(/satu laporan pengguna sahaja/);
     expect(top10).toMatch(/single user report/);
     expect(top10).toMatch(/satu laporan pengguna sahaja/);
-    expect(top10).toContain('"1 reporter"');
-    expect(top10).toContain('"1 pelapor"');
+    expect(top10).toContain('"1 source"');
+    expect(top10).toContain('"1 sumber"');
     expect(LEADERBOARD_DESCRIPTION).toMatch(/one user report/);
     const metas = allLeaderboardFilters().map((f) => leaderboardMeta(f).description);
     for (const d of metas) expect(d.length, d).toBeLessThanOrEqual(160);

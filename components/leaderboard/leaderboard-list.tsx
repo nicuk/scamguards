@@ -66,7 +66,7 @@ export function LeaderboardList({
               </p>
               <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
                 <div>
-                  <dt className="text-xs text-muted-foreground">Separate reporters</dt>
+                  <dt className="text-xs text-muted-foreground">Separate sources</dt>
                   <dd className="font-semibold tabular-nums">{e.distinctSources}</dd>
                 </div>
                 <div>

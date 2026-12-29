@@ -183,6 +183,21 @@ describe("title, description, summary and FAQs", () => {
       expect(checkPageDescription(copied)).toContain("not verified by ScamGuards");
     });
 
+    it("call a published warning that, dated by when it was published, not added", () => {
+      const warned = { ...copied, listSources: ["DayakDaily"] };
+      const t = text(warned);
+      expect(t).toContain("copied from a published warning (DayakDaily)");
+      expect(t).toContain("disalin daripada amaran yang diterbitkan (DayakDaily)");
+      expect(checkPageSummary(warned, "en")).toContain("Warning published in");
+      expect(checkPageSummary(warned, "ms")).toContain("Amaran diterbitkan pada");
+      expect(t).not.toMatch(/public list|senarai awam|Added to|Dimasukkan|user-submitted/);
+      expect(text(copied)).toMatch(/Added to ScamGuards in/);
+      // a list and a warning are dated differently, so no date is claimed
+      const both = text({ ...copied, listSources: [LIST, "DayakDaily"] });
+      expect(both).toContain("public lists and published warnings");
+      expect(both).not.toMatch(/Added to|Warning published in/);
+    });
+
     it("say so next to real reports when a page has both", () => {
       const mixed = { ...base, listSources: [LIST], fromListsOnly: false };
       expect(checkPageSummary(mixed, "en")).toContain("Some reports are user-submitted and some were copied");

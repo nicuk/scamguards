@@ -1,3 +1,4 @@
+import { copiedKind, type CopiedKind } from "@/lib/report-origin";
 import { PLATFORMS, SCAM_TYPES as SCAM_TYPE_KEYS } from "@/lib/constants";
 import { scamTypeShortLabel } from "@/lib/scam-type-labels";
 import { formatIdentifierDisplay, type CheckType } from "@/lib/utils/check-url";
@@ -32,12 +33,30 @@ export interface CheckPageFacts {
    */
   disputeUpheld?: boolean;
   /**
-   * The public lists its entries were copied from (lib/report-origin.ts),
+   * The lists or warnings its entries were copied from (lib/report-origin.ts),
    * and whether every entry was. Such an entry is not a user report, and
    * the page must not call it one.
    */
   listSources?: string[];
   fromListsOnly?: boolean;
+}
+
+const COPIED_FROM: Record<Lang, Record<CopiedKind, string>> = {
+  en: { list: "a public list", warning: "a published warning", both: "public lists and published warnings" },
+  ms: { list: "senarai awam", warning: "amaran yang diterbitkan", both: "senarai awam dan amaran yang diterbitkan" },
+};
+
+/**
+ * The date sentence for a page made only of copied entries. A list entry is
+ * dated by when it was added here, a warning by when it was published, so a
+ * page with both gets no sentence.
+ */
+function copiedDateSentence(facts: CheckPageFacts, lang: Lang): string {
+  const first = formatMonthYear(facts.firstReported, lang);
+  const kind = copiedKind(facts.listSources ?? []);
+  if (kind === "both") return "";
+  if (kind === "warning") return lang === "ms" ? `Amaran diterbitkan pada ${first}.` : `Warning published in ${first}.`;
+  return lang === "ms" ? `Dimasukkan ke ScamGuards pada ${first}.` : `Added to ScamGuards in ${first}.`;
 }
 
 /** Where the reports came from, and that nobody verified them. */
@@ -49,14 +68,15 @@ function originSentence(facts: CheckPageFacts, lang: Lang): string {
       : "Reports are user-submitted and not individually verified.";
   }
   const names = listJoin(lists, lang);
+  const from = COPIED_FROM[lang][copiedKind(lists) ?? "list"];
   if (facts.fromListsOnly) {
     return lang === "ms"
-      ? `Maklumat ini disalin daripada senarai awam (${names}), bukan dihantar oleh pengguna ScamGuards, dan ScamGuards tidak mengesahkannya.`
-      : `This was copied from a public list (${names}), not sent in by a ScamGuards user, and ScamGuards has not verified it.`;
+      ? `Maklumat ini disalin daripada ${from} (${names}), bukan dihantar oleh pengguna ScamGuards, dan ScamGuards tidak mengesahkannya.`
+      : `This was copied from ${from} (${names}), not sent in by a ScamGuards user, and ScamGuards has not verified it.`;
   }
   return lang === "ms"
-    ? `Sebahagian laporan dihantar oleh pengguna dan sebahagian disalin daripada senarai awam (${names}). Semuanya tidak disahkan satu per satu.`
-    : `Some reports are user-submitted and some were copied from a public list (${names}). None is individually verified.`;
+    ? `Sebahagian laporan dihantar oleh pengguna dan sebahagian disalin daripada ${from} (${names}). Semuanya tidak disahkan satu per satu.`
+    : `Some reports are user-submitted and some were copied from ${from} (${names}). None is individually verified.`;
 }
 
 const DISPUTE_UPHELD: Record<Lang, string> = {
@@ -243,7 +263,7 @@ export function checkPageDescription(facts: CheckPageFacts): string {
   const ms = `${id} ${reportCountPhrase(facts, "ms")} di ScamGuards${typesAndPlatforms(facts, "ms")}${latestMs ? `, terkini ${latestMs}` : ""}.`;
   const en = `${capitalise(reportCountPhrase(facts, "en"))}${latestEn ? `, latest ${latestEn}` : ""}. ${
     facts.fromListsOnly
-      ? "Copied from a public list, not verified by ScamGuards."
+      ? `Copied from ${COPIED_FROM.en[copiedKind(facts.listSources ?? []) ?? "list"]}, not verified by ScamGuards.`
       : "User-submitted, not individually verified."
   }`;
   if (facts.disputeUpheld) {
@@ -273,7 +293,7 @@ export function checkPageSummary(facts: CheckPageFacts, lang: Lang): string {
     if (first && last) {
       sentences.push(
         facts.fromListsOnly
-          ? `Dimasukkan ke ScamGuards pada ${first}.`
+          ? copiedDateSentence(facts, "ms")
           : first === last
           ? `Laporan dibuat pada ${first}.`
           : `Laporan pertama pada ${first}, laporan terkini pada ${last}.`
@@ -288,7 +308,7 @@ export function checkPageSummary(facts: CheckPageFacts, lang: Lang): string {
     if (first && last) {
       sentences.push(
         facts.fromListsOnly
-          ? `Added to ScamGuards in ${first}.`
+          ? copiedDateSentence(facts, "en")
           : first === last
           ? `Reported in ${first}.`
           : `First reported in ${first}, most recently in ${last}.`
@@ -297,7 +317,7 @@ export function checkPageSummary(facts: CheckPageFacts, lang: Lang): string {
     sentences.push(originSentence(facts, "en"));
     if (facts.disputeUpheld) sentences.push(disputeSentence(facts, "en"));
   }
-  return sentences.join(" ");
+  return sentences.filter(Boolean).join(" ");
 }
 
 export interface CheckPageFaq {

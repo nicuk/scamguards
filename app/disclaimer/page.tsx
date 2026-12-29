@@ -99,7 +99,7 @@ export default function DisclaimerPage() {
               <p>
                 Reports on ScamGuards are submitted by users, apart from entries{" "}
                 <a href="/about#sources" className="text-primary hover:underline">
-                  copied from public lists
+                  copied from public lists and published warnings
                 </a>
                 . By submitting a report, you confirm that:
               </p>

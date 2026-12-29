@@ -34,18 +34,20 @@ export function facebookShareUrl(pageUrl: string): string {
 }
 
 /**
- * "Reported by 1 reporter" / "Reported by 3 separate reporters", and in
- * Malay. Null when the count is unknown (0), so nothing claims a number.
+ * "Reported by 1 source" / "Reported by 3 separate sources", and in Malay.
+ * A source is a person who reported it here, or the public list or warning
+ * it was copied from, so the phrase is true of both. Null when the count is
+ * unknown (0), so nothing claims a number.
  */
 export function reportersPhrase(n: number, lang: ShareLang): string | null {
   if (!Number.isInteger(n) || n < 1) return null;
-  if (lang === "ms") return n === 1 ? "Dilaporkan oleh 1 pelapor" : `Dilaporkan oleh ${n} pelapor berasingan`;
-  return n === 1 ? "Reported by 1 reporter" : `Reported by ${n} separate reporters`;
+  if (lang === "ms") return n === 1 ? "Dilaporkan oleh 1 sumber" : `Dilaporkan oleh ${n} sumber berasingan`;
+  return n === 1 ? "Reported by 1 source" : `Reported by ${n} separate sources`;
 }
 
 export const NOT_VERIFIED_LINE = {
-  en: "Reported by the public, not verified",
-  ms: "Laporan orang awam, tidak disahkan",
+  en: "Not verified by ScamGuards",
+  ms: "Tidak disahkan oleh ScamGuards",
 } as const;
 
 export interface ShareSubject {
@@ -75,11 +77,11 @@ export function shareText(subject: ShareSubject, lang: ShareLang): string {
   const n = subject.distinctSources;
   const en =
     n >= 1
-      ? `${subject.display} has been reported by ${n === 1 ? "1 reporter" : `${n} separate reporters`} on ScamGuards (reports not verified).${shareNameSentence(subject.name, "en")} Check before you pay:`
+      ? `${subject.display} has been reported by ${n === 1 ? "1 source" : `${n} separate sources`} on ScamGuards (reports not verified).${shareNameSentence(subject.name, "en")} Check before you pay:`
       : `${subject.display} has been reported on ScamGuards (reports not verified).${shareNameSentence(subject.name, "en")} Check before you pay:`;
   const ms =
     n >= 1
-      ? `${subject.display} telah dilaporkan oleh ${n === 1 ? "1 pelapor" : `${n} pelapor berasingan`} di ScamGuards (laporan tidak disahkan).${shareNameSentence(subject.name, "ms")} Semak dulu sebelum bayar:`
+      ? `${subject.display} telah dilaporkan oleh ${n === 1 ? "1 sumber" : `${n} sumber berasingan`} di ScamGuards (laporan tidak disahkan).${shareNameSentence(subject.name, "ms")} Semak dulu sebelum bayar:`
       : `${subject.display} telah dilaporkan di ScamGuards (laporan tidak disahkan).${shareNameSentence(subject.name, "ms")} Semak dulu sebelum bayar:`;
   const lines = lang === "ms" ? [ms, en] : [en, ms];
   return `${lines.join("\n")}\n${subject.url}`;

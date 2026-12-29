@@ -35,7 +35,7 @@ interface ResultCardProps {
   /** Reports a moderator checked and verified. */
   moderatorVerifiedCount?: number;
   disputedCount?: number;
-  /** Separate reporters behind the most-reported matched detail. */
+  /** Separate sources behind the most-reported matched detail. */
   uniqueReporters?: number;
   /** How many distinct details (number, account...) matched. */
   identifierCount?: number;
@@ -95,7 +95,7 @@ export function ResultCard({
                 </div>
                 <div className="rounded-md border bg-background p-3">
                   <p className="text-xs text-muted-foreground">
-                    Separate reporters
+                    Separate sources
                     {identifierCount > 1 && " (most-reported detail)"}
                   </p>
                   <p className="text-xl font-semibold">{uniqueReporters}</p>
@@ -104,7 +104,7 @@ export function ResultCard({
               <p className="text-sm text-muted-foreground">
                 Found in <strong>{reportCount}</strong> community {reportCount === 1 ? "report" : "reports"}
                 {uniqueReporters >= 2 && (
-                  <> from <strong>{identifierCount > 1 ? "at least " : ""}{uniqueReporters} separate reporters</strong></>
+                  <> from <strong>{identifierCount > 1 ? "at least " : ""}{uniqueReporters} separate sources</strong></>
                 )}
                 {dateRange && (
                   <>
@@ -125,15 +125,15 @@ export function ResultCard({
                 {uniqueReporters >= 2 && (
                   <Badge variant="destructive" className="flex items-center gap-1">
                     <Users className="h-3 w-3" />
-                    {uniqueReporters} separate reporters
+                    {uniqueReporters} separate sources
                   </Badge>
                 )}
                 {uniqueReporters <= 1 && (
                   <Badge variant="outline" className="flex items-center gap-1">
                     <AlertTriangle className="h-3 w-3" />
                     {reportCount === 1
-                      ? "Single report — not yet confirmed by a separate reporter"
-                      : "Not yet confirmed by a second reporter"}
+                      ? "Single report — not yet confirmed by a separate source"
+                      : "Not yet confirmed by a second source"}
                   </Badge>
                 )}
                 {evidenceCount > 0 && (
