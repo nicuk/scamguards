@@ -147,20 +147,22 @@ export default async function MostReportedPage({ params }: { params: Promise<Par
         <h1 className="mt-4 text-3xl font-bold tracking-tight md:text-4xl">{heading}</h1>
         <p className="mt-3 text-lg text-muted-foreground">
           Phone numbers, bank accounts and emails reported on ScamGuards, ranked by how many
-          separate reporters named them, then by the most recent report. An entry appears{" "}
+          separate sources named them, then by the most recent report. A source is a person who
+          reported it here, or a public list or warning we copied it from. An entry appears{" "}
           <strong className="font-semibold text-foreground">automatically</strong> as soon as one
           user reports it, so it can rest on a single user report; each row shows how many separate
-          reporters named it. The reports are submitted by users or copied from public lists, and are not individually verified
+          sources named it. The reports are submitted by users or copied from public lists and
+          published warnings, and are not individually verified
           by us. Being listed means someone reported it as a scam, not that its owner has been
           proven to be a scammer. Anyone named can dispute an entry; an upheld dispute, or a
           moderator removing it, takes it off this list.
         </p>
         <p lang="ms" className="mt-3 text-sm text-muted-foreground">
           <strong>Ringkasan:</strong> senarai scammer Malaysia, iaitu nombor telefon, akaun bank dan
-          e-mel yang dilaporkan di ScamGuards, disusun mengikut bilangan pelapor berasingan dan
+          e-mel yang dilaporkan di ScamGuards, disusun mengikut bilangan sumber berasingan dan
           laporan terbaru. Entri dipaparkan secara automatik sebaik sahaja seorang pengguna
           melaporkannya, jadi satu entri boleh berdasarkan satu laporan pengguna sahaja. Laporan
-          dihantar oleh pengguna dan tidak disemak satu persatu oleh kami. Ini laporan komuniti,
+          dihantar oleh pengguna atau disalin daripada senarai dan amaran awam, dan tidak disemak satu persatu oleh kami. Ini laporan komuniti,
           bukan bukti undang-undang; sesiapa yang dinamakan boleh membuat pertikaian.
         </p>
       </header>
@@ -238,7 +240,7 @@ export default async function MostReportedPage({ params }: { params: Promise<Par
           <LeaderboardList entries={entries} label={listLabel} />
         )}
         <p className="mt-4 text-xs text-muted-foreground">
-          ScamGuards reports are submitted by users or copied from public lists, not individually verified, and not legal proof
+          ScamGuards reports are submitted by users or copied from public lists and published warnings, not individually verified, and not legal proof
           of fraud. Each entry links to its own page with the reports behind it.
         </p>
       </section>
@@ -253,8 +255,8 @@ export default async function MostReportedPage({ params }: { params: Promise<Par
         </h2>
         <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted-foreground">
           <li>
-            Entries are ranked by the number of separate reporters, then by the most recent
-            report. Several reports from the same source count as one reporter, and one report is
+            Entries are ranked by the number of separate sources, then by the most recent
+            report. Several reports from the same source count once, and one report is
             enough for an entry to appear.
           </li>
           <li>

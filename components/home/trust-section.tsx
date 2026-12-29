@@ -63,7 +63,7 @@ export function TrustSection() {
               </div>
               <p className="text-muted-foreground text-sm max-w-xl mx-auto">
                 Some reports are sent in by users. Others were copied from public
-                lists in April 2026, and each page names its list. We do not
+                lists and published warnings, and each page names its source. We do not
                 check every report, so treat one as a warning, not proof.{" "}
                 <Link href="/about" className="underline hover:text-primary">
                   How reports work

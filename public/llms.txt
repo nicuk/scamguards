@@ -13,7 +13,7 @@ It is not part of the police, Bank Negara Malaysia or PDRM's Semak Mule.
 
 ## Where the Reports Come From, and Their Limits
 
-- Some reports are sent in by users. Others were copied from public lists in April 2026, and each page names its list.
+- Some reports are sent in by users. Others were copied from public lists (April 2026) or published warnings (from December 2026), and each page names its source.
 - Reports are not individually verified. A report is a warning, not proof.
 - The database is still small. No result means nobody has reported that number, account or email here yet. It does not mean it is safe.
 - For cases reported to the police, also check PDRM's Semak Mule: https://semakmule.rmp.gov.my/

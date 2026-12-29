@@ -15,7 +15,7 @@ export function EntryStory({ story, className = "" }: { story: Story | null; cla
   return (
     <figure className={`border-l-2 border-primary/25 pl-3 ${className}`}>
       <figcaption className="text-xs text-muted-foreground">
-        {STORY_COPY[lang].wrote}
+        {story.copiedFrom ? STORY_COPY[lang].copied(story.copiedFrom) : STORY_COPY[lang].wrote}
         {when && (
           <>
             {" · "}

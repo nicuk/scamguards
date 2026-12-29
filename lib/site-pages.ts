@@ -1,5 +1,5 @@
 import { FACEBOOK_URL, SITE_OWNER, SOURCE_CODE_URL } from "@/lib/site-owner";
-import { PUBLIC_LIST_SOURCES } from "@/lib/report-origin";
+import { PUBLIC_LIST_SOURCES, PUBLISHED_WARNING_SOURCES } from "@/lib/report-origin";
 
 /**
  * /about, /contact and /privacy: who runs the site, how to reach them, and
@@ -29,6 +29,7 @@ export interface SitePage {
 }
 
 const LISTS = PUBLIC_LIST_SOURCES.map((s) => `- ${s}`).join("\n");
+const WARNINGS = PUBLISHED_WARNING_SOURCES.map((s) => `- ${s}`).join("\n");
 
 const owner = {
   en: SITE_OWNER.name ? `its founder, **${SITE_OWNER.name}**,` : "its founder",
@@ -46,7 +47,7 @@ const ABOUT: SitePage = {
   metaTitle: "About ScamGuards: Who Runs It & How Reports Work",
   metaDescription:
     "Who runs ScamGuards, where its scam reports come from, what is and isn't checked, and how to correct a report. Tentang ScamGuards dan cara laporan disemak.",
-  updatedAt: "2026-12-15",
+  updatedAt: "2026-12-29",
   en: {
     h1: "About ScamGuards",
     intro:
@@ -59,7 +60,7 @@ const ABOUT: SitePage = {
       {
         id: "sources",
         heading: "Where the reports come from",
-        content: `**Some come from users.** Anyone can [send a report](/submit) without signing up.\n\n**Some were copied from public lists** in April 2026, so that known numbers could be found here too. The page for each one says so and names its list:\n\n${LISTS}\n\nWe did not check those lists ourselves, and being on one does not prove a number belongs to a scammer.`,
+        content: `**Some come from users.** Anyone can [send a report](/submit) without signing up.\n\n**Some were copied from public lists** in April 2026, so that known numbers could be found here too. The page for each one says so and names its list:\n\n${LISTS}\n\n**Some were copied from published warnings**, starting in December 2026: news reports that quote the police, and notices from a school or company whose name was being used. So far these are from:\n\n${WARNINGS}\n\nWe did not check those lists or warnings ourselves, and being on one does not prove a number belongs to a scammer. Scammers can fake the number a call seems to come from, and old numbers get new owners.`,
       },
       {
         id: "checks",
@@ -91,7 +92,7 @@ const ABOUT: SitePage = {
       },
       {
         heading: "Dari mana datangnya laporan",
-        content: `**Sebahagiannya daripada pengguna.** Sesiapa boleh [menghantar laporan](/submit) tanpa mendaftar.\n\n**Sebahagiannya disalin daripada senarai awam** pada April 2026, supaya nombor yang sudah diketahui boleh dicari di sini juga. Halaman setiap satu menyatakannya dan menamakan senarai asalnya:\n\n${LISTS}\n\nKami tidak menyemak senarai itu sendiri, dan berada dalam senarai tidak membuktikan nombor itu milik scammer.`,
+        content: `**Sebahagiannya daripada pengguna.** Sesiapa boleh [menghantar laporan](/submit) tanpa mendaftar.\n\n**Sebahagiannya disalin daripada senarai awam** pada April 2026, supaya nombor yang sudah diketahui boleh dicari di sini juga. Halaman setiap satu menyatakannya dan menamakan senarai asalnya:\n\n${LISTS}\n\n**Sebahagiannya disalin daripada amaran yang diterbitkan**, bermula Disember 2026: berita yang memetik polis, dan notis daripada sekolah atau syarikat yang namanya disalahgunakan. Setakat ini, sumbernya ialah:\n\n${WARNINGS}\n\nKami tidak menyemak senarai atau amaran itu sendiri, dan berada di dalamnya tidak membuktikan nombor itu milik scammer. Scammer boleh memalsukan nombor yang tertera semasa menelefon, dan nombor lama boleh bertukar pemilik.`,
       },
       {
         heading: "Apa yang disemak, dan apa yang tidak",

@@ -195,7 +195,7 @@ describe("the card", () => {
     const src = read("lib/og/check-og-image.tsx");
     expect(src).toContain("NOT_VERIFIED_LINE.en");
     expect(src).toContain("NOT_VERIFIED_LINE.ms");
-    expect(read("lib/share.ts")).toContain('en: "Reported by the public, not verified"');
+    expect(read("lib/share.ts")).toContain('en: "Not verified by ScamGuards"');
   });
 
   it("the routes send everything without a card to the generic image, which shows no identifier", () => {

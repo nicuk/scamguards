@@ -30,14 +30,14 @@ export async function ReportedByType({ scamType }: { scamType: keyof typeof SCAM
       </p>
       <CheckIndexList items={view.items} />
       <p className="mt-4 text-sm text-muted-foreground">
-        Reports are user-submitted or copied from public lists, and not individually verified. A
+        Reports are user-submitted or copied from public lists and published warnings, and not individually verified. A
         listing is a warning, not proof.{" "}
         <Link href="/dispute" className="underline hover:text-primary">
           Dispute a report
         </Link>
       </p>
       <p lang="ms-MY" className="mt-2 text-sm text-muted-foreground">
-        Laporan dihantar oleh pengguna atau disalin daripada senarai awam, dan tidak disahkan satu
+        Laporan dihantar oleh pengguna atau disalin daripada senarai awam dan amaran yang diterbitkan, dan tidak disahkan satu
         per satu. Ia satu amaran, bukan bukti.
       </p>
     </section>
@@ -74,11 +74,11 @@ export async function NewestReported({ type }: { type: CheckType }) {
         </Link>
       </p>
       <p lang="ms-MY" className="mt-3 text-sm text-muted-foreground">
-        Laporan dihantar oleh pengguna atau disalin daripada senarai awam, dan tidak disahkan satu
+        Laporan dihantar oleh pengguna atau disalin daripada senarai awam dan amaran yang diterbitkan, dan tidak disahkan satu
         per satu. Ia satu amaran, bukan bukti.
       </p>
       <p className="mt-2 text-sm text-muted-foreground">
-        Reports are user-submitted or copied from public lists, and not individually verified. A
+        Reports are user-submitted or copied from public lists and published warnings, and not individually verified. A
         listing is a warning, not proof.{" "}
         <Link href="/dispute" className="underline hover:text-primary">
           Dispute a report

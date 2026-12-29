@@ -15,6 +15,7 @@
  */
 
 import { buildReportSnippet } from "@/lib/report-snippet";
+import { publicListSource } from "@/lib/report-origin";
 import { STORY_MAX_CHARS, validDate, type Story } from "@/lib/leaderboard-story";
 
 export type { Story };
@@ -70,7 +71,10 @@ export function pickStories(rows: unknown, wanted: StoryKey[]): Map<string, Stor
     if (keys.length === 0) continue;
     const text = buildReportSnippet(report.description, STORY_MAX_CHARS);
     if (!text) continue;
-    for (const k of keys) out.set(k, { text, reportedAt: report.created_at as string });
+    const copiedFrom = publicListSource(report.description as string);
+    const story: Story = { text, reportedAt: report.created_at as string };
+    if (copiedFrom) story.copiedFrom = copiedFrom;
+    for (const k of keys) out.set(k, story);
   }
   return out;
 }

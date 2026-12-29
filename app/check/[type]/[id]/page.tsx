@@ -45,7 +45,7 @@ import { CHECK_INDEX_LINKS, guidePathForScamTypeKey } from "@/lib/internal-links
 import { ShareControl } from "@/components/leaderboard/share-control";
 import { AgreedNameLine } from "@/components/leaderboard/agreed-name";
 import { getLeaderboardCount } from "@/lib/leaderboard-data";
-import { publicListSource } from "@/lib/report-origin";
+import { copiedKind, publicListSource, warningUrl } from "@/lib/report-origin";
 
 // Rendered on first request, then cached for at most 5 minutes (ISR).
 // Moderator changes clear the cache at once (refreshAllCheckPages in the
@@ -60,6 +60,13 @@ export const revalidate = 300;
 export function generateStaticParams(): { type: string; id: string }[] {
   return [];
 }
+
+/** Wording for a page made only of copied entries (lib/report-origin.ts). */
+const COPIED_COPY = {
+  list: { badge: "On a public list", why: "appeared on a public list", count: "List entries", date: "Added", heading: "What the list says" },
+  warning: { badge: "In a published warning", why: "was named in a published warning", count: "Warnings", date: "Warning published", heading: "What the warning says" },
+  both: { badge: "On public lists", why: "appeared on a public list and in a published warning", count: "Entries", date: "First listed", heading: "What they say" },
+} as const;
 
 interface CheckPageParams {
   type: string;
@@ -191,6 +198,7 @@ export default async function CheckPage({
   const label = checkTypeLabel(type);
   const pageUrl = `${SITE_URL}${buildCheckPath(type, canonical)}`;
   const facts = factsFor(type, canonical, aggregate);
+  const copied = facts.fromListsOnly ? COPIED_COPY[copiedKind(facts.listSources ?? []) ?? "list"] : null;
   const alternateForms = identifierAlternateForms(type, canonical);
   const faqs = checkPageFaqs(facts);
   const reportedTypes = publicScamTypes(facts.scamTypes);
@@ -263,7 +271,7 @@ export default async function CheckPage({
           className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold uppercase tracking-wide ${heatColors[aggregate.heatLevel]}`}
         >
           <ShieldAlert className="h-3.5 w-3.5" />
-          {facts.fromListsOnly ? "On a public list" : heatLabel(aggregate.heatLevel)}
+          {copied ? copied.badge : heatLabel(aggregate.heatLevel)}
         </div>
         <h1 className="mt-4 text-3xl md:text-4xl font-bold tracking-tight break-words">
           <span lang="ms-MY">{checkPageQuestion(type, canonical, "ms")}</span>
@@ -272,8 +280,8 @@ export default async function CheckPage({
           </span>
         </h1>
         <p className="mt-3 text-lg text-muted-foreground">
-          {facts.fromListsOnly
-            ? `This ${label.toLowerCase()} is on ScamGuards because it appeared on a public list. No user report about it is published here yet.`
+          {copied
+            ? `This ${label.toLowerCase()} is on ScamGuards because it ${copied.why}. No user report about it is published here yet.`
             : aggregate.totalReports === 1
             ? `This ${label.toLowerCase()} has been reported once in the ScamGuards Malaysia community database.`
             : aggregate.distinctSources >= 2
@@ -311,15 +319,15 @@ export default async function CheckPage({
       </header>
 
       <section className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-8">
-        <Stat label={facts.fromListsOnly ? "List entries" : "Reports"} value={aggregate.totalReports} />
-        {!facts.fromListsOnly && (
+        <Stat label={copied ? copied.count : "Reports"} value={aggregate.totalReports} />
+        {!copied && (
           <Stat label="Separate reporters" value={aggregate.distinctSources} />
         )}
         <Stat label="With evidence" value={aggregate.evidenceCount} />
         <Stat label="Verified by moderator" value={aggregate.moderatorVerifiedCount} />
         <Stat label="Dispute upheld by moderator" value={aggregate.disputedCount} />
         <Stat
-          label={facts.fromListsOnly ? "Added" : "First Reported"}
+          label={copied ? copied.date : "First Reported"}
           value={new Date(aggregate.earliest).toLocaleDateString("en-MY", {
             year: "numeric",
             month: "short",
@@ -371,7 +379,7 @@ export default async function CheckPage({
 
       <section className="mb-10">
         <h2 className="text-lg font-semibold mb-3">
-          {facts.fromListsOnly ? "What the list says" : "Recent Reports"}
+          {copied ? copied.heading : "Recent Reports"}
         </h2>
         <div className="space-y-3">
           {aggregate.reports.slice(0, 5).map((r) => (
@@ -388,9 +396,19 @@ export default async function CheckPage({
                 </time>
               </div>
               {r.description && (
-                <p className="text-sm text-muted-foreground line-clamp-3">
+                <p className="text-sm text-muted-foreground line-clamp-3 [overflow-wrap:anywhere]">
                   {r.description}
                 </p>
+              )}
+              {warningUrl(r.description) && (
+                <a
+                  href={warningUrl(r.description) as string}
+                  target="_blank"
+                  rel="nofollow noopener noreferrer"
+                  className="mt-2 inline-block text-xs font-medium text-primary hover:underline"
+                >
+                  Read the original warning ({publicListSource(r.description)})
+                </a>
               )}
               {(r.evidence_url || r.is_verified) && (
                 <div className="mt-2 flex flex-wrap gap-3">

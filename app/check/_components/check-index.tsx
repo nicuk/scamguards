@@ -60,12 +60,12 @@ export function IndexDisclaimer() {
         aktif, sehingga {CHECK_PAGE_LIMIT_TEXT} yang terkini dilaporkan. Halaman yang
         pertikaiannya diterima moderator, atau yang dikeluarkan moderator daripada senarai
         paling banyak dilaporkan, tidak disenaraikan. Laporan dihantar oleh
-        pengguna atau disalin daripada senarai awam, dan tidak disahkan satu per satu; ia bukan senarai scammer yang disahkan.
+        pengguna atau disalin daripada senarai awam dan amaran yang diterbitkan, dan tidak disahkan satu per satu; ia bukan senarai scammer yang disahkan.
       </p>
       <p>
         This index links to check pages with at least one active report, up to the{" "}
         {CHECK_PAGE_LIMIT_TEXT} most recently reported. Pages where a moderator upheld a
-        dispute, or that a moderator took off the most-reported list, are not listed. Reports are user-submitted or copied from public lists, and not individually
+        dispute, or that a moderator took off the most-reported list, are not listed. Reports are user-submitted or copied from public lists and published warnings, and not individually
         verified; this is not a list of confirmed scammers. Think a report is wrong?{" "}
         <Link href="/dispute" className="underline hover:text-primary">
           File a dispute
