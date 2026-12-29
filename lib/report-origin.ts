@@ -33,6 +33,11 @@ export const PUBLISHED_WARNING_SOURCES = [
   "Nan Hwa Independent High School, Manjung",
   "Top-Mech Provincial Sdn Bhd",
   "Easy One Stop Business Sdn Bhd",
+  "Malay Mail",
+  "The Borneo Post",
+  "Suara Sarawak",
+  "Kwong Wah Yit Poh",
+  "Berjaya Corporation Berhad",
 ] as const;
 
 /** What copied entries came from: a warning is dated by its publisher, a list is not. */
@@ -54,6 +59,11 @@ const WARNING_HOSTS: Record<(typeof PUBLISHED_WARNING_SOURCES)[number], string> 
   "Nan Hwa Independent High School, Manjung": "nanhwafs.edu.my",
   "Top-Mech Provincial Sdn Bhd": "www.topmech.com.my",
   "Easy One Stop Business Sdn Bhd": "www.eosbusiness.com.my",
+  "Malay Mail": "www.malaymail.com",
+  "The Borneo Post": "www.theborneopost.com",
+  "Suara Sarawak": "suarasarawak.my",
+  "Kwong Wah Yit Poh": "www.kwongwah.com.my",
+  "Berjaya Corporation Berhad": "www.berjaya.com",
 };
 
 const BY_LOWER = new Map<string, string>(
