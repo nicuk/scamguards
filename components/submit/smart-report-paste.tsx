@@ -6,7 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { DATA_POINT_TYPES, DataPointType, SCAM_TYPES, ScamType } from "@/lib/constants";
+import type { DataPointType, ScamType } from "@/lib/constants";
+import { errorMessage } from "@/lib/error-messages";
+import { dataPointLabel, platformLabel, scamTypeLabel } from "@/lib/labels";
+import { useLanguage } from "@/lib/language-context";
+import { scamTypeShortLabel } from "@/lib/scam-type-labels";
 import { identifierHint } from "@/lib/report-identifier-hint";
 
 interface ExtractedPoint {
@@ -56,6 +60,7 @@ interface SmartReportPasteProps {
 }
 
 export function SmartReportPaste({ onAnalyzed, onBatchAnalyzed, adjustScamType }: SmartReportPasteProps) {
+  const { lang, tr } = useLanguage();
   const [text, setText] = useState("");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [result, setResult] = useState<AnalysisResult | null>(null);
@@ -65,7 +70,7 @@ export function SmartReportPaste({ onAnalyzed, onBatchAnalyzed, adjustScamType }
 
   const handleAnalyze = async () => {
     if (!text.trim()) {
-      setError("Please paste a message or write what happened first.");
+      setError(tr("Please paste a message or write what happened first.", "Sila tampal mesej atau tulis apa yang berlaku dahulu."));
       return;
     }
 
@@ -97,7 +102,7 @@ export function SmartReportPaste({ onAnalyzed, onBatchAnalyzed, adjustScamType }
         setExpandedScammer(data.scammers[0].id);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to analyze");
+      setError(errorMessage(err instanceof Error ? err.message : "Failed to analyze", lang));
     } finally {
       setIsAnalyzing(false);
     }
@@ -147,7 +152,7 @@ export function SmartReportPaste({ onAnalyzed, onBatchAnalyzed, adjustScamType }
     const selectedScammers = result.scammers.filter(s => s.selected);
     
     if (selectedScammers.length === 0) {
-      setError("Please select at least one scammer to report");
+      setError(tr("Please select at least one scammer to report", "Sila pilih sekurang-kurangnya seorang scammer untuk dilaporkan"));
       return;
     }
 
@@ -189,18 +194,19 @@ export function SmartReportPaste({ onAnalyzed, onBatchAnalyzed, adjustScamType }
     <div className="space-y-4">
       <div className="flex items-center gap-2 mb-2">
         <Sparkles className="h-5 w-5 text-primary" />
-        <span className="font-medium">Tell My Story</span>
-        <Badge variant="secondary" className="text-xs">AI-Powered</Badge>
+        <span className="font-medium">{tr("Tell My Story", "Cerita Saya")}</span>
+        <Badge variant="secondary" className="text-xs">{tr("AI-Powered", "Guna AI")}</Badge>
       </div>
 
       <p className="text-sm text-muted-foreground">
-        Paste the chat, message, or just write what happened in your own words. AI will read it and pull out the important details for you — even if there are multiple scammers.
+        {tr("Paste the chat, message, or just write what happened in your own words. AI will read it and pull out the important details for you — even if there are multiple scammers.", "Tampal chat atau mesej, atau tulis sahaja apa yang berlaku. AI akan membacanya dan mencari maklumat penting untuk anda, walaupun ada lebih daripada seorang scammer.")}
       </p>
 
       <Textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder="Tell us what happened...
+        placeholder={tr(
+          `Tell us what happened...
 
 Single scammer example:
 'I saw a One Piece card listing on Carousell from user @cardmaster. He asked me to pay RM800 to Maybank account 1234567890. After I transferred, he blocked me.'
@@ -208,7 +214,17 @@ Single scammer example:
 Or paste a list of scammers:
 'Melvin Chan - Telegram @melvin12 - Fake TCG listings
 Nicky Chau - Facebook - Never delivers Pokemon cards
-Yee Rong - Carousell - Labubu scam'"
+Yee Rong - Carousell - Labubu scam'`,
+          `Ceritakan apa yang berlaku...
+
+Contoh seorang scammer:
+'Saya nampak kad One Piece dijual di Carousell oleh @cardmaster. Dia minta saya bayar RM800 ke akaun Maybank 1234567890. Selepas saya transfer, dia block saya.'
+
+Atau tampal senarai scammer:
+'Melvin Chan - Telegram @melvin12 - Jual kad TCG palsu
+Nicky Chau - Facebook - Tak pernah hantar kad Pokemon
+Yee Rong - Carousell - Scam Labubu'`
+        )}
         rows={8}
         className="font-mono text-sm"
       />
@@ -229,12 +245,12 @@ Yee Rong - Carousell - Labubu scam'"
         {isAnalyzing ? (
           <>
             <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-            Reading your story...
+            {tr("Reading your story...", "Sedang membaca cerita anda...")}
           </>
         ) : (
           <>
             <Sparkles className="h-4 w-4 mr-2" />
-            Read My Story
+            {tr("Read My Story", "Baca Cerita Saya")}
           </>
         )}
       </Button>
@@ -246,12 +262,12 @@ Yee Rong - Carousell - Labubu scam'"
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <CheckCircle className="h-5 w-5 text-green-500" />
-              <span className="font-medium">Done! Here's what we found</span>
+              <span className="font-medium">{tr("Done! Here's what we found", "Siap! Ini yang kami jumpa")}</span>
             </div>
             {result.isMultiple && (
               <Badge className="bg-blue-100 text-blue-800">
                 <Users className="h-3 w-3 mr-1" />
-                {result.scammers.length} Scammers Found
+                {result.scammers.length} {tr("Scammers Found", "Scammer Dijumpai")}
               </Badge>
             )}
           </div>
@@ -262,8 +278,11 @@ Yee Rong - Carousell - Labubu scam'"
               <Alert className="bg-blue-50 border-blue-200">
                 <Users className="h-4 w-4 text-blue-600" />
                 <AlertDescription className="text-blue-800">
-                  We found <strong>{result.scammers.length} different scammers</strong> in what you wrote.
-                  Tick the ones you want to report.
+                  {tr("We found", "Kami jumpa")}{" "}
+                  <strong>
+                    {result.scammers.length} {tr("different scammers", "scammer berlainan")}
+                  </strong>{" "}
+                  {tr("in what you wrote. Tick the ones you want to report.", "dalam apa yang anda tulis. Tandakan yang anda mahu laporkan.")}
                 </AlertDescription>
               </Alert>
 
@@ -293,13 +312,13 @@ Yee Rong - Carousell - Labubu scam'"
                       <User className="h-4 w-4 text-muted-foreground" />
                       <span className="font-medium">{scammer.primaryIdentifier}</span>
                       <Badge variant="outline" className="text-xs">
-                        {scammer.dataPoints.length} contact detail{scammer.dataPoints.length !== 1 ? "s" : ""}
+                        {scammer.dataPoints.length} {tr(scammer.dataPoints.length === 1 ? "contact detail" : "contact details", "maklumat")}
                       </Badge>
                     </div>
                     <div className="flex items-center gap-2">
                       {scammer.scamType && (
                         <Badge variant="secondary" className="text-xs">
-                          {SCAM_TYPES[scammer.scamType]?.split(" ")[0] || scammer.scamType}
+                          {scamTypeShortLabel(scammer.scamType, lang)}
                         </Badge>
                       )}
                       {expandedScammer === scammer.id ? (
@@ -321,11 +340,11 @@ Yee Rong - Carousell - Labubu scam'"
                       {/* Platform & Scam Type */}
                       <div className="flex flex-wrap gap-2">
                         {scammer.platform && (
-                          <Badge variant="outline">Platform: {scammer.platform}</Badge>
+                          <Badge variant="outline">Platform: {platformLabel(scammer.platform, lang)}</Badge>
                         )}
                         {scammer.scamType && (
                           <Badge variant="outline">
-                            {SCAM_TYPES[scammer.scamType]}
+                            {scamTypeLabel(scammer.scamType, lang)}
                             <span className={`ml-1 text-xs px-1 rounded ${getConfidenceColor(scammer.scamTypeConfidence)}`}>
                               {scammer.scamTypeConfidence}%
                             </span>
@@ -333,7 +352,7 @@ Yee Rong - Carousell - Labubu scam'"
                         )}
                         {scammer.amountLost && (
                           <Badge variant="destructive">
-                            Lost: {scammer.currency} {scammer.amountLost.toLocaleString()}
+                            {tr("Lost:", "Rugi:")} {scammer.currency} {scammer.amountLost.toLocaleString()}
                           </Badge>
                         )}
                       </div>
@@ -347,7 +366,7 @@ Yee Rong - Carousell - Labubu scam'"
                           >
                             <div className="flex items-center gap-2">
                               <Badge variant="secondary" className="text-xs">
-                                {DATA_POINT_TYPES[point.type]}
+                                {dataPointLabel(point.type, lang)}
                               </Badge>
                               <span className="font-mono">{point.value}</span>
                             </div>
@@ -362,6 +381,7 @@ Yee Rong - Carousell - Labubu scam'"
                                   removeDataPoint(scammer.id, index);
                                 }}
                                 className="text-muted-foreground hover:text-destructive ml-1"
+                                aria-label={tr("Remove", "Buang")}
                               >
                                 ×
                               </button>
@@ -377,8 +397,14 @@ Yee Rong - Carousell - Labubu scam'"
               {unlistedCount > 0 && (
                 <p className="text-sm text-muted-foreground">
                   {unlistedCount === 1
-                    ? "1 of these has no phone number, bank account or email, so it will not be on the most-reported list."
-                    : `${unlistedCount} of these have no phone number, bank account or email, so they will not be on the most-reported list.`}
+                    ? tr(
+                        "1 of these has no phone number, bank account or email, so it will not be on the most-reported list.",
+                        "1 daripadanya tiada nombor telefon, akaun bank atau e-mel, jadi ia tidak akan masuk senarai paling banyak dilaporkan."
+                      )
+                    : tr(
+                        `${unlistedCount} of these have no phone number, bank account or email, so they will not be on the most-reported list.`,
+                        `${unlistedCount} daripadanya tiada nombor telefon, akaun bank atau e-mel, jadi ia tidak akan masuk senarai paling banyak dilaporkan.`
+                      )}
                 </p>
               )}
 
@@ -391,14 +417,19 @@ Yee Rong - Carousell - Labubu scam'"
                   disabled={selectedCount === 0}
                 >
                   <CheckCircle className="h-4 w-4 mr-2" />
-                  Report {selectedCount > 0 ? `These ${selectedCount} Scammer${selectedCount !== 1 ? "s" : ""}` : "Selected Scammers"}
+                  {selectedCount > 0
+                    ? tr(
+                        `Report These ${selectedCount} Scammer${selectedCount !== 1 ? "s" : ""}`,
+                        `Lapor ${selectedCount} Scammer Ini`
+                      )
+                    : tr("Report Selected Scammers", "Lapor Scammer Dipilih")}
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={handleSingleConfirm}
                 >
-                  Edit Before Reporting
+                  {tr("Edit Before Reporting", "Ubah Sebelum Lapor")}
                 </Button>
               </div>
             </div>
@@ -412,7 +443,7 @@ Yee Rong - Carousell - Labubu scam'"
                     <div className="p-3 bg-background rounded-md border">
                       <div className="flex items-center gap-2 mb-2 text-sm font-medium">
                         <MessageSquare className="h-4 w-4" />
-                        AI Summary
+                        {tr("AI Summary", "Ringkasan AI")}
                       </div>
                       <p className="text-sm text-muted-foreground">{result.scammers[0].summary}</p>
                     </div>
@@ -422,9 +453,9 @@ Yee Rong - Carousell - Labubu scam'"
                   <div className="flex flex-wrap gap-2">
                     {result.scammers[0].scamType && (
                       <div className="flex items-center gap-2">
-                        <span className="text-sm text-muted-foreground">Scam Type:</span>
+                        <span className="text-sm text-muted-foreground">{tr("Scam Type:", "Jenis scam:")}</span>
                         <Badge variant="outline">
-                          {SCAM_TYPES[result.scammers[0].scamType]}
+                          {scamTypeLabel(result.scammers[0].scamType, lang)}
                         </Badge>
                         <span className={`text-xs px-1.5 py-0.5 rounded ${getConfidenceColor(result.scammers[0].scamTypeConfidence)}`}>
                           {result.scammers[0].scamTypeConfidence}%
@@ -434,12 +465,12 @@ Yee Rong - Carousell - Labubu scam'"
                     {result.scammers[0].platform && (
                       <div className="flex items-center gap-2">
                         <span className="text-sm text-muted-foreground">Platform:</span>
-                        <Badge variant="secondary">{result.scammers[0].platform}</Badge>
+                        <Badge variant="secondary">{platformLabel(result.scammers[0].platform, lang)}</Badge>
                       </div>
                     )}
                     {result.scammers[0].amountLost && (
                       <div className="flex items-center gap-2">
-                        <span className="text-sm text-muted-foreground">Amount Lost:</span>
+                        <span className="text-sm text-muted-foreground">{tr("Amount Lost:", "Jumlah rugi:")}</span>
                         <Badge variant="destructive">
                           {result.scammers[0].currency} {result.scammers[0].amountLost.toLocaleString()}
                         </Badge>
@@ -451,7 +482,7 @@ Yee Rong - Carousell - Labubu scam'"
                   {result.scammers[0].dataPoints.length > 0 && (
                     <div>
                       <p className="text-sm font-medium mb-2">
-                        Contact details found ({result.scammers[0].dataPoints.length}):
+                        {tr("Contact details found", "Maklumat dijumpai")} ({result.scammers[0].dataPoints.length}):
                       </p>
                       <div className="space-y-2">
                         {result.scammers[0].dataPoints.map((point, index) => (
@@ -461,7 +492,7 @@ Yee Rong - Carousell - Labubu scam'"
                           >
                             <div className="flex items-center gap-3">
                               <Badge variant="secondary" className="text-xs">
-                                {DATA_POINT_TYPES[point.type]}
+                                {dataPointLabel(point.type, lang)}
                               </Badge>
                               <span className="font-mono text-sm">{point.value}</span>
                             </div>
@@ -475,6 +506,7 @@ Yee Rong - Carousell - Labubu scam'"
                                 size="sm"
                                 onClick={() => removeDataPoint(result.scammers[0].id, index)}
                                 className="h-6 w-6 p-0 text-muted-foreground hover:text-destructive"
+                                aria-label={tr("Remove", "Buang")}
                               >
                                 ×
                               </Button>
@@ -491,14 +523,14 @@ Yee Rong - Carousell - Labubu scam'"
               <div className="flex flex-col gap-2 pt-2 sm:flex-row">
                 <Button type="button" onClick={handleSingleConfirm} className="flex-1">
                   <CheckCircle className="h-4 w-4 mr-2" />
-                  Report This Scammer
+                  {tr("Report This Scammer", "Lapor Scammer Ini")}
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={handleSingleConfirm}
                 >
-                  Edit Before Reporting
+                  {tr("Edit Before Reporting", "Ubah Sebelum Lapor")}
                 </Button>
               </div>
             </div>

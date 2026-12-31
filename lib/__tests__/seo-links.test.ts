@@ -10,6 +10,7 @@ import {
 } from "@/lib/internal-links";
 import { LANDING_PAGES } from "@/lib/landing-pages";
 import { SCAM_TYPES } from "@/lib/scam-data";
+import { MALAY_GUIDES } from "@/lib/scam-data-ms";
 import { BLOG_POSTS } from "@/lib/blog-data";
 import { SCAM_TYPES as SCAM_TYPE_KEYS } from "@/lib/constants";
 
@@ -22,6 +23,7 @@ const sitePaths = new Set([
   "/check/account",
   "/check/email",
   ...SCAM_TYPES.map((s) => `/scams/${s.slug}`),
+  ...MALAY_GUIDES.map((g) => `/ms/scams/${g.slug}`),
   ...BLOG_POSTS.map((p) => `/blog/${p.slug}`),
   ...LANDING_PAGES.map((p) => `/${p.slug}`),
 ]);
@@ -54,9 +56,12 @@ describe("internal links", () => {
 
   it("link every guide, post and landing page to pages that exist", () => {
     const links = [
-      ...SCAM_TYPES.flatMap((s) => getCheckLinksForScam(s.slug)),
+      ...SCAM_TYPES.flatMap((s) => [...getCheckLinksForScam(s.slug, "en"), ...getCheckLinksForScam(s.slug, "ms")]),
       ...BLOG_POSTS.flatMap((p) => getLandingLinksForBlog(p.slug)),
-      ...LANDING_PAGES.flatMap((p) => getRelatedLinksForLanding(p.slug)),
+      ...LANDING_PAGES.flatMap((p) => [
+        ...getRelatedLinksForLanding(p.slug, "en"),
+        ...getRelatedLinksForLanding(p.slug, "ms"),
+      ]),
     ];
     expect(links.length).toBeGreaterThan(0);
     for (const link of links) expect(sitePaths.has(link.href), link.href).toBe(true);
@@ -120,7 +125,7 @@ function sourceFilesUnder(dir: string): string[] {
 }
 
 describe("facts a reviewer could not confirm stay out", () => {
-  const corpus = JSON.stringify([SCAM_TYPES, BLOG_POSTS, LANDING_PAGES]);
+  const corpus = JSON.stringify([SCAM_TYPES, MALAY_GUIDES, BLOG_POSTS, LANDING_PAGES]);
 
   it("has no unconfirmed figures, numbers or dead links", () => {
     for (const phrase of [

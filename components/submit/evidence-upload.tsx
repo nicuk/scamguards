@@ -4,6 +4,7 @@ import { useState, useRef } from "react";
 import { Upload, X, FileImage, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/language-context";
 
 interface EvidenceUploadProps {
   onFileSelect: (file: File | null) => void;
@@ -19,6 +20,7 @@ export function EvidenceUpload({
   selectedFile,
   isUploading = false,
 }: EvidenceUploadProps) {
+  const { tr } = useLanguage();
   const [error, setError] = useState<string | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -33,13 +35,13 @@ export function EvidenceUpload({
 
     // Validate file type
     if (!ALLOWED_TYPES.includes(file.type)) {
-      setError("Please upload an image file (JPEG, PNG, WebP, or GIF)");
+      setError(tr("Please upload an image file (JPEG, PNG, WebP, or GIF)", "Sila muat naik fail gambar (JPEG, PNG, WebP atau GIF)"));
       return;
     }
 
     // Validate file size
     if (file.size > MAX_FILE_SIZE) {
-      setError("File size must be less than 5MB");
+      setError(tr("File size must be less than 5MB", "Saiz fail mesti kurang daripada 5MB"));
       return;
     }
 
@@ -82,7 +84,7 @@ export function EvidenceUpload({
   return (
     <div className="space-y-2">
       <label className="text-sm font-medium">
-        Evidence Screenshot (Optional)
+        {tr("Evidence Screenshot (Optional)", "Tangkapan Skrin sebagai Bukti (Pilihan)")}
       </label>
       
       {selectedFile ? (
@@ -102,6 +104,7 @@ export function EvidenceUpload({
               variant="ghost"
               size="icon"
               onClick={handleRemove}
+              aria-label={tr("Remove the file", "Buang fail")}
             >
               <X className="h-4 w-4" />
             </Button>
@@ -131,10 +134,10 @@ export function EvidenceUpload({
           />
           <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
           <p className="text-sm text-muted-foreground">
-            Drag & drop or click to upload
+            {tr("Drag & drop or click to upload", "Seret fail ke sini atau klik untuk muat naik")}
           </p>
           <p className="text-xs text-muted-foreground mt-1">
-            JPEG, PNG, WebP or GIF (max 5MB)
+            {tr("JPEG, PNG, WebP or GIF (max 5MB)", "JPEG, PNG, WebP atau GIF (maksimum 5MB)")}
           </p>
         </div>
       )}
@@ -142,10 +145,10 @@ export function EvidenceUpload({
       {error && <p className="text-sm text-destructive">{error}</p>}
 
       <p className="text-xs text-muted-foreground">
-        Upload screenshots of conversations, transactions, or other evidence.
-        Reports with evidence are shown as &quot;evidence attached&quot; and help
-        moderators check them. A report is only marked verified once a moderator
-        has reviewed it.
+        {tr(
+          'Upload screenshots of conversations, transactions, or other evidence. Reports with evidence are shown as "evidence attached" and help moderators check them. A report is only marked verified once a moderator has reviewed it.',
+          'Muat naik tangkapan skrin perbualan, transaksi atau bukti lain. Laporan yang ada bukti ditandakan "bukti dilampirkan" dan membantu moderator menyemaknya. Laporan hanya ditandakan sebagai disahkan selepas moderator menyemaknya.'
+        )}
       </p>
     </div>
   );

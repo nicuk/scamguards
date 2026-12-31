@@ -39,10 +39,11 @@ function revalidate(path: string, type: "page" | "layout" | undefined, reason: s
 
 /**
  * Guides that list reported identifiers: reportedType in lib/scam-data.ts and
- * reportedList in lib/landing-pages.ts.
+ * reportedList in lib/landing-pages.ts. Each guide has an English and a Malay
+ * page (app/ms/scams).
  */
 export const GUIDES_LISTING_REPORTS = [
-  ...SCAM_TYPES.filter((s) => s.reportedType).map((s) => `/scams/${s.slug}`),
+  ...SCAM_TYPES.filter((s) => s.reportedType).flatMap((s) => [`/scams/${s.slug}`, `/ms/scams/${s.slug}`]),
   ...LANDING_PAGES.filter((p) => p.reportedList).map((p) => `/${p.slug}`),
 ];
 

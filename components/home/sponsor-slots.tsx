@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Gavel } from "lucide-react";
 import type { Sponsor } from "@/lib/sponsors";
+import { useLanguage } from "@/lib/language-context";
 import { useVisitorWindow } from "@/components/site-activity";
 import { SponsorEnquiryDialog } from "./sponsor-enquiry-dialog";
 
@@ -29,6 +30,7 @@ type SponsorSlotsProps = {
  * Console and are hidden once stale. With neither, the pill does not render.
  */
 function AudiencePill({ reach }: { reach: SiteReach }) {
+  const { tr } = useLanguage();
   const { visitors, days } = useVisitorWindow({
     visitors: reach.visitors,
     days: reach.days,
@@ -41,10 +43,10 @@ function AudiencePill({ reach }: { reach: SiteReach }) {
     <p className="sponsor-audience">
       {showVisitors && (
         <span className="sponsor-audience-seg">
-          <b>{visitors.toLocaleString("en-US")}</b> visitors
+          <b>{visitors.toLocaleString("en-US")}</b> {tr("visitors", "pelawat")}
           {days ? (
             <span className="sponsor-audience-window">
-              {" "}/ {days} {days === 1 ? "day" : "days"}
+              {" "}/ {days} {tr(days === 1 ? "day" : "days", "hari")}
             </span>
           ) : null}
         </span>
@@ -54,8 +56,8 @@ function AudiencePill({ reach }: { reach: SiteReach }) {
       )}
       {reach.impressions && (
         <span className="sponsor-audience-seg">
-          <b>{reach.impressions}</b> search impressions
-          <span className="sponsor-audience-window"> / 30 days</span>
+          <b>{reach.impressions}</b> {tr("search impressions", "paparan carian")}
+          <span className="sponsor-audience-window"> / 30 {tr("days", "hari")}</span>
         </span>
       )}
     </p>
@@ -63,6 +65,7 @@ function AudiencePill({ reach }: { reach: SiteReach }) {
 }
 
 export function SponsorSlots({ sponsors, minBid, reach }: SponsorSlotsProps) {
+  const { tr } = useLanguage();
   const [live, setLive] = useState(false);
   const [enquiryOpen, setEnquiryOpen] = useState(false);
   const [clicks, setClicks] = useState<Record<string, number>>(() =>
@@ -114,7 +117,7 @@ export function SponsorSlots({ sponsors, minBid, reach }: SponsorSlotsProps) {
         <div className="sponsor-panel-head">
           <div className="min-w-0">
             <p className="sponsor-panel-title">
-              These sponsors help keep ScamGuards free
+              {tr("These sponsors help keep ScamGuards free", "Penaja ini membantu ScamGuards kekal percuma")}
             </p>
             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
               <p className="flex items-center gap-2 text-xs text-[var(--sp-ink-3)]">
@@ -123,8 +126,8 @@ export function SponsorSlots({ sponsors, minBid, reach }: SponsorSlotsProps) {
                   aria-hidden="true"
                 />
                 <span>
-                  <span className="font-semibold text-[var(--sp-ink-2)]">Sponsored</span>
-                  {" "}· three slots, highest bid ranks first
+                  <span className="font-semibold text-[var(--sp-ink-2)]">{tr("Sponsored", "Ditaja")}</span>
+                  {" "}· {tr("three slots, highest bid ranks first", "tiga slot, bida tertinggi di atas")}
                 </span>
               </p>
               <AudiencePill reach={reach} />
@@ -137,7 +140,7 @@ export function SponsorSlots({ sponsors, minBid, reach }: SponsorSlotsProps) {
             className="sponsor-bid-button group"
           >
             <Gavel className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-rotate-12" />
-            Bid from ${minBid}
+            {tr("Bid from", "Bida dari")} ${minBid}
           </button>
         </div>
 
@@ -182,6 +185,7 @@ function SponsorCell({
 }: SponsorCellProps) {
   const cellRef = useRef<HTMLAnchorElement>(null);
   const frameRef = useRef<number | null>(null);
+  const { tr } = useLanguage();
   const isTopBid = rank === 1;
 
   // Pointer tracking drives CSS custom properties directly rather than React
@@ -293,11 +297,11 @@ function SponsorCell({
           >
             ${sponsor.bidAmount}
           </span>
-          {isTopBid && <span className="sponsor-top-pill">Top bid</span>}
+          {isTopBid && <span className="sponsor-top-pill">{tr("Top bid", "Bida tertinggi")}</span>}
         </span>
 
         <span className="text-xs tabular-nums text-[var(--sp-ink-3)]">
-          {clickCount.toLocaleString()} {clickCount === 1 ? "click" : "clicks"}
+          {clickCount.toLocaleString()} {tr(clickCount === 1 ? "click" : "clicks", "klik")}
         </span>
       </div>
     </a>

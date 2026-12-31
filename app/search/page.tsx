@@ -4,6 +4,7 @@ import { SearchForm } from "@/components/search/search-form";
 import { SponsoredProjectsSection } from "@/components/home/sponsored-projects-section";
 import { Shield, Loader2 } from "lucide-react";
 import { PAGE_SEO, SITE_URL, generateBreadcrumbSchema, SHARE_IMAGES } from "@/lib/seo-config";
+import { T } from "@/components/i18n/t";
 import { jsonLdScript } from "@/lib/json-ld";
 
 export const metadata: Metadata = {
@@ -51,13 +52,13 @@ export default function SearchPage() {
             <Shield className="h-8 w-8 text-primary" />
           </div>
           <h1 className="text-3xl font-bold mb-2">
-            Is This Person a Scammer?{" "}
+            <T en="Is This Person a Scammer?" ms="Adakah Dia Scammer?" />{" "}
             <span className="mt-2 block text-lg font-semibold text-foreground/80 md:text-xl">
-              Check a phone number, email or bank account in Malaysia
+              <T en="Check a phone number, email or bank account in Malaysia" ms="Semak nombor telefon, e-mel atau akaun bank di Malaysia" />
             </span>
           </h1>
           <p className="text-muted-foreground">
-            Paste what they sent you and see if anyone has already reported it.
+            <T en="Paste what they sent you and see if anyone has already reported it." ms="Tampal apa yang mereka hantar kepada anda dan lihat jika ada orang yang sudah melaporkannya." />
           </p>
         </div>
 

@@ -2,51 +2,31 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Shield, Menu, X, Globe, Languages, Heart } from "lucide-react";
-import { useState, useEffect } from "react";
+import { Shield, Menu, X, Globe, Heart } from "lucide-react";
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/lib/language-context";
+import { localizedPath } from "@/lib/page-language";
 
 export function Header() {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [showTranslateHint, setShowTranslateHint] = useState(false);
   const { lang, setLang, t } = useLanguage();
 
   const navLinks = [
     { href: "/", label: t("home") },
     { href: "/search", label: t("search") },
     { href: "/submit", label: t("reportScam") },
-    // Desktop bar from lg up only: between md and lg the bar is already full
-    // (it overflows at 768px without this link); the mobile menu always has it
-    {
-      href: "/most-reported",
-      label: lang === "ms" ? "Paling Dilaporkan" : "Most Reported",
-      wideOnly: true,
-    },
+    { href: "/most-reported", label: lang === "ms" ? "Paling Dilaporkan" : "Most Reported" },
     { href: "/how-it-works", label: t("howItWorks") },
-    { href: "/scams", label: lang === "ms" ? "Jenis Penipuan" : "Scam Types" },
+    { href: localizedPath("/scams", lang), label: lang === "ms" ? "Jenis Scam" : "Scam Types" },
   ];
 
-  const toggleLanguage = () => {
-    const newLang = lang === "en" ? "ms" : "en";
-    setLang(newLang);
-    
-    // Show translation hint when switching away from English
-    if (newLang !== "en") {
-      setShowTranslateHint(true);
-      setTimeout(() => setShowTranslateHint(false), 5000);
-    }
-  };
-
-  // Auto-hide translate hint
-  useEffect(() => {
-    if (showTranslateHint) {
-      const timer = setTimeout(() => setShowTranslateHint(false), 5000);
-      return () => clearTimeout(timer);
-    }
-  }, [showTranslateHint]);
+  const toggleLanguage = () => setLang(lang === "en" ? "ms" : "en");
+  // The button names the language it switches to
+  const otherLanguage = lang === "en" ? "BM" : "EN";
+  const switchLabel = lang === "en" ? "Tukar ke Bahasa Melayu (BM)" : "Switch to English (EN)";
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -56,20 +36,19 @@ export function Header() {
           <Link href="/" className="flex items-center space-x-2">
             <Shield className="h-8 w-8 text-primary" />
             <span className="font-bold text-xl">ScamGuards</span>
-            <span className="hidden sm:inline text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">
+            <span className="hidden sm:inline lg:hidden 2xl:inline text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">
               {t("malaysiaTag")}
             </span>
           </Link>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center space-x-6">
+          {/* Desktop Navigation: below lg the links do not fit on one line */}
+          <nav className="hidden lg:flex items-center space-x-4 xl:space-x-5">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 className={cn(
-                  "text-sm font-medium transition-colors hover:text-primary",
-                  "wideOnly" in link && link.wideOnly && "hidden lg:inline",
+                  "whitespace-nowrap text-sm font-medium transition-colors hover:text-primary",
                   pathname === link.href
                     ? "text-primary"
                     : "text-muted-foreground"
@@ -81,17 +60,18 @@ export function Header() {
           </nav>
 
           {/* Desktop CTA + Language Toggle */}
-          <div className="hidden md:flex items-center space-x-3">
+          <div className="hidden lg:flex items-center space-x-3">
             {/* Language Toggle */}
             <button
               onClick={toggleLanguage}
               className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md border hover:bg-muted transition-colors"
-              title={t("selectLanguage")}
+              title={switchLabel}
+              aria-label={switchLabel}
             >
               <Globe className="h-4 w-4" />
-              <span>{lang === "en" ? "EN" : "BM"}</span>
+              <span>{otherLanguage}</span>
             </button>
-            <Button asChild variant="outline" size="sm">
+            <Button asChild variant="outline" size="sm" className="hidden xl:inline-flex">
               <Link href="/search">{t("checkNow")}</Link>
             </Button>
             <Link
@@ -104,17 +84,18 @@ export function Header() {
           </div>
 
           {/* Mobile: Language + Menu Button */}
-          <div className="md:hidden flex items-center gap-2">
+          <div className="lg:hidden flex items-center gap-2">
             <button
               onClick={toggleLanguage}
               className="flex items-center gap-1 px-2 py-1 text-xs font-medium rounded border"
+              aria-label={switchLabel}
             >
               <Globe className="h-3.5 w-3.5" />
-              {lang === "en" ? "EN" : "BM"}
+              {otherLanguage}
             </button>
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              aria-label="Toggle menu"
+              aria-label={lang === "ms" ? "Buka atau tutup menu" : "Toggle menu"}
             >
               {mobileMenuOpen ? (
                 <X className="h-6 w-6" />
@@ -127,7 +108,7 @@ export function Header() {
 
         {/* Mobile Navigation */}
         {mobileMenuOpen && (
-          <nav className="md:hidden py-4 border-t">
+          <nav className="lg:hidden py-4 border-t">
             <div className="flex flex-col space-y-4">
               {navLinks.map((link) => (
                 <Link
@@ -157,26 +138,6 @@ export function Header() {
               </Link>
             </div>
           </nav>
-        )}
-
-        {/* Translation Hint Banner */}
-        {showTranslateHint && (
-          <div className="absolute top-full left-0 right-0 bg-primary/10 border-b px-4 py-2 text-center animate-in slide-in-from-top duration-300">
-            <p className="text-sm flex items-center justify-center gap-2">
-              <Languages className="h-4 w-4" />
-              <span>
-                {lang === "ms" 
-                  ? "Untuk terjemahan penuh, guna ciri terjemah pelayar anda (klik kanan → Translate)" 
-                  : "For full translation, use your browser's translate feature (right-click → Translate)"}
-              </span>
-              <button 
-                onClick={() => setShowTranslateHint(false)}
-                className="ml-2 text-muted-foreground hover:text-foreground"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </p>
-          </div>
         )}
       </div>
     </header>

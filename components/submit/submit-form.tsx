@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useMemo, useRef } from "react";
-import { useRouter } from "next/navigation";
 import { generateReporterHash } from "@/lib/utils/fingerprint";
 import {
   FileText,
@@ -34,7 +33,7 @@ import {
 } from "@/components/search/data-point-input";
 import { EvidenceUpload } from "@/components/submit/evidence-upload";
 import { SmartReportPaste } from "@/components/submit/smart-report-paste";
-import { SCAM_TYPES, PLATFORMS, COUNTRIES, ScamType, DataPointType, Country } from "@/lib/constants";
+import { SCAM_TYPES, PLATFORMS, COUNTRIES, ScamType, DataPointType } from "@/lib/constants";
 import { MAX_DESCRIPTION_LENGTH } from "@/lib/submission";
 import { parseReportPrefill, type ReportPrefill } from "@/lib/report-prefill";
 import { normalizeDataPoint } from "@/lib/utils/normalize";
@@ -48,6 +47,10 @@ import { ReportImpact } from "@/components/submit/report-impact";
 import { ReportDetailBadge } from "@/components/submit/report-detail-badge";
 import { CardGroupIntro } from "@/components/submit/card-group-intro";
 import { CARD_SCAM_TYPE, cardLinkScamType } from "@/lib/card-groups";
+import { errorMessage } from "@/lib/error-messages";
+import { countryLabel, platformLabel, scamTypeLabel } from "@/lib/labels";
+import { useLanguage } from "@/lib/language-context";
+import { heatLabel, type HeatLevel } from "@/lib/trust";
 
 type InputMode = "smart" | "manual";
 
@@ -71,7 +74,7 @@ interface ScammerEntry {
 export function SubmitForm({ cardGroup = false }: { cardGroup?: boolean }) {
   const startType = cardGroup ? CARD_SCAM_TYPE : "";
   const startEntry: ReportEntry = cardGroup ? "card_group" : "direct";
-  const router = useRouter();
+  const { lang, tr } = useLanguage();
   const [mode, setMode] = useState<InputMode>("smart");
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -84,7 +87,7 @@ export function SubmitForm({ cardGroup = false }: { cardGroup?: boolean }) {
     totalPreviousReports: number;
     previousSources?: number;
     confidenceScore: number;
-    heatLevel: string;
+    heatLevel: HeatLevel;
     message: string;
   } | null>(null);
 
@@ -141,9 +144,9 @@ export function SubmitForm({ cardGroup = false }: { cardGroup?: boolean }) {
         normalizeDataPoint(dp.type, dp.value.trim()) === prefill.canonical
     );
 
-  const scamTypeOptions = Object.entries(SCAM_TYPES).map(([value, label]) => ({
+  const scamTypeOptions = Object.keys(SCAM_TYPES).map((value) => ({
     value,
-    label,
+    label: scamTypeLabel(value, lang),
   }));
 
   // Completeness of what is in the form now. Shown to the reporter and sent
@@ -161,11 +164,11 @@ export function SubmitForm({ cardGroup = false }: { cardGroup?: boolean }) {
     [scamType, platform, description, amountLost, evidenceFile, dataPoints]
   );
 
-  const platformOptions = PLATFORMS.map((p) => ({ value: p, label: p }));
+  const platformOptions = PLATFORMS.map((p) => ({ value: p, label: platformLabel(p, lang) }));
   
-  const countryOptions = Object.entries(COUNTRIES).map(([value, label]) => ({
+  const countryOptions = Object.keys(COUNTRIES).map((value) => ({
     value,
-    label,
+    label: countryLabel(value, lang),
   }));
 
   // Handle AI-analyzed report data (single scammer)
@@ -258,10 +261,11 @@ export function SubmitForm({ cardGroup = false }: { cardGroup?: boolean }) {
           });
         } else {
           const data = await response.json();
-          errors.push(`${scammer.primaryIdentifier}: ${data.error || "Failed"}`);
+          errors.push(`${scammer.primaryIdentifier}: ${data.error ? errorMessage(data.error, lang) : tr("Failed", "Gagal")}`);
         }
       } catch (err) {
-        errors.push(`${scammer.primaryIdentifier}: Network error`);
+        console.error("report not sent:", err);
+        errors.push(`${scammer.primaryIdentifier}: ${tr("Network error", "Masalah sambungan internet")}`);
       }
     }
 
@@ -273,7 +277,13 @@ export function SubmitForm({ cardGroup = false }: { cardGroup?: boolean }) {
     }
 
     if (errors.length > 0 && successCount < scammers.length) {
-      setError(`${successCount} submitted, ${errors.length} failed: ${errors.slice(0, 2).join(", ")}`);
+      const failed = errors.slice(0, 2).join(", ");
+      setError(
+        tr(
+          `${successCount} submitted, ${errors.length} failed: ${failed}`,
+          `${successCount} dihantar, ${errors.length} gagal: ${failed}`
+        )
+      );
     }
   };
 
@@ -283,18 +293,18 @@ export function SubmitForm({ cardGroup = false }: { cardGroup?: boolean }) {
 
     // Validation
     if (!scamType) {
-      setError("Please select a scam type");
+      setError(tr("Please select a scam type", "Sila pilih jenis scam"));
       return;
     }
 
     const validPoints = dataPoints.filter((dp) => dp.value.trim());
     if (validPoints.length === 0) {
-      setError("Please provide at least one data point");
+      setError(tr("Please provide at least one data point", "Sila isi sekurang-kurangnya satu maklumat scammer"));
       return;
     }
 
     if (!confirmed) {
-      setError("Please confirm that the information is accurate");
+      setError(tr("Please confirm that the information is accurate", "Sila sahkan bahawa maklumat ini benar"));
       return;
     }
 
@@ -381,7 +391,7 @@ export function SubmitForm({ cardGroup = false }: { cardGroup?: boolean }) {
       setIsSubmitted(true);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to submit report"
+        errorMessage(err instanceof Error ? err.message : "Failed to submit report", lang)
       );
     } finally {
       setIsLoading(false);
@@ -397,25 +407,25 @@ export function SubmitForm({ cardGroup = false }: { cardGroup?: boolean }) {
           </div>
           <h1 className="text-3xl font-bold mb-4">
             {batchSubmitCount > 1 
-              ? `${batchSubmitCount} Reports Submitted` 
-              : "Report Submitted"}
+              ? tr(`${batchSubmitCount} Reports Submitted`, `${batchSubmitCount} Laporan Dihantar`)
+              : tr("Report Submitted", "Laporan Dihantar")}
           </h1>
           {batchSubmitCount > 1 && (
             <div className="inline-flex items-center gap-2 bg-blue-100 text-blue-800 px-4 py-2 rounded-full text-sm font-medium mb-4">
               <Users className="h-4 w-4" />
-              Batch submission complete
+              {tr("Batch submission complete", "Semua laporan selesai dihantar")}
             </div>
           )}
           {isPending && (
             <div className="inline-flex items-center gap-2 bg-amber-100 text-amber-800 px-4 py-2 rounded-full text-sm font-medium mb-4">
               <AlertTriangle className="h-4 w-4" />
-              Under review — will appear in search results once checked
+              {tr("Under review — will appear in search results once checked", "Sedang disemak. Ia akan muncul dalam carian selepas semakan selesai")}
             </div>
           )}
           {hasEvidence && (
             <div className="inline-flex items-center gap-2 bg-blue-100 text-blue-800 px-4 py-2 rounded-full text-sm font-medium mb-4">
               <Paperclip className="h-4 w-4" />
-              Evidence attached — a moderator may review it
+              {tr("Evidence attached — a moderator may review it", "Bukti dilampirkan. Moderator mungkin akan menyemaknya")}
             </div>
           )}
           
@@ -436,39 +446,43 @@ export function SubmitForm({ cardGroup = false }: { cardGroup?: boolean }) {
                   duplicateInfo.heatLevel === "HIGH" ? "bg-orange-500" :
                   duplicateInfo.heatLevel === "MEDIUM" ? "bg-yellow-500" : "bg-gray-500"
                 }`}>
-                  {duplicateInfo.heatLevel} PRIORITY
+                  {heatLabel(duplicateInfo.heatLevel, lang)}
                 </Badge>
                 <span className="text-sm font-medium">
-                  Confidence: {duplicateInfo.confidenceScore}%
+                  {tr("Confidence:", "Keyakinan:")} {duplicateInfo.confidenceScore}%
                 </span>
               </div>
               <p className="text-sm text-amber-800">
                 🔥 {duplicateInfo.message}
               </p>
               <p className="text-xs text-amber-600 mt-1">
-                Multiple reports strengthen the case against this scammer.
+                {tr("Multiple reports strengthen the case against this scammer.", "Lebih banyak laporan menguatkan kes terhadap scammer ini.")}
               </p>
             </div>
           )}
           
           {!impact && (
             <p className="text-muted-foreground mb-8">
-              Thank you for helping protect the community. Your report{batchSubmitCount > 1 ? "s have" : " has"} been
-              recorded and will help others identify potential scams.
+              {tr(
+                `Thank you for helping protect the community. Your report${batchSubmitCount > 1 ? "s have" : " has"} been recorded and will help others identify potential scams.`,
+                "Terima kasih kerana membantu melindungi komuniti. Laporan anda sudah direkodkan dan akan membantu orang lain mengenali scam."
+              )}
             </p>
           )}
           {submittedAbout && (
             <div className="mb-8 p-4 rounded-lg border bg-muted/30 max-w-md mx-auto text-sm">
               <p className="mb-3">
-                Your report about <strong className="inline-block [overflow-wrap:anywhere]">{submittedAbout.display}</strong>{" "}
-                {isPending ? "will be added once it has been checked." : "has been added."}
+                {tr("Your report about", "Laporan anda tentang")} <strong className="inline-block [overflow-wrap:anywhere]">{submittedAbout.display}</strong>{" "}
+                {isPending
+                  ? tr("will be added once it has been checked.", "akan ditambah selepas disemak.")
+                  : tr("has been added.", "sudah ditambah.")}
               </p>
               <div className="flex flex-col sm:flex-row gap-3 justify-center">
                 <Button asChild variant="outline" size="sm">
-                  <a href={submittedAbout.checkPath}>See all reports about it</a>
+                  <a href={submittedAbout.checkPath}>{tr("See all reports about it", "Lihat semua laporan tentangnya")}</a>
                 </Button>
                 <Button asChild variant="outline" size="sm">
-                  <a href="/most-reported">See the most reported list</a>
+                  <a href="/most-reported">{tr("See the most reported list", "Lihat senarai paling dilaporkan")}</a>
                 </Button>
               </div>
             </div>
@@ -476,7 +490,7 @@ export function SubmitForm({ cardGroup = false }: { cardGroup?: boolean }) {
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Button asChild>
               <a href="/search" className="inline-flex items-center gap-2">
-                <span>Check Another</span>
+                <span>{tr("Check Another", "Semak Yang Lain")}</span>
                 <ArrowRight className="h-4 w-4 flex-shrink-0" />
               </a>
             </Button>
@@ -506,7 +520,7 @@ export function SubmitForm({ cardGroup = false }: { cardGroup?: boolean }) {
                 entry.current = startEntry;
               }}
             >
-              Submit Another Report
+              {tr("Submit Another Report", "Hantar Laporan Lain")}
             </Button>
           </div>
         </div>
@@ -522,9 +536,9 @@ export function SubmitForm({ cardGroup = false }: { cardGroup?: boolean }) {
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-4">
             <FileText className="h-8 w-8 text-primary" />
           </div>
-          <h1 className="text-3xl font-bold mb-2">{cardGroup ? "Report a Card Scam" : "Report a Scammer"}</h1>
+          <h1 className="text-3xl font-bold mb-2">{cardGroup ? tr("Report a Card Scam", "Lapor Scam Kad") : tr("Report a Scammer", "Lapor Scammer")}</h1>
           <p className="text-muted-foreground">
-            Takes 2 minutes. Help warn others before they get scammed too.
+            {tr("Takes 2 minutes. Help warn others before they get scammed too.", "Ambil masa 2 minit. Bantu beri amaran sebelum orang lain pula kena scam.")}
           </p>
         </div>
 
@@ -536,15 +550,14 @@ export function SubmitForm({ cardGroup = false }: { cardGroup?: boolean }) {
             className="mb-6 rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm"
           >
             <p>
-              You are adding your report about{" "}
-              <strong className="inline-block [overflow-wrap:anywhere]">{prefill.display}</strong>. Fill in what happened to
-              you below.
+              {tr("You are adding your report about", "Anda sedang menambah laporan tentang")}{" "}
+              <strong className="inline-block [overflow-wrap:anywhere]">{prefill.display}</strong>. {tr("Fill in what happened to you below.", "Ceritakan apa yang berlaku kepada anda di bawah.")}
             </p>
             <a
               href={prefill.checkPath}
               className="mt-1 inline-block text-primary underline-offset-4 hover:underline"
             >
-              See the reports already made about it
+              {tr("See the reports already made about it", "Lihat laporan sedia ada tentangnya")}
             </a>
           </div>
         )}
@@ -552,18 +565,18 @@ export function SubmitForm({ cardGroup = false }: { cardGroup?: boolean }) {
         {/* Warning */}
         <Alert className="mb-6">
           <AlertTriangle className="h-4 w-4" />
-          <AlertTitle>Please read first</AlertTitle>
+          <AlertTitle>{tr("Please read first", "Sila baca dahulu")}</AlertTitle>
           <AlertDescription>
-            Only report real scams. Making up a report could hurt someone who has done nothing wrong.
+            {tr("Only report real scams. Making up a report could hurt someone who has done nothing wrong.", "Laporkan scam yang benar sahaja. Laporan palsu boleh menyusahkan orang yang tidak bersalah.")}
           </AlertDescription>
         </Alert>
 
         {/* Form */}
         <Card>
           <CardHeader>
-            <CardTitle as="h2">Tell Us What Happened</CardTitle>
+            <CardTitle as="h2">{tr("Tell Us What Happened", "Ceritakan Apa Yang Berlaku")}</CardTitle>
             <CardDescription>
-              Tell us your story. AI will read it and fill in the details for you.
+              {tr("Tell us your story. AI will read it and fill in the details for you.", "Ceritakan kepada kami. AI akan membacanya dan mengisi maklumat untuk anda.")}
             </CardDescription>
           </CardHeader>
           <CardContent onChangeCapture={markStarted} onInputCapture={markStarted}>
@@ -579,7 +592,7 @@ export function SubmitForm({ cardGroup = false }: { cardGroup?: boolean }) {
                 }`}
               >
                 <Sparkles className="h-4 w-4" />
-                Tell My Story
+                {tr("Tell My Story", "Cerita Saya")}
               </button>
               <button
                 type="button"
@@ -591,7 +604,7 @@ export function SubmitForm({ cardGroup = false }: { cardGroup?: boolean }) {
                 }`}
               >
                 <List className="h-4 w-4" />
-                Fill It In Myself
+                {tr("Fill It In Myself", "Isi Sendiri")}
               </button>
             </div>
 
@@ -609,7 +622,7 @@ export function SubmitForm({ cardGroup = false }: { cardGroup?: boolean }) {
                 </div>
                 <div className="relative flex justify-center text-xs uppercase">
                   <span className="bg-card px-2 text-muted-foreground">
-                    or fill it in yourself below
+                    {tr("or fill it in yourself below", "atau isi sendiri di bawah")}
                   </span>
                 </div>
               </div>
@@ -622,41 +635,41 @@ export function SubmitForm({ cardGroup = false }: { cardGroup?: boolean }) {
                   {/* Scam Type */}
                   <div className="space-y-2">
                     <Label htmlFor="scamType">
-                      What kind of scam was it? <span className="text-destructive">*</span>
+                      {tr("What kind of scam was it?", "Apakah jenis scam itu?")} <span className="text-destructive">*</span>
                     </Label>
                     <Select
                       id="scamType"
                       value={scamType}
                       onChange={(e) => setScamType(e.target.value)}
                       options={scamTypeOptions}
-                      placeholder="Pick the closest one"
+                      placeholder={tr("Pick the closest one", "Pilih yang paling hampir")}
                     />
                   </div>
 
                   {/* Platform */}
                   <div className="space-y-2">
-                    <Label htmlFor="platform">Where did it happen? (Optional)</Label>
+                    <Label htmlFor="platform">{tr("Where did it happen? (Optional)", "Di mana ia berlaku? (Pilihan)")}</Label>
                     <Select
                       id="platform"
                       value={platform}
                       onChange={(e) => setPlatform(e.target.value)}
                       options={platformOptions}
-                      placeholder="e.g. WhatsApp, Carousell, Facebook..."
+                      placeholder={tr("e.g. WhatsApp, Carousell, Facebook...", "cth. WhatsApp, Carousell, Facebook...")}
                     />
                   </div>
 
                   {/* Country */}
                   <div className="space-y-2">
-                    <Label htmlFor="country">Country</Label>
+                    <Label htmlFor="country">{tr("Country", "Negara")}</Label>
                     <Select
                       id="country"
                       value={country}
                       onChange={(e) => setCountry(e.target.value)}
                       options={countryOptions}
-                      placeholder="Select country"
+                      placeholder={tr("Select country", "Pilih negara")}
                     />
                     <p className="text-xs text-muted-foreground">
-                      Where the scammer is operating or where the victim is located.
+                      {tr("Where the scammer is operating or where the victim is located.", "Tempat scammer beroperasi atau tempat mangsa berada.")}
                     </p>
                   </div>
 
@@ -671,18 +684,18 @@ export function SubmitForm({ cardGroup = false }: { cardGroup?: boolean }) {
                       onAddPhone={(value) => setDataPoints((points) => addPhone(points, value))}
                     />
                     <p className="text-xs text-muted-foreground">
-                      Add the scammer's phone number, email, bank account, or username.
+                      {tr("Add the scammer's phone number, email, bank account, or username.", "Tambah nombor telefon, e-mel, akaun bank atau username scammer.")}
                     </p>
                   </div>
 
                   {/* Description */}
                   <div className="space-y-2">
-                    <Label htmlFor="description">Tell us more (Optional)</Label>
+                    <Label htmlFor="description">{tr("Tell us more (Optional)", "Cerita lagi (Pilihan)")}</Label>
                     <Textarea
                       id="description"
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
-                      placeholder="How did they contact you? What did they ask for? The more you share, the more it helps others."
+                      placeholder={tr("How did they contact you? What did they ask for? The more you share, the more it helps others.", "Bagaimana mereka hubungi anda? Apa yang mereka minta? Lebih banyak anda cerita, lebih banyak ia membantu orang lain.")}
                       rows={4}
                       maxLength={MAX_DESCRIPTION_LENGTH}
                     />
@@ -690,7 +703,7 @@ export function SubmitForm({ cardGroup = false }: { cardGroup?: boolean }) {
 
                   {/* Amount Lost */}
                   <div className="space-y-2">
-                    <Label htmlFor="amountLost">How much did you lose? (Optional)</Label>
+                    <Label htmlFor="amountLost">{tr("How much did you lose? (Optional)", "Berapa kerugian anda? (Pilihan)")}</Label>
                     <div className="flex gap-2">
                       <span className="flex items-center px-3 bg-muted rounded-l-md border border-r-0 text-sm text-muted-foreground">
                         RM
@@ -707,7 +720,7 @@ export function SubmitForm({ cardGroup = false }: { cardGroup?: boolean }) {
                       />
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      If you lost money, enter the amount. It helps show how serious this scammer is.
+                      {tr("If you lost money, enter the amount. It helps show how serious this scammer is.", "Jika anda rugi, isi jumlahnya. Ia membantu menunjukkan betapa seriusnya scammer ini.")}
                     </p>
                   </div>
 
@@ -730,7 +743,7 @@ export function SubmitForm({ cardGroup = false }: { cardGroup?: boolean }) {
                       className="mt-1"
                     />
                     <label htmlFor="confirmed" className="text-sm">
-                      I promise this is true. I know that making up reports is wrong and could hurt innocent people.
+                      {tr("I promise this is true. I know that making up reports is wrong and could hurt innocent people.", "Saya mengaku maklumat ini benar. Saya faham laporan palsu adalah salah dan boleh menyusahkan orang yang tidak bersalah.")}
                     </label>
                   </div>
 
@@ -744,12 +757,12 @@ export function SubmitForm({ cardGroup = false }: { cardGroup?: boolean }) {
                     {isLoading ? (
                       <>
                         <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        Submitting...
+                        {tr("Submitting...", "Sedang menghantar...")}
                       </>
                     ) : (
                       <>
                         <FileText className="h-4 w-4 mr-2" />
-                        Submit Report
+                        {tr("Submit Report", "Hantar Laporan")}
                       </>
                     )}
                   </Button>

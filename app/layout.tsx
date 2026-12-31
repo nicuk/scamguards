@@ -107,7 +107,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" dir="ltr">
+    <html lang="ms-MY" dir="ltr">
       <head>
         <JsonLd />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -128,11 +128,9 @@ export default function RootLayout({
         <Analytics />
         <SiteActivityBeacon />
         <LanguageProvider>
-          <div className="min-h-screen flex flex-col">
-            <Header />
-            <main className="flex-1">{children}</main>
-            <Footer />
-          </div>
+          <Header />
+          <main className="flex-1">{children}</main>
+          <Footer />
         </LanguageProvider>
       </body>
     </html>

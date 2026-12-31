@@ -7,18 +7,6 @@ export interface ScamGuideSection {
   content: string;
 }
 
-/** The Bahasa Melayu version of a guide, shown below the English one. */
-export interface ScamTypeMalay {
-  title: string;
-  tldr: string;
-  /** Shown before "how this scam works". */
-  sections?: ScamGuideSection[];
-  howItWorks: string[];
-  redFlags: string[];
-  whatToDo: string[];
-  faqs: { question: string; answer: string }[];
-}
-
 export interface ScamType {
   slug: string;
   title: string;
@@ -51,7 +39,6 @@ export interface ScamType {
   keywords: string[];
   /** Last time the guide's text changed (YYYY-MM-DD). Drives the sitemap lastmod. */
   updatedAt: string;
-  ms?: ScamTypeMalay;
 }
 
 // Date of the last content change to the six original guides (git log).
@@ -217,61 +204,6 @@ export const SCAM_TYPES: ScamType[] = [
       "fake one piece card",
       "collectibles scam malaysia",
     ],
-    ms: {
-      title: "Scam Kad One Piece & Pokemon",
-      tldr: "Dalam scam kad, penjual menerima transfer bank anda untuk kad One Piece, Pokemon atau kad lain, kemudian tidak menghantar apa-apa atau menghantar kad palsu. Sebelum bayar, semak nombor telefon dan akaun bank penjual di ScamGuards dan Semak Mule PDRM, minta video langsung kad yang sebenar, dan bayar semasa jumpa atau melalui checkout platform.",
-      sections: [
-        {
-          heading: "Cara semak penjual kad sebelum bayar",
-          content:
-            "1. **Minta nombor akaun bank sebelum setuju membeli.** Anda perlukannya untuk membuat semakan, dan penjual sebenar tiada sebab untuk menyembunyikannya.\n2. **Cari nombor telefon dan akaun itu** di [ScamGuards](/search), kemudian di [Semak Mule PDRM](https://semakmule.rmp.gov.my/). Laporan di kedua-duanya berbeza.\n3. **Bandingkan nama.** Nama yang dipaparkan aplikasi bank anda patut sepadan dengan orang yang anda berurusan.\n4. **Minta video call atau video baharu** kad itu, depan dan belakang, di sebelah kertas yang tertulis nama anda dan tarikh hari ini.\n5. **Cari gambar itu** di Google Lens untuk lihat sama ada ia diambil daripada iklan lain.\n6. **Pilih cara bayar.** Jumpa dan periksa kad, atau guna checkout platform. Di Carousell, itu bermaksud butang **Buy**, yang disertakan dengan Buyer Protection.\n\nTiada laporan tidak bermakna penjual itu selamat. Ia cuma bermakna belum ada sesiapa melaporkannya.",
-        },
-        {
-          heading: "Pre-order: cara beli yang paling berisiko",
-          content:
-            "Untuk pre-order, anda membayar berminggu-minggu sebelum kad dijangka sampai. Penipu sempat mengutip wang daripada ramai pembeli sebelum orang pertama mengadu.\n\nPada 2024, seorang lelaki di Singapura dipenjara selepas mengambil hampir S$115,000 daripada 25 pengguna Carousell untuk kad Pokemon dan One Piece ([Malay Mail](https://www.malaymail.com/news/singapore/2024/07/05/jail-for-man-who-cheated-around-rm345000-from-carousell-users-who-pre-ordered-pokemon-one-piece-trading-cards/142771)).\n\nJika mahu pre-order, beli daripada kedai yang ada alamat fizikal, dan jangan bayar harga penuh ke akaun peribadi.",
-        },
-      ],
-      howItWorks: [
-        "Penipu menyertai kumpulan kad di WhatsApp atau Facebook, atau membuat iklan, dan menyamar sebagai pengumpul atau kedai",
-        "Mereka memuat naik gambar kad atau kotak yang belum dibuka, selalunya diambil daripada iklan orang lain",
-        "Harganya menarik, tetapi tidak terlalu murah sampai nampak mencurigakan",
-        "Mereka minta transfer bank terus, atau deposit untuk 'tempah' kad",
-        "Selepas anda bayar, mereka beri alasan, kemudian block anda dan keluar dari kumpulan",
-      ],
-      redFlags: [
-        "Hanya terima transfer bank: tiada jumpa, tiada COD, tiada checkout platform",
-        "Nama akaun tidak sepadan dengan penjual, atau akaun bertukar setiap kali",
-        "Enggan video call atau tunjuk kad bersama nama anda",
-        "Profil baharu, atau tiada jualan lepas yang boleh disahkan dengan pembeli sebenar",
-        "Mendesak anda bayar segera kerana 'ramai lagi tanya'",
-        "Pre-order yang minta bayaran penuh awal ke akaun peribadi",
-      ],
-      whatToDo: [
-        "Semak nombor telefon dan akaun bank penjual di ScamGuards dan Semak Mule sebelum bayar",
-        "Jumpa dan periksa kad, atau bayar melalui checkout platform",
-        "Jika sudah bayar, telefon talian penipuan bank anda dan 997 dengan segera, kemudian buat laporan polis",
-        "Simpan perbualan, iklan, resit transfer dan nombor akaun",
-        "Laporkan nombor dan akaun penjual di ScamGuards supaya pengumpul lain diberi amaran",
-      ],
-      faqs: [
-        {
-          question: "Macam mana nak semak penjual kad Pokemon atau One Piece itu scammer?",
-          answer:
-            "Cari nombor telefon dan nombor akaun bank mereka di ScamGuards dan Semak Mule PDRM sebelum bayar. Kemudian minta video langsung kad itu bersama nama anda. Jika mereka enggan, atau hanya terima transfer bank, jangan beli.",
-        },
-        {
-          question: "Penjual kad sudah ambil duit dan block saya. Apa nak buat?",
-          answer:
-            "Telefon talian penipuan bank anda dan 997 secepat mungkin; 997 dibuka 24 jam sehari. Kemudian buat laporan polis dengan perbualan, resit dan nombor akaun. Wang tidak dijamin dapat balik, tetapi bertindak awal memberi peluang terbaik.",
-        },
-        {
-          question: "Selamat ke beli kad dalam group WhatsApp?",
-          answer:
-            "Anggap setiap penjual di situ sebagai orang yang tidak dikenali. Anda biasanya bayar terus ke akaun bank seseorang, tanpa platform yang memegang wang itu.",
-        },
-      ],
-    },
   },
   {
     slug: "love-scam",
@@ -497,48 +429,6 @@ export const SCAM_TYPES: ScamType[] = [
       "check facebook seller malaysia",
       "cara semak penjual online",
     ],
-    ms: {
-      title: "Scam Beli Barang Online",
-      tldr: "Dalam scam beli online, penjual mengambil bayaran anda kemudian hilang, atau menghantar barang palsu. Risikonya paling tinggi di Facebook Marketplace, Mudah dan group WhatsApp, kerana anda bayar terus ke akaun bank orang yang tidak dikenali. Semak nombor telefon dan akaun bank penjual dahulu, dan periksa barang sebelum bayar.",
-      sections: [
-        {
-          heading: "Cara semak penjual online sebelum bayar",
-          content:
-            "1. **Minta nombor telefon dan akaun bank sebelum setuju membeli.**\n2. **Cari kedua-duanya** di [ScamGuards](/search) dan [Semak Mule PDRM](https://semakmule.rmp.gov.my/).\n3. **Berhenti di skrin pengesahan aplikasi bank** dan bandingkan nama penerima dengan nama penjual. Tidak sepadan? Batalkan. Lihat [cara semak akaun bank](/semak-akaun-bank-scammer).\n4. **Minta video baharu barang itu** bersama nama anda dan tarikh hari ini di atas kertas.\n5. **Jumpa dan periksa barang sebelum bayar**, di tempat awam. Jika barang perlu dipos, guna platform yang ada checkout sendiri.\n\nBeli di Shopee, Lazada atau Carousell? Lihat [cara kenal pasti penjual palsu di Shopee dan Carousell](/blog/scam-shopee-carousell-malaysia-bm).",
-        },
-      ],
-      howItWorks: [
-        "Penipu membuat iklan barang yang dicari ramai, selalunya dengan gambar daripada iklan orang lain",
-        "Harganya menarik, tetapi tidak terlalu murah",
-        "Mereka minta transfer bank terus, atau deposit untuk 'tempah' barang",
-        "Selepas anda bayar, mereka memberi alasan, meminta bayaran tambahan, atau terus block anda",
-      ],
-      redFlags: [
-        "Hanya terima transfer bank, dan enggan berjumpa atau COD",
-        "Nama akaun tidak sepadan dengan nama penjual",
-        "Mendesak: 'ramai lagi tanya', 'tinggal satu sahaja'",
-        "Enggan video call atau tunjuk barang sebenar",
-        "Akaun baharu, tanpa ulasan yang boleh disemak",
-      ],
-      whatToDo: [
-        "Semak nombor telefon dan akaun bank penjual di ScamGuards dan Semak Mule",
-        "Bayar selepas periksa barang, atau melalui checkout platform",
-        "Jika sudah bayar, telefon talian penipuan bank anda dan 997 dengan segera, kemudian buat laporan polis",
-        "Laporkan penjual itu di ScamGuards supaya pembeli lain diberi amaran",
-      ],
-      faqs: [
-        {
-          question: "Selamat ke beli barang di Facebook Marketplace?",
-          answer:
-            "Anggap setiap penjual sebagai orang yang tidak dikenali. Jika anda bayar melalui transfer bank, tiada sesiapa memegang wang itu untuk anda. Semak nombor telefon dan akaun bank penjual dahulu, dan periksa barang sebelum bayar.",
-        },
-        {
-          question: "Penjual online tak hantar barang. Apa nak buat?",
-          answer:
-            "Jika penjual itu hilang, telefon bank anda dan 997 segera, kemudian buat laporan polis. Jika ia perniagaan sebenar yang enggan memulangkan wang, anda mungkin boleh menuntut di Tribunal Tuntutan Pengguna Malaysia, untuk tuntutan sehingga RM50,000 dengan yuran RM5.",
-        },
-      ],
-    },
   },
   {
     slug: "gold-silver-scam",
@@ -704,68 +594,6 @@ export const SCAM_TYPES: ScamType[] = [
       "fake moneylender malaysia",
       "check licensed moneylender kpkt",
     ],
-    ms: {
-      title: "Scam Pinjaman",
-      tldr: "Scam pinjaman ialah tawaran pinjaman peribadi palsu yang biasanya diiklankan di Facebook, TikTok, WhatsApp atau Telegram. Selepas anda memohon, anda diberitahu pinjaman sudah lulus, tetapi perlu bayar yuran, insurans atau deposit dahulu. Anda bayar, yuran lain pula diminta, dan pinjaman tidak pernah masuk. Pemberi pinjam wang di Malaysia dilesenkan oleh Kementerian Perumahan dan Kerajaan Tempatan (KPKT), jadi semak lesen mereka sebelum membayar apa-apa.",
-      sections: [
-        {
-          heading: "Cara semak syarikat pinjaman itu betul atau scam",
-          content:
-            "Buat ini sebelum anda hantar IC, slip gaji atau apa-apa bayaran.\n\n1. **Semak lesen.** Cari nama syarikat itu dalam aplikasi percuma KPKT, **i-KrediKom**, atau telefon KPKT di **03-8000 8000** ([KPKT](https://www.kpkt.gov.my/index.php/pages/view/585)). Aplikasi itu meliputi Semenanjung Malaysia; untuk pemberi pinjam di Sabah, Sarawak atau Labuan, tanya pihak berkuasa pelesenan di sana ([RinggitPlus](https://ringgitplus.com/en/blog/personal-finance-news/new-digital-portal-to-monitor-licensed-moneylenders-in-real-time.html)).\n2. **Telefon sendiri syarikat itu.** Scammer meminjam nama syarikat berlesen yang sebenar. Guna nombor telefon dalam rekod rasmi, bukan nombor dalam iklan atau chat.\n3. **Baca iklan itu.** KPKT menyatakan iklan pemberi pinjam wang mesti memaparkan nombor lesen, nombor permit iklan, nama, alamat dan nombor telefon pemberi pinjam, serta kadar faedah.\n4. **Tanya di mana anda akan tandatangan.** KPKT menyatakan transaksi pinjaman hanya boleh dilakukan di alamat premis yang diluluskan. Jika semuanya melalui WhatsApp, berhenti.\n5. **Semak nombor telefon dan akaun bank mereka** di [ScamGuards](/search) dan [Semak Mule](https://semakmule.rmp.gov.my/).",
-        },
-        {
-          heading: "Kena blacklist: boleh ke mohon pinjaman peribadi segera online?",
-          content:
-            "Di sinilah anda perlu paling berhati-hati. 'Blacklist pun lulus' disasarkan kepada orang yang ditolak bank dan mungkin sanggup bayar yuran kerana terdesak.\n\n- **Tiada siapa boleh jamin lulus** sebelum melihat pendapatan dan dokumen anda. Tawaran seperti itu ialah tanda amaran.\n- **Soalan Lazim KPKT tidak menyebut tentang rekod kredit**, jadi setiap pemberi pinjam berlesen membuat keputusan sendiri. Semak lesen dahulu.\n- **Jangan bayar untuk diluluskan**, untuk 'bersihkan' rekod CCRIS atau CTOS, atau untuk lepaskan wang pinjaman.\n\n**Susah nak bayar hutang bank?** Bercakap dengan **AKPK** sebelum meminjam lagi. Ia ditubuhkan oleh Bank Negara Malaysia, bantuan pengurusan hutangnya percuma, dan ia tidak menggunakan ejen: telefon **03-2616 7766** ([AKPK](https://www.akpk.org.my/debt-management)).",
-        },
-      ],
-      howItWorks: [
-        "Anda nampak iklan atau terima mesej menawarkan pinjaman segera, lulus mudah, walaupun rekod kredit anda teruk",
-        "'Ejen' itu pindahkan perbualan ke WhatsApp atau Telegram dan minta salinan IC, slip gaji dan butiran akaun bank anda",
-        "Mereka hantar surat kelulusan atau perjanjian yang nampak rasmi, kadang-kadang guna nama syarikat sebenar atau logo kerajaan",
-        "Sebelum duit dilepaskan, anda diminta transfer yuran atau deposit ke akaun bank, selalunya akaun atas nama individu",
-        "Selepas anda bayar, caj baru pula muncul (denda 'salah nombor akaun', cukai, insurans, yuran buka beku) sehingga anda berhenti bayar, dan mereka sekat anda",
-      ],
-      redFlags: [
-        "Anda diminta bayar apa-apa sebelum duit pinjaman masuk ke akaun anda",
-        "Bayaran diminta ke akaun bank peribadi",
-        "Kelulusan 'dijamin' walau apa pun rekod kredit anda",
-        "Iklan tiada nombor lesen pemberi pinjam wang atau nombor permit iklan",
-        "Nama pemberi pinjam tiada dalam senarai pemberi pinjam wang berlesen KPKT",
-        "Semua urusan melalui WhatsApp atau Telegram, tiada premis yang boleh dikunjungi",
-        "Mereka minta login perbankan internet, TAC atau OTP anda",
-      ],
-      whatToDo: [
-        "Semak lesen pemberi pinjam dalam aplikasi i-KrediKom KPKT, atau telefon KPKT di 03-8000 8000, sebelum hantar dokumen atau buat bayaran",
-        "Jangan sekali-kali bayar yuran atau deposit untuk 'lepaskan' pinjaman",
-        "Semak akaun bank yang mereka minta anda bayar di ScamGuards dan Semak Mule PDRM sebelum transfer",
-        "Jika sudah bayar, telefon talian penipuan bank anda dan Pusat Respons Scam Kebangsaan (NSRC) di 997 segera, kemudian buat laporan polis",
-        "Jika anda pernah hantar salinan IC, semak rekod CCRIS anda melalui eCCRIS Bank Negara Malaysia untuk pinjaman yang anda tidak mohon",
-        "Laporkan nombor telefon dan akaun bank itu di ScamGuards supaya peminjam lain diberi amaran",
-      ],
-      faqs: [
-        {
-          question: "Bolehkah pemberi pinjam wang berlesen minta bayaran sebelum pinjaman diberi?",
-          answer:
-            "Menurut Soalan Lazim pemberi pinjam wang KPKT, di bawah seksyen 23 Akta Pemberi Pinjam Wang 1951, kos pinjaman yang boleh dikenakan hanyalah duti setem dan kos guaman yang dibenarkan oleh Akta; caj lain boleh dituntut semula oleh peminjam atau ditolak daripada hutang. 'Yuran proses' atau 'deposit' yang diminta sebelum duit dilepaskan ialah tanda biasa scam pinjaman.",
-        },
-        {
-          question: "Bagaimana nak semak pemberi pinjam wang berlesen?",
-          answer:
-            "Cari nama pemberi pinjam dalam aplikasi i-KrediKom KPKT (Semenanjung Malaysia), atau telefon KPKT di 03-8000 8000. KPKT juga menyatakan setiap iklan pemberi pinjam wang mesti memaparkan nombor lesen, nombor permit iklan, nama, alamat dan nombor telefon pemberi pinjam, serta kadar faedah.",
-        },
-        {
-          question: "Boleh ke saya memohon pinjaman peribadi segera online jika saya blacklist?",
-          answer:
-            "Berhati-hati, kerana scammer menyasarkan orang yang pernah ditolak bank. Tiada pemberi pinjam boleh menjamin kelulusan, dan KPKT menyatakan transaksi pinjaman wang berlesen hanya boleh dilakukan di premis yang diluluskan. Semak lesen dahulu, dan jangan bayar yuran untuk diluluskan. Untuk hutang bank, AKPK membantu secara percuma di 03-2616 7766.",
-        },
-        {
-          question: "Berapa kadar faedah maksimum pemberi pinjam wang berlesen?",
-          answer:
-            "Menurut KPKT, tidak melebihi 12% setahun bagi pinjaman bercagar dan 18% setahun bagi pinjaman tidak bercagar.",
-        },
-      ],
-    },
   },
   {
     slug: "telegram-job-scam",
@@ -840,45 +668,6 @@ export const SCAM_TYPES: ScamType[] = [
       "task scam malaysia",
       "penipuan kerja sambilan",
     ],
-    ms: {
-      title: "Scam Kerja Telegram (Kerja Part Time)",
-      tldr: "Scam kerja Telegram menawarkan kerja sambilan mudah, seperti like video, follow akaun atau beri rating produk, dengan komisen. Bayaran kecil pertama memang masuk, untuk menang kepercayaan anda. Kemudian anda diminta bayar deposit atau 'top up' untuk buka tugasan lebih besar atau keluarkan pendapatan, dan duit itu hilang. Jabatan Siasatan Jenayah Komersial (JSJK) Bukit Aman melaporkan kes penipuan kerja sambilan meningkat lebih dua kali ganda pada 2025 berbanding 2024.",
-      howItWorks: [
-        "Anda terima mesej dari nombor tidak dikenali di WhatsApp atau Telegram, atau nampak iklan, menawarkan kerja dari rumah dengan gaji harian lumayan",
-        "Tugasan pertama mudah, contohnya like video, follow akaun atau beri rating produk, dan anda terima komisen kecil",
-        "Anda dimasukkan ke group Telegram di mana 'ahli' lain berkongsi tangkapan skrin pendapatan besar",
-        "Anda diminta bayar untuk tugasan 'prepaid' atau 'merchant', atau top up akaun, dengan janji pulangan lebih besar",
-        "Baki di laman web mereka makin besar, tetapi untuk keluarkan duit perlu bayar lagi (cukai, yuran, 'combo task'), dan akhirnya anda disekat",
-      ],
-      redFlags: [
-        "Tawaran kerja yang anda tidak pernah mohon, dari nombor tidak dikenali di WhatsApp atau Telegram",
-        "Dibayar hanya untuk like, follow, share atau review",
-        "Diminta bayar deposit, yuran latihan, permit atau 'top up' untuk dapat atau kekalkan kerja",
-        "Pendapatan anda hanya wujud sebagai baki di laman web atau aplikasi mereka",
-        "Bayaran ke akaun bank peribadi yang bertukar setiap kali",
-        "Diminta guna akaun bank anda sendiri untuk terima atau pindahkan duit bagi pihak 'syarikat'",
-      ],
-      whatToDo: [
-        "Berhenti bayar. Duit yang dibayar untuk 'buka' pengeluaran tidak akan dipulangkan",
-        "Jangan bayar untuk dapat kerja: JSJK Bukit Aman menyatakan majikan sebenar tidak akan minta pemohon membayar",
-        "Semak akaun bank dan nombor telefon yang mereka beri di ScamGuards dan Semak Mule PDRM",
-        "Jangan benarkan sesiapa guna akaun bank, kad ATM atau perbankan internet anda",
-        "Jika sudah bayar, telefon talian penipuan bank anda dan NSRC di 997 segera, kemudian buat laporan polis",
-        "Laporkan akaun Telegram atau WhatsApp itu dalam aplikasi, dan laporkan nombor serta akaun bank di ScamGuards",
-      ],
-      faqs: [
-        {
-          question: "Mereka sudah bayar komisen. Masih boleh jadi scam?",
-          answer:
-            "Ya. Bayaran kecil di awal ialah cara scam ini menang kepercayaan sebelum minta anda bayar. Kerja yang bayar anda untuk like kemudian minta anda deposit duit ialah scam, walaupun bayaran pertama memang masuk.",
-        },
-        {
-          question: "Mereka nak guna akaun bank saya untuk terima gaji. Boleh?",
-          answer:
-            "Tidak. Membenarkan orang lain guna atau kawal akaun bank anda ialah kesalahan di bawah seksyen 424B Kanun Keseksaan, yang ditambah pada 2024 untuk menangani akaun keldai. Tolak, dan laporkan permintaan itu.",
-        },
-      ],
-    },
   },
 ];
 

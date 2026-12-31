@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, BookOpen } from "lucide-react";
+import { T } from "@/components/i18n/t";
 import { BLOG_POSTS } from "@/lib/blog-data";
 import { BM_BLOG_SLUGS } from "@/lib/internal-links";
 import { LANDING_PAGES } from "@/lib/landing-pages";
@@ -14,21 +15,32 @@ export function GuidesSection() {
     <section className="py-20 bg-background border-t">
       <div className="container mx-auto px-4">
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold mb-4">Scam Guides for Malaysians</h2>
+          <h2 className="text-3xl font-bold mb-4"><T en="Scam Guides for Malaysians" ms="Panduan Scam untuk Rakyat Malaysia" /></h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
-            Step-by-step help to check a number, report a scammer, and act fast if
-            you have already been scammed.
+            <T en="Step-by-step help to check a number, report a scammer, and act fast if you have already been scammed." ms="Bantuan langkah demi langkah untuk menyemak nombor, melaporkan scammer, dan bertindak cepat jika anda sudah kena scam." />
           </p>
         </div>
 
         <div className="grid md:grid-cols-2 gap-10 max-w-5xl mx-auto">
-          <GuideList heading="English guides" posts={english} />
-          <GuideList heading="Panduan Bahasa Melayu" posts={malay} />
+          <T
+            en={
+              <>
+                <GuideList heading="English guides" lang="en-MY" posts={english} />
+                <GuideList heading="Panduan Bahasa Melayu" lang="ms-MY" posts={malay} />
+              </>
+            }
+            ms={
+              <>
+                <GuideList heading="Panduan Bahasa Melayu" lang="ms-MY" posts={malay} />
+                <GuideList heading="Panduan bahasa Inggeris" lang="en-MY" posts={english} />
+              </>
+            }
+          />
         </div>
 
         <div className="max-w-5xl mx-auto mt-10">
           <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground mb-4">
-            <span lang="ms-MY">Semak sebelum bayar</span> / Check before you pay
+            <T en="Check before you pay" ms="Semak sebelum bayar" />
           </h3>
           <ul className="grid gap-3 md:grid-cols-3">
             {LANDING_PAGES.map((p) => (
@@ -49,7 +61,7 @@ export function GuidesSection() {
             href="/blog"
             className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
           >
-            All guides
+            <T en="All guides" ms="Semua panduan" />
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
@@ -60,9 +72,12 @@ export function GuidesSection() {
 
 function GuideList({
   heading,
+  lang,
   posts,
 }: {
   heading: string;
+  /** The language the posts are written in. */
+  lang: "en-MY" | "ms-MY";
   posts: typeof BLOG_POSTS;
 }) {
   return (
@@ -71,7 +86,7 @@ function GuideList({
         <BookOpen className="h-4 w-4" />
         {heading}
       </h3>
-      <ul className="divide-y border-y">
+      <ul className="divide-y border-y" lang={lang}>
         {posts.map((p) => (
           <li key={p.slug}>
             <Link

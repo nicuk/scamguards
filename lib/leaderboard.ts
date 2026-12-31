@@ -128,6 +128,12 @@ export const TYPE_FILTER_LABELS: Record<CheckType, string> = {
   email: "Emails",
 };
 
+export const TYPE_FILTER_LABELS_MS: Record<CheckType, string> = {
+  phone: "Nombor telefon",
+  account: "Akaun bank",
+  email: "E-mel",
+};
+
 export interface LeaderboardFilters {
   window: LeaderboardWindow;
   type: CheckType | null;
@@ -313,11 +319,11 @@ export function parseLeaderboardRows(data: unknown): LeaderboardEntry[] {
 }
 
 /** "13 Dec 2026", in Malaysian time, the same on server and browser. */
-export function formatReportDate(iso: string | null): string {
+export function formatReportDate(iso: string | null, lang: "en" | "ms" = "en"): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(lang === "ms" ? "ms-MY" : "en-GB", {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -564,16 +570,17 @@ export function formatRinggit(n: number | null): string {
 }
 
 /** "up 25%", "down 10%", "new", "no change", "" */
-export function describeChange(c: TrendChange): string {
+export function describeChange(c: TrendChange, lang: "en" | "ms" = "en"): string {
+  const ms = lang === "ms";
   switch (c.kind) {
     case "up":
-      return `up ${c.pct}%`;
+      return `${ms ? "naik" : "up"} ${c.pct}%`;
     case "down":
-      return `down ${c.pct}%`;
+      return `${ms ? "turun" : "down"} ${c.pct}%`;
     case "new":
-      return "new";
+      return ms ? "baru" : "new";
     case "same":
-      return "no change";
+      return ms ? "tiada perubahan" : "no change";
     default:
       return "";
   }

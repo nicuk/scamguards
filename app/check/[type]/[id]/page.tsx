@@ -1,6 +1,8 @@
-import { cache } from "react";
+import { cache, type ReactNode } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { T } from "@/components/i18n/t";
+import { LocaleLink } from "@/components/i18n/locale-link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { SponsoredProjectsSection } from "@/components/home/sponsored-projects-section";
 import {
@@ -41,7 +43,7 @@ import {
   publicScamTypes,
   type CheckPageFacts,
 } from "@/lib/check-page-seo";
-import { CHECK_INDEX_LINKS, guidePathForScamTypeKey } from "@/lib/internal-links";
+import { CHECK_INDEX_LINKS, CHECK_INDEX_LINKS_MS, guidePathForScamTypeKey } from "@/lib/internal-links";
 import { ShareControl } from "@/components/leaderboard/share-control";
 import { AgreedNameLine } from "@/components/leaderboard/agreed-name";
 import { getLeaderboardCount } from "@/lib/leaderboard-data";
@@ -63,9 +65,30 @@ export function generateStaticParams(): { type: string; id: string }[] {
 
 /** Wording for a page made only of copied entries (lib/report-origin.ts). */
 const COPIED_COPY = {
-  list: { badge: "On a public list", why: "appeared on a public list", count: "List entries", date: "Added", heading: "What the list says" },
-  warning: { badge: "In a published warning", why: "was named in a published warning", count: "Warnings", date: "Warning published", heading: "What the warning says" },
-  both: { badge: "On public lists", why: "appeared on a public list and in a published warning", count: "Entries", date: "First listed", heading: "What they say" },
+  list: {
+    badge: { en: "On a public list", ms: "Dalam senarai awam" },
+    why: { en: "appeared on a public list", ms: "ada dalam satu senarai awam" },
+    count: { en: "List entries", ms: "Entri senarai" },
+    date: { en: "Added", ms: "Ditambah" },
+    heading: { en: "What the list says", ms: "Apa kata senarai itu" },
+  },
+  warning: {
+    badge: { en: "In a published warning", ms: "Dalam amaran yang diterbitkan" },
+    why: { en: "was named in a published warning", ms: "dinamakan dalam satu amaran yang diterbitkan" },
+    count: { en: "Warnings", ms: "Amaran" },
+    date: { en: "Warning published", ms: "Amaran diterbitkan" },
+    heading: { en: "What the warning says", ms: "Apa kata amaran itu" },
+  },
+  both: {
+    badge: { en: "On public lists", ms: "Dalam senarai awam" },
+    why: {
+      en: "appeared on a public list and in a published warning",
+      ms: "ada dalam satu senarai awam dan satu amaran yang diterbitkan",
+    },
+    count: { en: "Entries", ms: "Entri" },
+    date: { en: "First listed", ms: "Mula disenaraikan" },
+    heading: { en: "What they say", ms: "Apa kata mereka" },
+  },
 } as const;
 
 interface CheckPageParams {
@@ -196,6 +219,7 @@ export default async function CheckPage({
 
   const display = formatIdentifierDisplay(type, canonical);
   const label = checkTypeLabel(type);
+  const labelMs = checkTypeLabel(type, "ms");
   const pageUrl = `${SITE_URL}${buildCheckPath(type, canonical)}`;
   const facts = factsFor(type, canonical, aggregate);
   const copied = facts.fromListsOnly ? COPIED_COPY[copiedKind(facts.listSources ?? []) ?? "list"] : null;
@@ -256,11 +280,11 @@ export default async function CheckPage({
 
       <nav className="mb-6 text-sm text-muted-foreground">
         <Link href="/" className="hover:text-primary">
-          Home
+          <T en="Home" ms="Utama" />
         </Link>
         <span className="mx-2">/</span>
         <Link href={indexLink.href} className="hover:text-primary">
-          {indexLink.title}
+          <T en={indexLink.title} ms={CHECK_INDEX_LINKS_MS[type].title} />
         </Link>
         <span className="mx-2">/</span>
         <span className="text-foreground">{display}</span>
@@ -271,7 +295,12 @@ export default async function CheckPage({
           className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold uppercase tracking-wide ${heatColors[aggregate.heatLevel]}`}
         >
           <ShieldAlert className="h-3.5 w-3.5" />
-          {copied ? copied.badge : heatLabel(aggregate.heatLevel)}
+          <T
+            {...(copied?.badge ?? {
+              en: heatLabel(aggregate.heatLevel),
+              ms: heatLabel(aggregate.heatLevel, "ms"),
+            })}
+          />
         </div>
         <h1 className="mt-4 text-3xl md:text-4xl font-bold tracking-tight break-words">
           <span lang="ms-MY">{checkPageQuestion(type, canonical, "ms")}</span>
@@ -280,13 +309,24 @@ export default async function CheckPage({
           </span>
         </h1>
         <p className="mt-3 text-lg text-muted-foreground">
-          {copied
-            ? `This ${label.toLowerCase()} is on ScamGuards because it ${copied.why}. No user report about it is published here yet.`
-            : aggregate.totalReports === 1
-            ? `This ${label.toLowerCase()} has been reported once in the ScamGuards Malaysia community database.`
-            : aggregate.distinctSources >= 2
-            ? `This ${label.toLowerCase()} has been reported ${aggregate.totalReports} times by ${aggregate.distinctSources} separate reporters in the ScamGuards Malaysia community database.`
-            : `This ${label.toLowerCase()} has been reported ${aggregate.totalReports} times in the ScamGuards Malaysia community database${aggregate.sourcesKnown ? ", not yet by more than one reporter" : ""}.`}
+          <T
+            en={
+              copied
+                ? `This ${label.toLowerCase()} is on ScamGuards because it ${copied.why.en}. No user report about it is published here yet.`
+                : aggregate.totalReports === 1
+                ? `This ${label.toLowerCase()} has been reported once in the ScamGuards Malaysia community database.`
+                : aggregate.distinctSources >= 2
+                ? `This ${label.toLowerCase()} has been reported ${aggregate.totalReports} times by ${aggregate.distinctSources} separate reporters in the ScamGuards Malaysia community database.`
+                : `This ${label.toLowerCase()} has been reported ${aggregate.totalReports} times in the ScamGuards Malaysia community database${aggregate.sourcesKnown ? ", not yet by more than one reporter" : ""}.`
+            }
+            ms={
+              copied
+                ? `${labelMs} ini berada di ScamGuards kerana ia ${copied.why.ms}. Belum ada laporan pengguna tentangnya diterbitkan di sini.`
+                : aggregate.distinctSources >= 2
+                ? `${labelMs} ini telah dilaporkan ${aggregate.totalReports} kali oleh ${aggregate.distinctSources} pelapor berasingan dalam pangkalan data komuniti ScamGuards Malaysia.`
+                : `${labelMs} ini telah dilaporkan ${aggregate.totalReports} kali dalam pangkalan data komuniti ScamGuards Malaysia${aggregate.totalReports > 1 && aggregate.sourcesKnown ? ", belum oleh lebih daripada seorang pelapor" : ""}.`
+            }
+          />
         </p>
         {/* The name two or more separate reporters gave, with its qualifier,
             after the facts rather than under the heading's question. Null
@@ -296,7 +336,7 @@ export default async function CheckPage({
         <AgreedNameLine name={aggregate.agreedName} size="lg" className="mt-3" />
         {alternateForms.length > 0 && (
           <p className="mt-2 text-sm text-muted-foreground">
-            Also written as {alternateForms.join(", ")}.
+            <T en="Also written as" ms="Juga ditulis sebagai" /> {alternateForms.join(", ")}.
           </p>
         )}
         {/* No share button once a dispute was upheld or a moderator took it
@@ -319,24 +359,26 @@ export default async function CheckPage({
       </header>
 
       <section className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-8">
-        <Stat label={copied ? copied.count : "Reports"} value={aggregate.totalReports} />
+        <Stat label={<T {...(copied?.count ?? { en: "Reports", ms: "Laporan" })} />} value={aggregate.totalReports} />
         {!copied && (
-          <Stat label="Separate reporters" value={aggregate.distinctSources} />
+          <Stat label={<T en="Separate reporters" ms="Pelapor berasingan" />} value={aggregate.distinctSources} />
         )}
-        <Stat label="With evidence" value={aggregate.evidenceCount} />
-        <Stat label="Verified by moderator" value={aggregate.moderatorVerifiedCount} />
-        <Stat label="Dispute upheld by moderator" value={aggregate.disputedCount} />
+        <Stat label={<T en="With evidence" ms="Ada bukti" />} value={aggregate.evidenceCount} />
+        <Stat label={<T en="Verified by moderator" ms="Disahkan moderator" />} value={aggregate.moderatorVerifiedCount} />
+        <Stat label={<T en="Dispute upheld by moderator" ms="Pertikaian diterima moderator" />} value={aggregate.disputedCount} />
         <Stat
-          label={copied ? copied.date : "First Reported"}
-          value={new Date(aggregate.earliest).toLocaleDateString("en-MY", {
-            year: "numeric",
-            month: "short",
-          })}
+          label={<T {...(copied?.date ?? { en: "First Reported", ms: "Laporan pertama" })} />}
+          value={
+            <T
+              en={monthYear(aggregate.earliest, "en-MY")}
+              ms={monthYear(aggregate.earliest, "ms-MY")}
+            />
+          }
         />
       </section>
 
       <section className="mb-8 rounded-xl border p-5">
-        <h2 className="text-lg font-semibold mb-3">Ringkasan / Summary</h2>
+        <h2 className="text-lg font-semibold mb-3"><T en="Summary" ms="Ringkasan" /></h2>
         <p className="text-sm leading-relaxed mb-3" lang="ms-MY">
           {checkPageSummary(facts, "ms")}
         </p>
@@ -347,7 +389,7 @@ export default async function CheckPage({
 
       {aggregate.scamTypes.length > 0 && (
         <section className="mb-8">
-          <h2 className="text-lg font-semibold mb-3">Reported Scam Types</h2>
+          <h2 className="text-lg font-semibold mb-3"><T en="Reported Scam Types" ms="Jenis Scam Dilaporkan" /></h2>
           <div className="flex flex-wrap gap-2">
             {aggregate.scamTypes.map((s) => (
               <span
@@ -355,7 +397,7 @@ export default async function CheckPage({
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-muted text-sm"
               >
                 <AlertTriangle className="h-3.5 w-3.5" />
-                {scamTypeShortLabel(s, "en")}
+                <T en={scamTypeShortLabel(s, "en")} ms={scamTypeShortLabel(s, "ms")} />
               </span>
             ))}
           </div>
@@ -363,13 +405,16 @@ export default async function CheckPage({
             <ul className="mt-4 space-y-2">
               {guideLinks.map((g) => (
                 <li key={g.key}>
-                  <Link
+                  <LocaleLink
                     href={g.href}
                     className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
                   >
-                    How a {scamTypeShortLabel(g.key, "en").toLowerCase()} works and what to do
+                    <T
+                      en={`How a ${scamTypeShortLabel(g.key, "en").toLowerCase()} works and what to do`}
+                      ms={`${scamTypeShortLabel(g.key, "ms")}: cara ia berlaku dan apa perlu dibuat`}
+                    />
                     <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
+                  </LocaleLink>
                 </li>
               ))}
             </ul>
@@ -379,7 +424,7 @@ export default async function CheckPage({
 
       <section className="mb-10">
         <h2 className="text-lg font-semibold mb-3">
-          {copied ? copied.heading : "Recent Reports"}
+          <T {...(copied?.heading ?? { en: "Recent Reports", ms: "Laporan Terkini" })} />
         </h2>
         <div className="space-y-3">
           {aggregate.reports.slice(0, 5).map((r) => (
@@ -389,7 +434,10 @@ export default async function CheckPage({
             >
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm font-medium">
-                  {r.scam_type ? scamTypeShortLabel(r.scam_type, "en") : "Scam report"}
+                  <T
+                    en={r.scam_type ? scamTypeShortLabel(r.scam_type, "en") : "Scam report"}
+                    ms={r.scam_type ? scamTypeShortLabel(r.scam_type, "ms") : "Laporan scam"}
+                  />
                 </span>
                 <time className="text-xs text-muted-foreground">
                   {new Date(r.created_at).toLocaleDateString("en-MY")}
@@ -407,7 +455,7 @@ export default async function CheckPage({
                   rel="nofollow noopener noreferrer"
                   className="mt-2 inline-block text-xs font-medium text-primary hover:underline"
                 >
-                  Read the original warning ({publicListSource(r.description)})
+                  <T en="Read the original warning" ms="Baca amaran asal" /> ({publicListSource(r.description)})
                 </a>
               )}
               {(r.evidence_url || r.is_verified) && (
@@ -415,13 +463,13 @@ export default async function CheckPage({
                   {r.evidence_url && (
                     <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                       <Paperclip className="h-3 w-3" />
-                      Evidence attached
+                      <T en="Evidence attached" ms="Bukti dilampirkan" />
                     </span>
                   )}
                   {r.is_verified && (
                     <span className="inline-flex items-center gap-1 text-xs text-green-700">
                       <ShieldCheck className="h-3 w-3" />
-                      Verified by moderator
+                      <T en="Verified by moderator" ms="Disahkan moderator" />
                     </span>
                   )}
                 </div>
@@ -434,10 +482,10 @@ export default async function CheckPage({
       {aggregate.related.length > 0 && (
         <section className="mb-10">
           <h2 className="text-lg font-semibold mb-1">
-            Disebut dalam laporan yang sama / Named in the same report
+            <T en="Named in the same report" ms="Disebut dalam laporan yang sama" />
           </h2>
           <p className="mb-3 text-sm text-muted-foreground">
-            The same report named these too. That does not prove they belong to one person.
+            <T en="The same report named these too. That does not prove they belong to one person." ms="Laporan yang sama turut menamakan ini. Itu tidak membuktikan semuanya milik orang yang sama." />
           </p>
           <ul className="space-y-2">
             {aggregate.related.map((r) => (
@@ -446,7 +494,7 @@ export default async function CheckPage({
                   href={buildCheckPath(r.type, r.canonical)}
                   className="inline-flex min-h-[44px] items-center gap-2 break-all text-sm font-medium text-primary hover:underline"
                 >
-                  {checkTypeLabel(r.type)}: {identifierHeadline(r.type, r.canonical)}
+                  <T en={checkTypeLabel(r.type)} ms={checkTypeLabel(r.type, "ms")} />: {identifierHeadline(r.type, r.canonical)}
                   <ArrowRight className="h-3.5 w-3.5 flex-shrink-0" />
                 </Link>
               </li>
@@ -457,11 +505,16 @@ export default async function CheckPage({
 
       <section className="rounded-xl border bg-muted/30 p-5 mb-8">
         <h2 className="text-lg font-semibold mb-2">
-          Have you been contacted by this {label.toLowerCase()}?
+          <T
+            en={`Have you been contacted by this ${label.toLowerCase()}?`}
+            ms={`Pernah dihubungi oleh ${labelMs.toLowerCase()} ini?`}
+          />
         </h2>
         <p className="text-sm text-muted-foreground mb-4">
-          Add your report to help warn others. Takes 2 minutes, no sign-up.
-          For urgent help, call the National Scam Response Centre at{" "}
+          <T
+            en="Add your report to help warn others. Takes 2 minutes, no sign-up. For urgent help, call the National Scam Response Centre at"
+            ms="Tambah laporan anda untuk memberi amaran kepada orang lain. Ambil masa 2 minit, tanpa daftar. Untuk bantuan segera, hubungi Pusat Respons Scam Kebangsaan (NSRC) di"
+          />{" "}
           <strong>997</strong>.
         </p>
         <div className="flex flex-wrap gap-3">
@@ -471,20 +524,20 @@ export default async function CheckPage({
             className="inline-flex items-center gap-2 h-10 px-5 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             <FileText className="h-4 w-4 flex-shrink-0" />
-            <span>This happened to me too</span>
+            <span><T en="This happened to me too" ms="Saya pun kena" /></span>
           </Link>
           <Link
             href="/search"
             className="inline-flex items-center gap-2 h-10 px-5 rounded-md border bg-background hover:bg-accent text-sm font-medium"
           >
             <Search className="h-4 w-4 flex-shrink-0" />
-            <span>Check another</span>
+            <span><T en="Check another" ms="Semak yang lain" /></span>
           </Link>
         </div>
       </section>
 
       <section className="mb-10">
-        <h2 className="text-lg font-semibold mb-3">Soalan lazim / Questions</h2>
+        <h2 className="text-lg font-semibold mb-3"><T en="Questions" ms="Soalan lazim" /></h2>
         <div className="space-y-3">
           {faqs.map((faq) => (
             <div key={faq.question} className="rounded-lg border p-4" lang={faq.lang === "ms" ? "ms-MY" : "en-MY"}>
@@ -498,7 +551,7 @@ export default async function CheckPage({
       <SponsoredProjectsSection placement="inline" className="mb-8" />
 
       <section className="mb-8">
-        <h2 className="text-lg font-semibold mb-3">More checks</h2>
+        <h2 className="text-lg font-semibold mb-3"><T en="More checks" ms="Semakan lain" /></h2>
         <ul className="space-y-2 text-sm">
           {type === "phone" && (
             <li>
@@ -514,19 +567,19 @@ export default async function CheckPage({
           </li>
           <li>
             <Link href={indexLink.href} className="text-primary hover:underline">
-              {indexLink.title}
+              <T en={indexLink.title} ms={CHECK_INDEX_LINKS_MS[type].title} />
             </Link>
           </li>
         </ul>
       </section>
 
       <p className="text-xs text-muted-foreground">
-        Disagree with a report?{" "}
+        <T en="Disagree with a report?" ms="Tidak setuju dengan laporan?" />{" "}
         <Link href="/dispute" className="underline hover:text-primary">
-          Submit a dispute
+          <T en="Submit a dispute" ms="Hantar pertikaian" />
         </Link>
-        . ScamGuards reports are community-sourced and not legal proof of
-        fraud.
+        .{" "}
+        <T en="ScamGuards reports are community-sourced and not legal proof of fraud." ms="Laporan ScamGuards datang daripada komuniti dan bukan bukti undang-undang." />
       </p>
 
       <div className="mt-8">
@@ -535,14 +588,18 @@ export default async function CheckPage({
           className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary"
         >
           <ArrowLeft className="h-4 w-4 flex-shrink-0" />
-          <span>Back to search</span>
+          <span><T en="Back to search" ms="Kembali ke semakan" /></span>
         </Link>
       </div>
     </div>
   );
 }
 
-function Stat({ label, value }: { label: string; value: string | number }) {
+function monthYear(iso: string, locale: string): string {
+  return new Date(iso).toLocaleDateString(locale, { year: "numeric", month: "short" });
+}
+
+function Stat({ label, value }: { label: ReactNode; value: ReactNode }) {
   return (
     <div className="rounded-lg border bg-card p-4">
       <div className="text-xs uppercase tracking-wide text-muted-foreground">

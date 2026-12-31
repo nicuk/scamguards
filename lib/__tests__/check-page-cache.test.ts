@@ -40,8 +40,11 @@ describe("refreshAllCheckPages", () => {
     refreshAllCheckPages("admin_verify");
     expect(GUIDES_LISTING_REPORTS).toEqual([
       "/scams/tcg-collectibles-scam",
+      "/ms/scams/tcg-collectibles-scam",
       "/scams/ecommerce-scam",
+      "/ms/scams/ecommerce-scam",
       "/scams/loan-scam",
+      "/ms/scams/loan-scam",
       "/semak-akaun-bank-scammer",
     ]);
     expect(revalidatePath).toHaveBeenCalledWith("/scams/tcg-collectibles-scam");

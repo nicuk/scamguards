@@ -2,9 +2,10 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Clock, ArrowLeft, ArrowRight, Search, FileText } from "lucide-react";
-import { BLOG_POSTS, getBlogBySlug, getAllBlogSlugs } from "@/lib/blog-data";
-import { SCAM_TYPES } from "@/lib/scam-data";
-import { getLandingLinksForBlog, getScamsForBlog } from "@/lib/internal-links";
+import { BLOG_POSTS, getBlogBySlug, getAllBlogSlugs, readingTimeLabel } from "@/lib/blog-data";
+import { getLandingLinksForBlog, getScamsForBlog, postsInLanguageOrder } from "@/lib/internal-links";
+import { localizedPath } from "@/lib/page-language";
+import { GUIDE_PAIRS } from "@/lib/scam-data-ms";
 import { SponsoredProjectsSection } from "@/components/home/sponsored-projects-section";
 import { StepFlow } from "@/components/blog/step-flow";
 import { ArticleFigures } from "@/components/blog/article-figures";
@@ -79,6 +80,7 @@ export default function BlogPostPage({
   const postUrl = `${SITE_URL}/blog/${post.slug}`;
   const { answer, faqs, sources } = BLOG_ANSWERS[post.slug];
   const malay = post.language === "ms";
+  const tr = (en: string, ms: string) => (malay ? ms : en);
   const relatedScams = getScamsForBlog(post.slug);
   const breadcrumbSchema = generateBreadcrumbSchema([
     { name: "Home", url: SITE_URL },
@@ -120,7 +122,7 @@ export default function BlogPostPage({
         <div className="max-w-2xl mx-auto">
           {/* Breadcrumb */}
           <nav className="flex items-center gap-2 text-sm text-muted-foreground mb-8">
-            <Link href="/" className="hover:text-primary">Home</Link>
+            <Link href="/" className="hover:text-primary">{tr("Home", "Utama")}</Link>
             <span>/</span>
             <Link href="/blog" className="hover:text-primary">Blog</Link>
             <span>/</span>
@@ -131,11 +133,11 @@ export default function BlogPostPage({
           <header className="mb-10">
             <div className="flex items-center gap-3 text-sm text-muted-foreground mb-4">
               <Clock className="h-4 w-4" />
-              <span>{post.readingTime}</span>
+              <span>{readingTimeLabel(post)}</span>
               <span>&middot;</span>
               <time dateTime={post.updatedAt}>
-                Updated{" "}
-                {new Date(post.updatedAt).toLocaleDateString("en-MY", {
+                {tr("Updated", "Dikemas kini")}{" "}
+                {new Date(post.updatedAt).toLocaleDateString(malay ? "ms-MY" : "en-MY", {
                   year: "numeric",
                   month: "long",
                   day: "numeric",
@@ -224,28 +226,28 @@ export default function BlogPostPage({
 
           {/* CTAs */}
           <div className="mt-12 pt-8 border-t">
-            <h3 className="text-xl font-bold mb-4">Take Action</h3>
+            <h3 className="text-xl font-bold mb-4">{tr("Take Action", "Bertindak Sekarang")}</h3>
             <div className="grid sm:grid-cols-2 gap-4">
               <Link
                 href="/search"
                 className="flex items-center justify-center gap-2 h-12 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-all"
               >
                 <Search className="h-5 w-5" />
-                Check Someone Now
+                {tr("Check Someone Now", "Semak Sekarang")}
               </Link>
               <Link
                 href="/submit"
                 className="flex items-center justify-center gap-2 h-12 rounded-xl border-2 border-input bg-background font-semibold hover:bg-accent hover:text-accent-foreground transition-all"
               >
                 <FileText className="h-5 w-5" />
-                Report a Scammer
+                {tr("Report a Scammer", "Lapor Scammer")}
               </Link>
             </div>
           </div>
 
           {/* Check tools: the landing pages and the reported-number index */}
           <div className="mt-12 pt-8 border-t">
-            <h3 className="text-xl font-bold mb-4">Check a Number or Account</h3>
+            <h3 className="text-xl font-bold mb-4">{tr("Check a Number or Account", "Semak Nombor atau Akaun")}</h3>
             <div className="space-y-3">
               {getLandingLinksForBlog(post.slug).map((link) => (
                 <Link
@@ -265,16 +267,20 @@ export default function BlogPostPage({
 
           {/* Scam type guides */}
           <div className="mt-12 pt-8 border-t">
-            <h3 className="text-xl font-bold mb-4">Scam Type Guides</h3>
+            <h3 className="text-xl font-bold mb-4">{tr("Scam Type Guides", "Panduan Jenis Scam")}</h3>
             <div className="grid sm:grid-cols-2 gap-3">
-              {(relatedScams.length > 0 ? relatedScams : SCAM_TYPES).map((s) => (
+              {GUIDE_PAIRS.filter(
+                (g) => relatedScams.length === 0 || relatedScams.some((s) => s.slug === g.en.slug)
+              ).map((g) => (
                 <Link
-                  key={s.slug}
-                  href={`/scams/${s.slug}`}
+                  key={g.en.slug}
+                  href={localizedPath(`/scams/${g.en.slug}`, malay ? "ms" : "en")}
                   className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted/50 transition-colors"
                 >
-                  <span className="text-2xl">{s.heroEmoji}</span>
-                  <span className="font-medium text-sm">{s.title} in Malaysia</span>
+                  <span className="text-2xl">{g.en.heroEmoji}</span>
+                  <span className="font-medium text-sm">
+                    {malay ? g.ms.title : `${g.en.title} in Malaysia`}
+                  </span>
                   <ArrowRight className="h-4 w-4 ml-auto text-muted-foreground" />
                 </Link>
               ))}
@@ -283,9 +289,12 @@ export default function BlogPostPage({
 
           {/* Other posts */}
           <div className="mt-12 pt-8 border-t">
-            <h3 className="text-xl font-bold mb-4">More Guides</h3>
+            <h3 className="text-xl font-bold mb-4">{tr("More Guides", "Panduan Lain")}</h3>
             <div className="space-y-3">
-              {BLOG_POSTS.filter((p) => p.slug !== post.slug).map((p) => (
+              {postsInLanguageOrder(
+                BLOG_POSTS.filter((p) => p.slug !== post.slug),
+                malay ? "ms" : "en"
+              ).map((p) => (
                 <Link
                   key={p.slug}
                   href={`/blog/${p.slug}`}

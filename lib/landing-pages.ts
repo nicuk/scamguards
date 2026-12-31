@@ -46,6 +46,8 @@ export interface LandingPage {
   /** Short name for links from other pages. */
   linkTitle: string;
   linkDescription: string;
+  /** The same, for links from Malay pages. */
+  linkDescriptionMs: string;
   metaTitle: string;
   metaDescription: string;
   keywords: string[];
@@ -76,6 +78,8 @@ export const LANDING_PAGES: LandingPage[] = [
     linkTitle: "Semak akaun bank scammer (akaun keldai)",
     linkDescription:
       "Check a bank account before you transfer: ScamGuards, PDRM's Semak Mule, and what an akaun keldai is.",
+    linkDescriptionMs:
+      "Semak akaun bank sebelum anda transfer: ScamGuards, Semak Mule PDRM, dan apa itu akaun keldai.",
     metaTitle: "Semak Akaun Bank Scammer & Nama Pemilik | ScamGuards",
     metaDescription:
       "Cek akaun bank scammer sebelum transfer: semak report, nama pemilik akaun dan akaun keldai. Percuma, tanpa daftar. Check a bank account for scam reports.",
@@ -117,12 +121,12 @@ export const LANDING_PAGES: LandingPage[] = [
         {
           heading: "Apa itu akaun keldai?",
           content:
-            "Akaun keldai (mule account) ialah akaun bank yang digunakan sindiket untuk menerima dan memindahkan wang hasil penipuan. Akaun itu selalunya milik orang lain yang menyewakan atau menjual akaun mereka, jadi **nama pada akaun selalunya bukan nama scammer sebenar**. Sebab itu, semak nombor akaun, bukan nama.\n\nKanun Keseksaan dipinda pada 2024 untuk menangani akaun keldai. Membenarkan orang lain menggunakan atau mengawal akaun bank anda kini satu kesalahan di bawah seksyen 424B, dan menjalankan transaksi melalui akaun tanpa tujuan yang sah ialah kesalahan di bawah seksyen 424C.\n\n**Jangan sewa, jual atau pinjamkan akaun bank, kad ATM atau perbankan internet anda kepada sesiapa**, walaupun ditawarkan bayaran atau 'kerja sambilan'. Tawaran seperti ini biasa dalam [scam kerja Telegram](/scams/telegram-job-scam).\n\nAkaun anda sendiri yang disekat? Lihat [akaun bank dibekukan kerana scammer](/blog/akaun-bank-dibekukan-kerana-scammer).",
+            "Akaun keldai (mule account) ialah akaun bank yang digunakan sindiket untuk menerima dan memindahkan wang hasil penipuan. Akaun itu selalunya milik orang lain yang menyewakan atau menjual akaun mereka, jadi **nama pada akaun selalunya bukan nama scammer sebenar**. Sebab itu, semak nombor akaun, bukan nama.\n\nKanun Keseksaan dipinda pada 2024 untuk menangani akaun keldai. Membenarkan orang lain menggunakan atau mengawal akaun bank anda kini satu kesalahan di bawah seksyen 424B, dan menjalankan transaksi melalui akaun tanpa tujuan yang sah ialah kesalahan di bawah seksyen 424C.\n\n**Jangan sewa, jual atau pinjamkan akaun bank, kad ATM atau perbankan internet anda kepada sesiapa**, walaupun ditawarkan bayaran atau 'kerja sambilan'. Tawaran seperti ini biasa dalam [scam kerja Telegram](/ms/scams/telegram-job-scam).\n\nAkaun anda sendiri yang disekat? Lihat [akaun bank dibekukan kerana scammer](/blog/akaun-bank-dibekukan-kerana-scammer).",
         },
         {
           heading: "Tanda akaun bank yang mencurigakan",
           content:
-            "- Penjual atau syarikat minta anda bayar ke akaun atas nama individu, bukan nama syarikat\n- Nama penerima yang dipaparkan oleh aplikasi bank anda tidak sepadan dengan nama penjual atau syarikat\n- Nombor akaun bertukar setiap kali anda perlu bayar\n- Anda didesak bayar segera 'sebelum tawaran tamat'\n- Pinjaman atau kerja yang minta anda bayar dulu sebelum duit diberi (lihat [scam pinjaman](/scams/loan-scam))",
+            "- Penjual atau syarikat minta anda bayar ke akaun atas nama individu, bukan nama syarikat\n- Nama penerima yang dipaparkan oleh aplikasi bank anda tidak sepadan dengan nama penjual atau syarikat\n- Nombor akaun bertukar setiap kali anda perlu bayar\n- Anda didesak bayar segera 'sebelum tawaran tamat'\n- Pinjaman atau kerja yang minta anda bayar dulu sebelum duit diberi (lihat [scam pinjaman](/ms/scams/loan-scam))",
         },
         {
           heading: "Cara report akaun bank scammer",
@@ -240,6 +244,8 @@ export const LANDING_PAGES: LandingPage[] = [
     linkTitle: "Siapa call saya? Semak nombor tidak dikenali",
     linkDescription:
       "Got a call or WhatsApp from a number you don't know? Check whether it has been reported, and the signs of a scam call.",
+    linkDescriptionMs:
+      "Dapat panggilan atau WhatsApp daripada nombor yang tidak dikenali? Semak sama ada ia pernah dilaporkan, dan kenali tanda panggilan scam.",
     metaTitle: "Siapa Call Saya? Semak Nombor Tidak Dikenali | ScamGuards",
     metaDescription:
       "Dapat panggilan atau WhatsApp dari nombor tidak dikenali? Semak sama ada ia pernah dilaporkan scammer. Who called me in Malaysia? Check the number free.",
@@ -267,7 +273,7 @@ export const LANDING_PAGES: LandingPage[] = [
         {
           heading: "Tanda panggilan penipuan",
           content:
-            "- Pemanggil mendakwa dari polis, mahkamah, bank, LHDN atau Bank Negara, dan berkata anda terlibat dalam kes\n- Anda diminta pindahkan wang ke 'akaun selamat' atau 'akaun simpanan'\n- Anda diminta beri nombor TAC, OTP, kata laluan atau butiran kad\n- Anda diminta rahsiakan panggilan itu daripada keluarga atau bank\n- Anda didesak bertindak segera, atau diugut dengan tangkapan\n\nBank Negara Malaysia menyatakan ia tidak akan sekali-kali meminta orang ramai memindahkan wang untuk 'simpanan selamat'. Panggilan seperti ini ialah [Macau scam](/scams/macau-scam).",
+            "- Pemanggil mendakwa dari polis, mahkamah, bank, LHDN atau Bank Negara, dan berkata anda terlibat dalam kes\n- Anda diminta pindahkan wang ke 'akaun selamat' atau 'akaun simpanan'\n- Anda diminta beri nombor TAC, OTP, kata laluan atau butiran kad\n- Anda diminta rahsiakan panggilan itu daripada keluarga atau bank\n- Anda didesak bertindak segera, atau diugut dengan tangkapan\n\nBank Negara Malaysia menyatakan ia tidak akan sekali-kali meminta orang ramai memindahkan wang untuk 'simpanan selamat'. Panggilan seperti ini ialah [Macau scam](/ms/scams/macau-scam).",
         },
         {
           heading: "Apa nak buat",
@@ -357,6 +363,8 @@ export const LANDING_PAGES: LandingPage[] = [
     linkTitle: "Semak Mule vs ScamGuards vs PenipuMY vs Whoscall",
     linkDescription:
       "Which scam checker to use in Malaysia: what each one checks, where its reports come from, and what it misses.",
+    linkDescriptionMs:
+      "Laman semak scammer mana patut anda guna: apa yang disemak, dari mana laporannya datang, dan apa yang ia tidak liputi.",
     metaTitle: "Semak Mule vs PenipuMY vs Whoscall vs ScamGuards",
     metaDescription:
       "Laman semak scammer mana patut anda guna? Which scam checker to use in Malaysia: what each one checks, where its reports come from, and its limits.",

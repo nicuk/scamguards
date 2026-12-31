@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { FileText, Search, AlertTriangle, Database, ArrowRight } from "lucide-react";
+import { useLanguage } from "@/lib/language-context";
 
 interface Stats {
   totalReports: number;
@@ -19,6 +20,7 @@ function formatMoney(amount: number): string {
 }
 
 export function PlatformStats() {
+  const { tr } = useLanguage();
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -59,30 +61,30 @@ export function PlatformStats() {
 
   const statItems = [
     {
-      label: "Scammers Reported",
+      label: tr("Scammers Reported", "Scammer Dilaporkan"),
       value: stats.totalReports.toLocaleString(),
       icon: FileText,
       iconColor: "text-primary",
       accent: "border-l-primary",
     },
     {
-      label: "Numbers & Accounts Flagged",
+      label: tr("Numbers & Accounts Flagged", "Nombor & Akaun Ditanda"),
       value: stats.totalDataPoints.toLocaleString(),
       icon: Database,
       iconColor: "text-blue-500",
       accent: "border-l-blue-500",
-      sublabel: "phones, emails, bank accounts",
+      sublabel: tr("phones, emails, bank accounts", "telefon, e-mel, akaun bank"),
     },
     {
-      label: "Lost to Scams",
+      label: tr("Lost to Scams", "Kerugian Akibat Scam"),
       value: stats.totalAmountLost > 0 ? formatMoney(stats.totalAmountLost) : "RM0",
       icon: AlertTriangle,
       iconColor: "text-destructive",
       accent: "border-l-destructive",
-      sublabel: "reported by victims",
+      sublabel: tr("reported by victims", "dilaporkan oleh mangsa"),
     },
     {
-      label: "Checks Run",
+      label: tr("Checks Run", "Semakan Dibuat"),
       value: stats.totalSearches.toLocaleString(),
       icon: Search,
       iconColor: "text-emerald-500",
@@ -111,9 +113,9 @@ export function PlatformStats() {
       </div>
 
       <p className="text-center text-sm text-muted-foreground">
-        Every report helps protect someone else.{" "}
+        {tr("Every report helps protect someone else.", "Setiap laporan membantu melindungi orang lain.")}{" "}
         <Link href="/submit" className="text-primary font-medium hover:underline inline-flex items-center gap-1">
-          Report a scammer <ArrowRight className="h-3 w-3" />
+          {tr("Report a scammer", "Lapor scammer")} <ArrowRight className="h-3 w-3" />
         </Link>
       </p>
     </div>

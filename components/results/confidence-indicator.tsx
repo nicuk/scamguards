@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import type { ResultStatus } from "@/lib/constants";
+import { useLanguage } from "@/lib/language-context";
 import { AlertTriangle, HelpCircle, CheckCircle } from "lucide-react";
 
 interface ConfidenceIndicatorProps {
@@ -15,12 +16,13 @@ export function ConfidenceIndicator({
   confidence,
   className,
 }: ConfidenceIndicatorProps) {
+  const { tr } = useLanguage();
   const getStatusConfig = () => {
     switch (status) {
       case "suspicious":
         return {
           icon: AlertTriangle,
-          label: "Likely a Scammer",
+          label: tr("Likely a Scammer", "Mungkin Scammer"),
           bgColor: "bg-destructive/10",
           textColor: "text-destructive",
           borderColor: "border-destructive/30",
@@ -29,7 +31,7 @@ export function ConfidenceIndicator({
       case "no_known_info":
         return {
           icon: HelpCircle,
-          label: "No Reports Found",
+          label: tr("No Reports Found", "Tiada Laporan Dijumpai"),
           bgColor: "bg-muted",
           textColor: "text-muted-foreground",
           borderColor: "border-muted-foreground/30",
@@ -38,7 +40,7 @@ export function ConfidenceIndicator({
       case "clear":
         return {
           icon: CheckCircle,
-          label: "Looks Safe",
+          label: tr("Looks Safe", "Tiada Tanda Mencurigakan"),
           bgColor: "bg-success/10",
           textColor: "text-success",
           borderColor: "border-success/30",
@@ -47,7 +49,7 @@ export function ConfidenceIndicator({
       default:
         return {
           icon: HelpCircle,
-          label: "Not Sure",
+          label: tr("Not Sure", "Tidak Pasti"),
           bgColor: "bg-muted",
           textColor: "text-muted-foreground",
           borderColor: "border-muted-foreground/30",
@@ -82,7 +84,7 @@ export function ConfidenceIndicator({
             {config.label}
           </h2>
           <p className="text-sm text-muted-foreground">
-            How sure we are: {confidence}%
+            {tr("How sure we are:", "Tahap keyakinan kami:")} {confidence}%
           </p>
         </div>
       </div>

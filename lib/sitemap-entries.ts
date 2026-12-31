@@ -32,6 +32,8 @@ interface Dated {
 export interface SitemapInput {
   siteUrl: string;
   scamGuides: Dated[];
+  /** The Malay versions, at /ms/scams/<slug>. */
+  malayGuides: Dated[];
   blogPosts: Dated[];
   landingPages: Dated[];
   /** Newest first, already filtered to identifiers with an active report. */
@@ -60,7 +62,7 @@ function withDate(
 }
 
 export function buildSitemap(input: SitemapInput): MetadataRoute.Sitemap {
-  const { siteUrl, scamGuides, blogPosts, landingPages, checkPages } = input;
+  const { siteUrl, scamGuides, malayGuides, blogPosts, landingPages, checkPages } = input;
   const pageSize = input.indexPageSize ?? CHECK_INDEX_PAGE_SIZE;
 
   const fixed: MetadataRoute.Sitemap = [
@@ -79,6 +81,7 @@ export function buildSitemap(input: SitemapInput): MetadataRoute.Sitemap {
   ];
 
   const guides = scamGuides.map((g) => ({ ...g, date: toDate(g.updatedAt) }));
+  const guidesMs = malayGuides.map((g) => ({ ...g, date: toDate(g.updatedAt) }));
   const posts = blogPosts.map((p) => ({ ...p, date: toDate(p.updatedAt) }));
 
   const contentIndexes: MetadataRoute.Sitemap = [
@@ -87,16 +90,20 @@ export function buildSitemap(input: SitemapInput): MetadataRoute.Sitemap {
       newest(guides.map((g) => g.date))
     ),
     withDate(
+      { url: `${siteUrl}/ms/scams`, changeFrequency: "monthly", priority: 0.8 },
+      newest(guidesMs.map((g) => g.date))
+    ),
+    withDate(
       { url: `${siteUrl}/blog`, changeFrequency: "weekly", priority: 0.7 },
       newest(posts.map((p) => p.date))
     ),
   ];
 
-  const guidePages: MetadataRoute.Sitemap = guides.map((g) =>
-    withDate(
-      { url: `${siteUrl}/scams/${g.slug}`, changeFrequency: "monthly", priority: 0.8 },
-      g.date
-    )
+  const guidePages: MetadataRoute.Sitemap = [
+    ...guides.map((g) => ({ path: `/scams/${g.slug}`, date: g.date })),
+    ...guidesMs.map((g) => ({ path: `/ms/scams/${g.slug}`, date: g.date })),
+  ].map(({ path, date }) =>
+    withDate({ url: `${siteUrl}${path}`, changeFrequency: "monthly", priority: 0.8 }, date)
   );
 
   const blogPages: MetadataRoute.Sitemap = posts.map((p) =>

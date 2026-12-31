@@ -11,19 +11,21 @@ import type { AnalysisResult } from "@/lib/ai/analyze";
 import { ReportInvite } from "@/components/results/report-invite";
 import { buildReportInvite } from "@/lib/report-invite";
 import { searchIdType, trackEvent } from "@/lib/analytics";
+import { dataPointLabel } from "@/lib/labels";
+import { useLanguage } from "@/lib/language-context";
 
-const TYPE_LABELS: Record<string, { label: string; icon: typeof Phone }> = {
-  phone: { label: "Phone Number", icon: Phone },
-  email: { label: "Email", icon: Mail },
-  bank_account: { label: "Bank Account", icon: CreditCard },
-  whatsapp: { label: "WhatsApp", icon: MessageCircle },
-  telegram: { label: "Telegram", icon: MessageCircle },
-  ewallet: { label: "E-Wallet", icon: Wallet },
-  social_media: { label: "Social Media", icon: Globe },
-  website: { label: "Website", icon: Globe },
-  crypto_wallet: { label: "Crypto Wallet", icon: Wallet },
-  name: { label: "Name", icon: User },
-  company: { label: "Company", icon: Building2 },
+const TYPE_ICONS: Record<string, typeof Phone> = {
+  phone: Phone,
+  email: Mail,
+  bank_account: CreditCard,
+  whatsapp: MessageCircle,
+  telegram: MessageCircle,
+  ewallet: Wallet,
+  social_media: Globe,
+  website: Globe,
+  crypto_wallet: Wallet,
+  name: User,
+  company: Building2,
 };
 
 interface SearchResult {
@@ -38,15 +40,20 @@ interface SearchResult {
 }
 
 function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
+  const { lang, tr, ready } = useLanguage();
   const searchParams = useSearchParams();
   const [result, setResult] = useState<SearchResult | null>(null);
   const [searchedInputs, setSearchedInputs] = useState<{ type: string; value: string }[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  // [English, Malay], so the message follows the language button
+  const [error, setError] = useState<[string, string] | null>(null);
   // One "search" event per search, not per re-render or re-fetch.
   const trackedSearch = useRef<string | null>(null);
 
   useEffect(() => {
+    // Wait for the saved language, so the results are asked for only once
+    if (!ready) return;
+    let stale = false;
     const fetchResults = async () => {
       try {
         setIsLoading(true);
@@ -55,7 +62,7 @@ function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
         // Build the search inputs from URL params
         const count = parseInt(searchParams.get("count") || "0");
         if (count === 0) {
-          setError("We couldn't load your search. Go back and try again.");
+          setError(["We couldn't load your search. Go back and try again.", "Carian anda tidak dapat dimuatkan. Kembali dan cuba lagi."]);
           setIsLoading(false);
           return;
         }
@@ -70,7 +77,7 @@ function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
         }
 
         if (inputs.length === 0) {
-          setError("We couldn't read what you searched for. Please try the search page again.");
+          setError(["We couldn't read what you searched for. Please try the search page again.", "Kami tidak dapat membaca apa yang anda cari. Sila cuba semula di halaman semakan."]);
           setIsLoading(false);
           return;
         }
@@ -81,7 +88,7 @@ function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
         const response = await fetch("/api/search", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ inputs }),
+          body: JSON.stringify({ inputs, lang }),
         });
 
         if (!response.ok) {
@@ -89,6 +96,7 @@ function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
         }
 
         const data = await response.json();
+        if (stale) return;
         setResult(data);
 
         const key = searchParams.toString();
@@ -104,14 +112,19 @@ function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
         }
       } catch (err) {
         console.error("Search error:", err);
-        setError("Something went wrong. Please try again.");
+        if (stale) return;
+        setError(["Something went wrong. Please try again.", "Ada masalah. Sila cuba lagi."]);
       } finally {
-        setIsLoading(false);
+        if (!stale) setIsLoading(false);
       }
     };
 
     fetchResults();
-  }, [searchParams]);
+    return () => {
+      stale = true;
+    };
+    // The summary is written on the server, so a change of language asks again
+  }, [searchParams, lang, ready]);
 
   const invite = useMemo(
     () => (result ? buildReportInvite(searchedInputs, result.reportCount) : null),
@@ -122,7 +135,7 @@ function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
         <Loader2 className="h-12 w-12 animate-spin text-primary mb-4" />
-        <p className="text-muted-foreground">Checking for matches...</p>
+        <p className="text-muted-foreground">{tr("Checking for matches...", "Sedang mencari laporan...")}</p>
       </div>
     );
   }
@@ -132,14 +145,14 @@ function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
       <div className="max-w-2xl mx-auto">
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Something went wrong</AlertTitle>
-          <AlertDescription>{error}</AlertDescription>
+          <AlertTitle>{tr("Something went wrong", "Ada masalah")}</AlertTitle>
+          <AlertDescription>{tr(...error)}</AlertDescription>
         </Alert>
         <div className="mt-6 flex justify-center">
           <Button asChild>
             <Link href="/search" className="inline-flex items-center gap-2">
               <ArrowLeft className="h-4 w-4 flex-shrink-0" />
-              <span>Back to search</span>
+              <span>{tr("Back to search", "Kembali ke semakan")}</span>
             </Link>
           </Button>
         </div>
@@ -150,9 +163,9 @@ function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
   if (!result) {
     return (
       <div className="text-center py-20">
-        <p className="text-muted-foreground">Nothing to show here yet.</p>
+        <p className="text-muted-foreground">{tr("Nothing to show here yet.", "Belum ada apa-apa untuk ditunjukkan.")}</p>
         <Button asChild className="mt-4">
-          <Link href="/search">Check someone</Link>
+          <Link href="/search">{tr("Check someone", "Semak seseorang")}</Link>
         </Button>
       </div>
     );
@@ -163,16 +176,15 @@ function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
       {/* What you searched for */}
       {searchedInputs.length > 0 && (
         <div className="mb-6 p-4 rounded-xl bg-muted/50 border border-border/50">
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">You searched for</p>
+          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">{tr("You searched for", "Anda menyemak")}</p>
           <div className="flex flex-wrap gap-2">
             {searchedInputs.map((input, i) => {
-              const typeInfo = TYPE_LABELS[input.type] || { label: input.type, icon: Search };
-              const Icon = typeInfo.icon;
+              const Icon = TYPE_ICONS[input.type] ?? Search;
               return (
                 <div key={i} className="inline-flex items-center gap-2 bg-background border rounded-lg px-3 py-2">
                   <Icon className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                   <div className="min-w-0">
-                    <span className="text-xs text-muted-foreground">{typeInfo.label}</span>
+                    <span className="text-xs text-muted-foreground">{dataPointLabel(input.type, lang)}</span>
                     <p className="font-medium text-sm truncate">{input.value}</p>
                   </div>
                 </div>
@@ -205,7 +217,7 @@ function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
           className="flex items-center justify-center gap-2 h-11 px-6 rounded-md border border-input bg-background hover:bg-accent hover:text-accent-foreground text-sm font-medium transition-colors"
         >
           <Search className="h-4 w-4 flex-shrink-0" />
-          <span>Check another</span>
+          <span>{tr("Check another", "Semak yang lain")}</span>
         </Link>
         <Link
           href={invite?.links[0].href ?? "/submit"}
@@ -214,7 +226,7 @@ function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
           className="flex items-center justify-center gap-2 h-11 px-6 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-medium transition-colors"
         >
           <FileText className="h-4 w-4 flex-shrink-0" />
-          <span>Report this scammer</span>
+          <span>{tr("Report this scammer", "Lapor scammer ini")}</span>
         </Link>
       </div>
 
@@ -222,9 +234,9 @@ function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
       {result.analysis.status === "suspicious" && (
         <div className="mt-6 text-center">
           <p className="text-sm text-muted-foreground">
-            Think this is wrong?{" "}
+            {tr("Think this is wrong?", "Rasa ini salah?")}{" "}
             <Link href="/dispute" className="text-primary hover:underline">
-              Let us know
+              {tr("Let us know", "Beritahu kami")}
             </Link>
           </p>
         </div>
@@ -238,12 +250,13 @@ function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
 }
 
 export function ResultsView({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
+  const { tr } = useLanguage();
   return (
     <div className="container mx-auto px-4 py-12">
       <div className="text-center mb-8">
-        <h1 className="text-3xl font-bold mb-2">Here's What We Found</h1>
+        <h1 className="text-3xl font-bold mb-2">{tr("Here's What We Found", "Ini Hasil Semakan Anda")}</h1>
         <p className="text-muted-foreground">
-          Based on what people in the community have reported
+          {tr("Based on what people in the community have reported", "Berdasarkan apa yang dilaporkan oleh komuniti")}
         </p>
       </div>
 
@@ -251,7 +264,7 @@ export function ResultsView({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
         fallback={
           <div className="flex flex-col items-center justify-center py-20">
             <Loader2 className="h-12 w-12 animate-spin text-primary mb-4" />
-            <p className="text-muted-foreground">Getting your results...</p>
+            <p className="text-muted-foreground">{tr("Getting your results...", "Sedang mendapatkan keputusan...")}</p>
           </div>
         }
       >

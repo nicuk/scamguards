@@ -1,3 +1,4 @@
+import { EnglishOnlyNote } from "@/components/i18n/t";
 import { Metadata } from "next";
 import { AlertTriangle, Shield, FileText, Mail } from "lucide-react";
 import {
@@ -43,7 +44,8 @@ export default function DisclaimerPage() {
     <>
       <BreadcrumbJsonLd />
       <div className="container mx-auto px-4 py-12">
-      <div className="max-w-3xl mx-auto">
+      <div className="max-w-3xl mx-auto" lang="en-MY">
+        <EnglishOnlyNote />
         {/* Header */}
         <div className="text-center mb-12">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-4">

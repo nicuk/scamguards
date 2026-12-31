@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Shield, Facebook, Heart } from "lucide-react";
+import { LocaleLink } from "@/components/i18n/locale-link";
+import { T } from "@/components/i18n/t";
 
 export function Footer() {
   return (
@@ -13,21 +15,23 @@ export function Footer() {
               <span className="font-bold text-lg">ScamGuards</span>
             </Link>
             <p className="text-sm text-muted-foreground">
-              Community-powered scam detection for Malaysia. Together, we can
-              help protect each other from fraud.
+              <T
+                en="Community-powered scam detection for Malaysia. Together, we can help protect each other from fraud."
+                ms="Semakan scam oleh komuniti untuk Malaysia. Bersama-sama, kita boleh melindungi satu sama lain daripada penipuan."
+              />
             </p>
           </div>
 
           {/* Quick Links */}
           <div>
-            <h2 className="font-semibold mb-4">Quick Links</h2>
+            <h2 className="font-semibold mb-4"><T en="Quick Links" ms="Pautan Pantas" /></h2>
             <ul className="space-y-2 text-sm">
               <li>
                 <Link
                   href="/search"
                   className="text-muted-foreground hover:text-primary transition-colors"
                 >
-                  Search
+                  <T en="Search" ms="Semak" />
                 </Link>
               </li>
               <li>
@@ -35,7 +39,7 @@ export function Footer() {
                   href="/submit"
                   className="text-muted-foreground hover:text-primary transition-colors"
                 >
-                  Report a Scam
+                  <T en="Report a Scam" ms="Lapor Scam" />
                 </Link>
               </li>
               <li>
@@ -43,7 +47,7 @@ export function Footer() {
                   href="/most-reported"
                   className="text-muted-foreground hover:text-primary transition-colors"
                 >
-                  Most Reported
+                  <T en="Most Reported" ms="Paling Dilaporkan" />
                 </Link>
               </li>
               <li>
@@ -51,7 +55,7 @@ export function Footer() {
                   href="/check"
                   className="text-muted-foreground hover:text-primary transition-colors"
                 >
-                  Reported Numbers / <span lang="ms-MY">Nombor Dilaporkan</span>
+                  <T en="Reported Numbers" ms="Nombor Dilaporkan" />
                 </Link>
               </li>
               <li>
@@ -59,7 +63,7 @@ export function Footer() {
                   href="/semak-akaun-bank-scammer"
                   className="text-muted-foreground hover:text-primary transition-colors"
                 >
-                  <span lang="ms-MY">Semak Akaun Bank</span> / Check a Bank Account
+                  <T en="Check a Bank Account" ms="Semak Akaun Bank" />
                 </Link>
               </li>
               <li>
@@ -67,23 +71,23 @@ export function Footer() {
                   href="/how-it-works"
                   className="text-muted-foreground hover:text-primary transition-colors"
                 >
-                  How It Works
+                  <T en="How It Works" ms="Cara Ia Berfungsi" />
                 </Link>
               </li>
               <li>
-                <Link
+                <LocaleLink
                   href="/scams"
                   className="text-muted-foreground hover:text-primary transition-colors"
                 >
-                  Scam Types
-                </Link>
+                  <T en="Scam Types" ms="Jenis Scam" />
+                </LocaleLink>
               </li>
               <li>
                 <Link
                   href="/blog"
                   className="text-muted-foreground hover:text-primary transition-colors"
                 >
-                  Blog & Guides
+                  <T en="Blog & Guides" ms="Blog & Panduan" />
                 </Link>
               </li>
             </ul>
@@ -91,14 +95,14 @@ export function Footer() {
 
           {/* Legal */}
           <div>
-            <h2 className="font-semibold mb-4">About</h2>
+            <h2 className="font-semibold mb-4"><T en="About" ms="Maklumat" /></h2>
             <ul className="space-y-2 text-sm">
               <li>
                 <Link
                   href="/about"
                   className="text-muted-foreground hover:text-primary transition-colors"
                 >
-                  About ScamGuards
+                  <T en="About ScamGuards" ms="Tentang ScamGuards" />
                 </Link>
               </li>
               <li>
@@ -106,7 +110,7 @@ export function Footer() {
                   href="/contact"
                   className="text-muted-foreground hover:text-primary transition-colors"
                 >
-                  Contact
+                  <T en="Contact" ms="Hubungi Kami" />
                 </Link>
               </li>
               <li>
@@ -114,7 +118,7 @@ export function Footer() {
                   href="/disclaimer"
                   className="text-muted-foreground hover:text-primary transition-colors"
                 >
-                  Disclaimer
+                  <T en="Disclaimer" ms="Penafian" />
                 </Link>
               </li>
               <li>
@@ -122,7 +126,7 @@ export function Footer() {
                   href="/privacy"
                   className="text-muted-foreground hover:text-primary transition-colors"
                 >
-                  Privacy Policy
+                  <T en="Privacy Policy" ms="Dasar Privasi" />
                 </Link>
               </li>
               <li>
@@ -130,7 +134,7 @@ export function Footer() {
                   href="/dispute"
                   className="text-muted-foreground hover:text-primary transition-colors"
                 >
-                  Dispute a Report
+                  <T en="Dispute a Report" ms="Pertikaikan Laporan" />
                 </Link>
               </li>
             </ul>
@@ -138,11 +142,13 @@ export function Footer() {
 
           {/* Community */}
           <div>
-            <h2 className="font-semibold mb-4">Community</h2>
+            <h2 className="font-semibold mb-4"><T en="Community" ms="Komuniti" /></h2>
             <ul className="space-y-3 text-sm">
               <li className="text-muted-foreground">
-                Help protect Malaysians from scams by reporting suspicious
-                activity.
+                <T
+                  en="Help protect Malaysians from scams by reporting suspicious activity."
+                  ms="Bantu lindungi rakyat Malaysia daripada scam dengan melaporkan aktiviti yang mencurigakan."
+                />
               </li>
               <li>
                 <a
@@ -152,7 +158,7 @@ export function Footer() {
                   className="inline-flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors"
                 >
                   <Facebook className="h-4 w-4" />
-                  <span>Follow us on Facebook</span>
+                  <span><T en="Follow us on Facebook" ms="Ikuti kami di Facebook" /></span>
                 </a>
               </li>
               <li>
@@ -161,7 +167,7 @@ export function Footer() {
                   className="inline-flex items-center gap-2 text-pink-600 dark:text-pink-400 hover:text-pink-500 transition-colors font-medium"
                 >
                   <Heart className="h-4 w-4" />
-                  <span>Support ScamGuards</span>
+                  <span><T en="Support ScamGuards" ms="Sokong ScamGuards" /></span>
                 </Link>
               </li>
             </ul>
@@ -170,14 +176,17 @@ export function Footer() {
 
         <div className="border-t mt-8 pt-8 flex flex-col md:flex-row justify-between items-center">
           <p className="text-sm text-muted-foreground">
-            © {new Date().getFullYear()} ScamGuards Malaysia. All rights
-            reserved.
+            © {new Date().getFullYear()} ScamGuards Malaysia.{" "}
+            <T en="All rights reserved." ms="Hak cipta terpelihara." />
           </p>
           <p className="text-xs text-muted-foreground mt-2 md:mt-0 max-w-md text-right">
-            Reports are sent in by users or copied from public lists and published warnings, and are not checked one by one. Also check{" "}
+            <T
+              en="Reports are sent in by users or copied from public lists and published warnings, and are not checked one by one. Also check"
+              ms="Laporan dihantar oleh pengguna atau disalin daripada senarai awam dan amaran yang diterbitkan, dan tidak disemak satu per satu. Semak juga"
+            />{" "}
             <a href="https://semakmule.rmp.gov.my/" target="_blank" rel="noopener noreferrer" className="underline hover:text-primary">PDRM SemakMule</a>
-            {" "}or{" "}
-            <a href="https://www.bnm.gov.my/financial-consumer-alert-list" target="_blank" rel="noopener noreferrer" className="underline hover:text-primary">BNM Consumer Alert</a>.
+            {" "}<T en="or" ms="atau" />{" "}
+            <a href="https://www.bnm.gov.my/financial-consumer-alert-list" target="_blank" rel="noopener noreferrer" className="underline hover:text-primary"><T en="BNM Consumer Alert" ms="Senarai Amaran BNM" /></a>.
           </p>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import { BLOG_POSTS } from "@/lib/blog-data";
 import { SCAM_TYPES } from "@/lib/scam-data";
+import { MALAY_GUIDES } from "@/lib/scam-data-ms";
 import { SITE_URL } from "@/lib/seo-config";
 
 export async function GET() {
@@ -26,6 +27,17 @@ export async function GET() {
     </item>`
   );
 
+  const malayGuideItems = MALAY_GUIDES.map(
+    (guide) => `
+    <item>
+      <title><![CDATA[${guide.h1 ?? `${guide.title} di Malaysia`}]]></title>
+      <link>${SITE_URL}/ms/scams/${guide.slug}</link>
+      <guid isPermaLink="true">${SITE_URL}/ms/scams/${guide.slug}</guid>
+      <description><![CDATA[${guide.metaDescription}]]></description>
+      <category>Panduan Scam</category>
+    </item>`
+  );
+
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
@@ -37,6 +49,7 @@ export async function GET() {
     <atom:link href="${SITE_URL}/feed.xml" rel="self" type="application/rss+xml"/>
     ${blogItems.join("")}
     ${scamItems.join("")}
+    ${malayGuideItems.join("")}
   </channel>
 </rss>`;
 

@@ -26,6 +26,8 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const { inputs } = body as { inputs: SearchInput[] };
+    // The language the summary is written in
+    const lang = body.lang === "ms" ? "ms" : "en";
 
     if (!inputs || inputs.length === 0) {
       return NextResponse.json(
@@ -149,7 +151,8 @@ export async function POST(request: NextRequest) {
     const analysis = await analyzeSearchResults(
       inputs,
       matchedReports,
-      { distinctSources: uniqueReporters }
+      { distinctSources: uniqueReporters },
+      lang
     );
 
     // Log the search (audit trail)

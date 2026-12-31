@@ -10,9 +10,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useLanguage } from "@/lib/language-context";
+import { localizedPath } from "@/lib/page-language";
 
 export function ScamTypesSection() {
-  const { t } = useLanguage();
+  const { t, tr, lang } = useLanguage();
 
   return (
     <section className="py-20 bg-muted/30">
@@ -26,10 +27,10 @@ export function ScamTypesSection() {
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
           {/* TCG & Collectibles - PRIORITY #1 */}
-          <Link href="/scams/tcg-collectibles-scam" className="group block">
+          <Link href={localizedPath("/scams/tcg-collectibles-scam", lang)} className="group block">
             <Card className="h-full bg-background border-2 border-primary/20 relative overflow-hidden transition-colors group-hover:border-primary/50">
               <div className="absolute top-0 right-0 bg-primary text-primary-foreground text-xs px-2 py-1 rounded-bl">
-                Hot
+                {tr("Hot", "Popular")}
               </div>
               <CardHeader className="pb-2">
                 <CardTitle className="text-lg flex items-center gap-2">
@@ -44,10 +45,10 @@ export function ScamTypesSection() {
           </Link>
 
           {/* Gold & Silver - PRIORITY #2 */}
-          <Link href="/scams/gold-silver-scam" className="group block">
+          <Link href={localizedPath("/scams/gold-silver-scam", lang)} className="group block">
             <Card className="h-full bg-background border-2 border-amber-500/20 relative overflow-hidden transition-colors group-hover:border-amber-500/50">
               <div className="absolute top-0 right-0 bg-amber-500 text-white text-xs px-2 py-1 rounded-bl">
-                Hot
+                {tr("Hot", "Popular")}
               </div>
               <CardHeader className="pb-2">
                 <CardTitle className="text-lg flex items-center gap-2">
@@ -62,7 +63,7 @@ export function ScamTypesSection() {
           </Link>
 
           {/* E-commerce */}
-          <Link href="/scams/ecommerce-scam" className="group block">
+          <Link href={localizedPath("/scams/ecommerce-scam", lang)} className="group block">
             <Card className="h-full bg-background transition-colors group-hover:border-primary/40">
               <CardHeader className="pb-2">
                 <CardTitle className="text-lg flex items-center gap-2">
@@ -77,7 +78,7 @@ export function ScamTypesSection() {
           </Link>
 
           {/* Macau Scam */}
-          <Link href="/scams/macau-scam" className="group block">
+          <Link href={localizedPath("/scams/macau-scam", lang)} className="group block">
             <Card className="h-full bg-background transition-colors group-hover:border-primary/40">
               <CardHeader className="pb-2">
                 <CardTitle className="text-lg flex items-center gap-2">
@@ -92,7 +93,7 @@ export function ScamTypesSection() {
           </Link>
 
           {/* Love Scam */}
-          <Link href="/scams/love-scam" className="group block">
+          <Link href={localizedPath("/scams/love-scam", lang)} className="group block">
             <Card className="h-full bg-background transition-colors group-hover:border-primary/40">
               <CardHeader className="pb-2">
                 <CardTitle className="text-lg flex items-center gap-2">
@@ -107,7 +108,7 @@ export function ScamTypesSection() {
           </Link>
 
           {/* Investment Scam */}
-          <Link href="/scams/investment-scam" className="group block">
+          <Link href={localizedPath("/scams/investment-scam", lang)} className="group block">
             <Card className="h-full bg-background transition-colors group-hover:border-primary/40">
               <CardHeader className="pb-2">
                 <CardTitle className="text-lg flex items-center gap-2">
@@ -124,7 +125,7 @@ export function ScamTypesSection() {
 
         <div className="text-center mt-8">
           <Link
-            href="/scams"
+            href={localizedPath("/scams", lang)}
             className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
           >
             {t("commonScamsTitle")}

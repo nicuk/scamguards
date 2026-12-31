@@ -1,3 +1,6 @@
+import type { Language } from "@/lib/i18n";
+import { dataPointLabel } from "@/lib/labels";
+
 export interface AnalysisResult {
   status: "suspicious" | "no_known_info" | "clear";
   confidence: number;
@@ -94,19 +97,23 @@ IMPORTANT GUIDELINES:
 export async function analyzeSearchResults(
   inputs: SearchInput[],
   matchedReports: MatchedReport[],
-  trust: SearchTrustContext = { distinctSources: 0 }
+  trust: SearchTrustContext = { distinctSources: 0 },
+  lang: Language = "en"
 ): Promise<AnalysisResult> {
+  const tr = (en: string, ms: string) => (lang === "ms" ? ms : en);
   // If no matches, return early
   if (matchedReports.length === 0) {
     return {
       status: "no_known_info",
       confidence: 95,
-      summary:
+      summary: tr(
         "No matching reports were found in our database for the information you provided.",
+        "Tiada laporan yang sepadan dijumpai dalam pangkalan data kami untuk maklumat yang anda beri."
+      ),
       matched_fields: [],
       factors: [
         {
-          factor: "No matching data points found in database",
+          factor: tr("No matching data points found in database", "Tiada maklumat sepadan dalam pangkalan data"),
           impact: "neutral",
         },
       ],
@@ -147,7 +154,7 @@ ADDITIONAL CONTEXT:
 - Reports checked and verified by a moderator: ${moderatorVerifiedCount}
 - Reports where a moderator upheld a dispute (the reported party showed it may be wrong): ${disputedCount}
 
-Respond in JSON format only:
+${tr("", "Write the summary and every factor in simple Bahasa Melayu as used in Malaysia. Keep the JSON keys and the status and impact values in English.\n\n")}Respond in JSON format only:
 {
   "status": "suspicious" | "no_known_info" | "clear",
   "confidence": 0-100,
@@ -182,7 +189,7 @@ Respond in JSON format only:
     console.error("Analysis error:", error);
     
     // Fallback to rule-based analysis
-    return fallbackAnalysis(inputs, matchedReports, trust);
+    return fallbackAnalysis(matchedReports, trust, tr);
   }
 }
 
@@ -190,9 +197,9 @@ Respond in JSON format only:
  * Fallback rule-based analysis if AI fails
  */
 function fallbackAnalysis(
-  inputs: SearchInput[],
   matchedReports: MatchedReport[],
-  trust: SearchTrustContext
+  trust: SearchTrustContext,
+  tr: (en: string, ms: string) => string
 ): AnalysisResult {
   const matchedTypes = new Set<string>();
   matchedReports.forEach((r) => {
@@ -212,7 +219,10 @@ function fallbackAnalysis(
   if (trust.distinctSources >= 3) {
     confidence += 20;
     factors.push({
-      factor: `Found in ${matchedReports.length} reports from ${trust.distinctSources} separate reporters`,
+      factor: tr(
+        `Found in ${matchedReports.length} reports from ${trust.distinctSources} separate reporters`,
+        `Dijumpai dalam ${matchedReports.length} laporan daripada ${trust.distinctSources} pelapor berasingan`
+      ),
       impact: "negative",
     });
   } else if (matchedReports.length >= 1) {
@@ -220,8 +230,14 @@ function fallbackAnalysis(
     factors.push({
       factor:
         trust.distinctSources >= 2
-          ? `Found in ${matchedReports.length} reports from ${trust.distinctSources} separate reporters`
-          : `Found in ${matchedReports.length} report(s)`,
+          ? tr(
+        `Found in ${matchedReports.length} reports from ${trust.distinctSources} separate reporters`,
+        `Dijumpai dalam ${matchedReports.length} laporan daripada ${trust.distinctSources} pelapor berasingan`
+      )
+          : tr(
+        `Found in ${matchedReports.length} report(s)`,
+        `Dijumpai dalam ${matchedReports.length} laporan`
+      ),
       impact: "negative",
     });
   }
@@ -230,7 +246,10 @@ function fallbackAnalysis(
   if (moderatorVerifiedCount > 0) {
     confidence += 15;
     factors.push({
-      factor: `${moderatorVerifiedCount} report(s) checked by a moderator`,
+      factor: tr(
+        `${moderatorVerifiedCount} report(s) checked by a moderator`,
+        `${moderatorVerifiedCount} laporan telah disemak oleh moderator`
+      ),
       impact: "negative",
     });
   }
@@ -239,7 +258,10 @@ function fallbackAnalysis(
   if (evidenceCount > 0) {
     confidence += 5;
     factors.push({
-      factor: `${evidenceCount} report(s) include an evidence file (not yet reviewed)`,
+      factor: tr(
+        `${evidenceCount} report(s) include an evidence file (not yet reviewed)`,
+        `${evidenceCount} laporan ada fail bukti (belum disemak)`
+      ),
       impact: "negative",
     });
   }
@@ -248,7 +270,10 @@ function fallbackAnalysis(
   if (disputedCount > 0) {
     confidence -= 10;
     factors.push({
-      factor: `${disputedCount} report(s) have a dispute upheld by a moderator`,
+      factor: tr(
+        `${disputedCount} report(s) have a dispute upheld by a moderator`,
+        `${disputedCount} laporan ada pertikaian yang diterima moderator`
+      ),
       impact: "positive",
     });
   }
@@ -257,7 +282,10 @@ function fallbackAnalysis(
   if (matchedTypes.size >= 2) {
     confidence += 10;
     factors.push({
-      factor: `Multiple data types matched (${Array.from(matchedTypes).join(", ")})`,
+      factor: tr(
+        `Multiple data types matched (${Array.from(matchedTypes).join(", ")})`,
+        `Lebih daripada satu jenis maklumat sepadan (${Array.from(matchedTypes).map((t) => dataPointLabel(t, "ms")).join(", ")})`
+      ),
       impact: "negative",
     });
   }
@@ -269,8 +297,11 @@ function fallbackAnalysis(
     confidence,
     summary:
       matchedReports.length > 0
-        ? `The information you searched has appeared in ${matchedReports.length} previous report(s). Please exercise caution.`
-        : "No matching reports found.",
+        ? tr(
+        `The information you searched has appeared in ${matchedReports.length} previous report(s). Please exercise caution.`,
+        `Maklumat yang anda semak pernah muncul dalam ${matchedReports.length} laporan. Sila berhati-hati.`
+      )
+        : tr("No matching reports found.", "Tiada laporan yang sepadan dijumpai."),
     matched_fields: Array.from(matchedTypes),
     factors,
   };

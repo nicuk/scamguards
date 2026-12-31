@@ -1,5 +1,6 @@
 import { cache } from "react";
 import Link from "next/link";
+import { T } from "@/components/i18n/t";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import {
   CHECK_PAGE_LIMIT,
@@ -54,24 +55,34 @@ const CHECK_PAGE_LIMIT_TEXT = CHECK_PAGE_LIMIT.toLocaleString("en-MY");
 
 export function IndexDisclaimer() {
   return (
-    <div className="rounded-lg border bg-muted/30 p-4 text-sm text-muted-foreground space-y-2">
-      <p lang="ms-MY">
-        Senarai ini memaut ke halaman semakan yang ada sekurang-kurangnya satu laporan
-        aktif, sehingga {CHECK_PAGE_LIMIT_TEXT} yang terkini dilaporkan. Halaman yang
-        pertikaiannya diterima moderator, atau yang dikeluarkan moderator daripada senarai
-        paling banyak dilaporkan, tidak disenaraikan. Laporan dihantar oleh
-        pengguna atau disalin daripada senarai awam dan amaran yang diterbitkan, dan tidak disahkan satu per satu; ia bukan senarai scammer yang disahkan.
-      </p>
-      <p>
-        This index links to check pages with at least one active report, up to the{" "}
-        {CHECK_PAGE_LIMIT_TEXT} most recently reported. Pages where a moderator upheld a
-        dispute, or that a moderator took off the most-reported list, are not listed. Reports are user-submitted or copied from public lists and published warnings, and not individually
-        verified; this is not a list of confirmed scammers. Think a report is wrong?{" "}
-        <Link href="/dispute" className="underline hover:text-primary">
-          File a dispute
-        </Link>
-        .
-      </p>
+    <div className="rounded-lg border bg-muted/30 p-4 text-sm text-muted-foreground">
+      <T
+        ms={
+          <p lang="ms-MY">
+            Senarai ini memaut ke halaman semakan yang ada sekurang-kurangnya satu laporan
+            aktif, sehingga {CHECK_PAGE_LIMIT_TEXT} yang terkini dilaporkan. Halaman yang
+            pertikaiannya diterima moderator, atau yang dikeluarkan moderator daripada senarai
+            paling banyak dilaporkan, tidak disenaraikan. Laporan dihantar oleh
+            pengguna atau disalin daripada senarai awam dan amaran yang diterbitkan, dan tidak disahkan satu per satu; ia bukan senarai scammer yang disahkan. Rasa laporan itu salah?{" "}
+            <Link href="/dispute" className="underline hover:text-primary">
+              Hantar pertikaian
+            </Link>
+            .
+          </p>
+        }
+        en={
+          <p>
+            This index links to check pages with at least one active report, up to the{" "}
+            {CHECK_PAGE_LIMIT_TEXT} most recently reported. Pages where a moderator upheld a
+            dispute, or that a moderator took off the most-reported list, are not listed. Reports are user-submitted or copied from public lists and published warnings, and not individually
+            verified; this is not a list of confirmed scammers. Think a report is wrong?{" "}
+            <Link href="/dispute" className="underline hover:text-primary">
+              File a dispute
+            </Link>
+            .
+          </p>
+        }
+      />
     </div>
   );
 }
@@ -89,7 +100,10 @@ export function CheckIndexList({ items }: { items: IndexableCheckPage[] }) {
               {identifierHeadline(item.type, item.canonical)}
             </span>
             <span className="text-xs text-muted-foreground whitespace-nowrap">
-              Last report {formatMonthYear(item.lastModified.toISOString(), "en")}
+              <T
+                en={`Last report ${formatMonthYear(item.lastModified.toISOString(), "en")}`}
+                ms={`Laporan terakhir ${formatMonthYear(item.lastModified.toISOString(), "ms")}`}
+              />
             </span>
           </Link>
         </li>
@@ -101,26 +115,29 @@ export function CheckIndexList({ items }: { items: IndexableCheckPage[] }) {
 export function CheckIndexPager({ page }: { page: CheckIndexPage }) {
   if (page.totalPages <= 1) return null;
   return (
-    <nav className="mt-6 flex items-center justify-between text-sm" aria-label="Pages">
+    <nav className="mt-6 flex items-center justify-between text-sm" aria-label="Halaman / Pages">
       {page.pageNumber > 1 ? (
         <Link
           href={checkIndexPath(page.type, page.pageNumber - 1)}
           className="inline-flex items-center gap-1 text-primary hover:underline"
         >
-          <ArrowLeft className="h-4 w-4" /> Newer
+          <ArrowLeft className="h-4 w-4" /> <T en="Newer" ms="Lebih baru" />
         </Link>
       ) : (
         <span />
       )}
       <span className="text-muted-foreground">
-        Page {page.pageNumber} of {page.totalPages}
+        <T
+          en={`Page ${page.pageNumber} of ${page.totalPages}`}
+          ms={`Halaman ${page.pageNumber} daripada ${page.totalPages}`}
+        />
       </span>
       {page.pageNumber < page.totalPages ? (
         <Link
           href={checkIndexPath(page.type, page.pageNumber + 1)}
           className="inline-flex items-center gap-1 text-primary hover:underline"
         >
-          Older <ArrowRight className="h-4 w-4" />
+          <T en="Older" ms="Lebih lama" /> <ArrowRight className="h-4 w-4" />
         </Link>
       ) : (
         <span />
