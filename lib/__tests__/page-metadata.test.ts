@@ -13,6 +13,8 @@ import { TYPE_INDEX_COPY } from "@/app/check/_components/check-index";
 import { BLOG_POSTS } from "@/lib/blog-data";
 import { LANDING_PAGES } from "@/lib/landing-pages";
 import { SCAM_TYPES } from "@/lib/scam-data";
+import { MALAY_GUIDES } from "@/lib/scam-data-ms";
+import { GUIDES_INDEX_COPY } from "@/components/guides/guides-index-view";
 import { PAGE_SEO } from "@/lib/seo-config";
 
 const ROOT = path.resolve(__dirname, "../..");
@@ -28,6 +30,8 @@ describe("titles and descriptions fit in a search result", () => {
   const pages = [
     ...BLOG_POSTS.map((p) => [`blog/${p.slug}`, p.metaTitle, p.metaDescription] as const),
     ...SCAM_TYPES.map((s) => [`scams/${s.slug}`, s.metaTitle, s.metaDescription] as const),
+    ...MALAY_GUIDES.map((g) => [`ms/scams/${g.slug}`, g.metaTitle, g.metaDescription] as const),
+    ...Object.entries(GUIDES_INDEX_COPY).map(([k, c]) => [`guide list ${k}`, c.title, c.description] as const),
     ...LANDING_PAGES.map((l) => [l.slug, l.metaTitle, l.metaDescription] as const),
     ...Object.entries(PAGE_SEO).map(([k, p]) => [k, p.title, p.description] as const),
   ];

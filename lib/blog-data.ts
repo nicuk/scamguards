@@ -1295,7 +1295,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Pernah Beri Akaun atau Kad kepada Orang Lain?",
         content:
-          "Itulah yang dipanggil **keldai akaun**, dan ia satu kesalahan walaupun anda hanya \"menyewakan\" akaun. Polis menyatakan hukuman berikut di bawah Kanun Keseksaan ([Sinar Harian, Julai 2025](https://www.sinarharian.com.my/article/740039/berita/semasa/keldai-akaun-boleh-dipenjara-hingga-10-tahun)):\n\n- **Seksyen 424A**, memiliki instrumen pembayaran orang lain tanpa kuasa sah: penjara sehingga 5 tahun dan denda sehingga RM50,000\n- **Seksyen 424B**, menyerahkan akaun anda kepada orang lain: penjara sehingga 7 tahun dan denda RM100,000\n- **Seksyen 424C**, transaksi tanpa tujuan yang sah: penjara 3 hingga 10 tahun dan denda RM10,000 hingga RM150,000\n\nPolis mengenal pasti 51,197 akaun keldai pada 2024, menurut laporan yang sama.\n\nJika ini berlaku kepada anda, berhenti menggunakan akaun itu, simpan semua perbualan dengan orang yang memintanya, dan bercakap dengan peguam sebelum memberi keterangan. Tawaran sebegini sering datang sebagai [kerja part time di Telegram](/scams/telegram-job-scam).",
+          "Itulah yang dipanggil **keldai akaun**, dan ia satu kesalahan walaupun anda hanya \"menyewakan\" akaun. Polis menyatakan hukuman berikut di bawah Kanun Keseksaan ([Sinar Harian, Julai 2025](https://www.sinarharian.com.my/article/740039/berita/semasa/keldai-akaun-boleh-dipenjara-hingga-10-tahun)):\n\n- **Seksyen 424A**, memiliki instrumen pembayaran orang lain tanpa kuasa sah: penjara sehingga 5 tahun dan denda sehingga RM50,000\n- **Seksyen 424B**, menyerahkan akaun anda kepada orang lain: penjara sehingga 7 tahun dan denda RM100,000\n- **Seksyen 424C**, transaksi tanpa tujuan yang sah: penjara 3 hingga 10 tahun dan denda RM10,000 hingga RM150,000\n\nPolis mengenal pasti 51,197 akaun keldai pada 2024, menurut laporan yang sama.\n\nJika ini berlaku kepada anda, berhenti menggunakan akaun itu, simpan semua perbualan dengan orang yang memintanya, dan bercakap dengan peguam sebelum memberi keterangan. Tawaran sebegini sering datang sebagai [kerja part time di Telegram](/ms/scams/telegram-job-scam).",
       },
       {
         heading: "Jangan Bayar Sesiapa untuk \"Unfreeze\" Akaun",
@@ -1339,7 +1339,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Jika Ia Syarikat Pelaburan atau Pinjaman",
         content:
-          "Pendaftaran SSM sahaja tidak membenarkan syarikat menawarkan pelaburan atau pinjaman kepada orang ramai.\n\n- **Pelaburan:** cari nama itu di [Investment Checker](https://www.sc.com.my/investment-checker) Suruhanjaya Sekuriti, yang menunjukkan siapa yang dibenarkan, dan di [senarai amaran pelabur](https://www.sc.com.my/investor-alert-list). Lihat juga [cara kenal scam pelaburan](/scams/investment-scam).\n- **Skim kewangan lain:** semak [senarai amaran Bank Negara Malaysia](https://www.bnm.gov.my/financial-consumer-alert-list).\n- **Pinjaman:** semak lesen pemberi pinjam wang. Caranya ada dalam [panduan scam pinjaman](/scams/loan-scam).\n\nTiada dalam senarai amaran tidak bermakna syarikat itu diluluskan. Cari namanya dalam senarai yang **berlesen**.",
+          "Pendaftaran SSM sahaja tidak membenarkan syarikat menawarkan pelaburan atau pinjaman kepada orang ramai.\n\n- **Pelaburan:** cari nama itu di [Investment Checker](https://www.sc.com.my/investment-checker) Suruhanjaya Sekuriti, yang menunjukkan siapa yang dibenarkan, dan di [senarai amaran pelabur](https://www.sc.com.my/investor-alert-list). Lihat juga [cara kenal scam pelaburan](/ms/scams/investment-scam).\n- **Skim kewangan lain:** semak [senarai amaran Bank Negara Malaysia](https://www.bnm.gov.my/financial-consumer-alert-list).\n- **Pinjaman:** semak lesen pemberi pinjam wang. Caranya ada dalam [panduan scam pinjaman](/ms/scams/loan-scam).\n\nTiada dalam senarai amaran tidak bermakna syarikat itu diluluskan. Cari namanya dalam senarai yang **berlesen**.",
       },
       {
         heading: "Tanda Website Itu Mungkin Scam",
@@ -1361,4 +1361,9 @@ export function getBlogBySlug(slug: string): BlogPost | undefined {
 
 export function getAllBlogSlugs(): string[] {
   return BLOG_POSTS.map((p) => p.slug);
+}
+
+/** "6 min read", or "6 minit bacaan" on a Malay post. */
+export function readingTimeLabel(post: BlogPost): string {
+  return post.language === "ms" ? post.readingTime.replace("min read", "minit bacaan") : post.readingTime;
 }

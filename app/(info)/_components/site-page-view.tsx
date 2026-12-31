@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { T } from "@/components/i18n/t";
 import Link from "next/link";
 import { renderContent } from "@/app/blog/_components/article-content";
 import { jsonLdScript } from "@/lib/json-ld";
@@ -24,12 +25,20 @@ export function sitePageMetadata(slug: SitePage["slug"]): Metadata {
   };
 }
 
-function LocaleBlock({ locale, lang }: { locale: SitePageLocale; lang: "en-MY" | "ms-MY" }) {
-  const first = lang === "en-MY";
+function LocaleBlock({
+  locale,
+  lang,
+  first = false,
+}: {
+  locale: SitePageLocale;
+  lang: "en-MY" | "ms-MY";
+  /** The one on top carries the page heading. */
+  first?: boolean;
+}) {
   const Title = first ? "h1" : "h2";
   const Heading = first ? "h2" : "h3";
   return (
-    <section id={first ? "english" : "bahasa-melayu"} lang={lang} className="scroll-mt-24">
+    <section id={lang === "en-MY" ? "english" : "bahasa-melayu"} lang={lang} className="scroll-mt-24">
       <Title
         className={`${first ? "text-3xl md:text-4xl" : "text-2xl md:text-3xl"} font-bold mb-4 leading-tight`}
       >
@@ -48,7 +57,7 @@ function LocaleBlock({ locale, lang }: { locale: SitePageLocale; lang: "en-MY" |
   );
 }
 
-/** /about, /contact or /privacy: English first, the same text in Malay below. */
+/** /about, /contact or /privacy in both languages, the visitor's own on top. */
 export function SitePageView({ slug }: { slug: SitePage["slug"] }) {
   const page = getSitePage(slug);
   const url = `${SITE_URL}/${slug}`;
@@ -70,16 +79,26 @@ export function SitePageView({ slug }: { slug: SitePage["slug"] }) {
         <div className="max-w-2xl mx-auto">
           <nav className="flex items-center gap-2 text-sm text-muted-foreground mb-8">
             <Link href="/" className="hover:text-primary">
-              Home
+              <T en="Home" ms="Utama" />
             </Link>
             <span>/</span>
-            <span className="text-foreground">{page.en.h1}</span>
+            <span className="text-foreground"><T en={page.en.h1} ms={page.ms.h1} /></span>
           </nav>
           <p className="text-sm text-muted-foreground mb-4">
-            <a href="#bahasa-melayu" lang="ms-MY" className="font-semibold text-primary hover:underline">
-              Baca dalam Bahasa Melayu
-            </a>
-            {" · "}Updated{" "}
+            <T
+              en={
+                <a href="#bahasa-melayu" lang="ms-MY" className="font-semibold text-primary hover:underline">
+                  Baca dalam Bahasa Melayu
+                </a>
+              }
+              ms={
+                <a href="#english" lang="en-MY" className="font-semibold text-primary hover:underline">
+                  Read in English
+                </a>
+              }
+            />
+            {" · "}
+            <T en="Updated" ms="Dikemas kini" />{" "}
             <time dateTime={page.updatedAt}>
               {new Date(page.updatedAt).toLocaleDateString("en-MY", {
                 year: "numeric",
@@ -88,21 +107,35 @@ export function SitePageView({ slug }: { slug: SitePage["slug"] }) {
               })}
             </time>
           </p>
-          <LocaleBlock locale={page.en} lang="en-MY" />
-          <div className="mt-12 border-t pt-10">
-            <LocaleBlock locale={page.ms} lang="ms-MY" />
-          </div>
+          <T
+            en={
+              <>
+                <LocaleBlock locale={page.en} lang="en-MY" first />
+                <div className="mt-12 border-t pt-10">
+                  <LocaleBlock locale={page.ms} lang="ms-MY" />
+                </div>
+              </>
+            }
+            ms={
+              <>
+                <LocaleBlock locale={page.ms} lang="ms-MY" first />
+                <div className="mt-12 border-t pt-10">
+                  <LocaleBlock locale={page.en} lang="en-MY" />
+                </div>
+              </>
+            }
+          />
           <nav
             className="mt-12 border-t pt-8 flex flex-wrap gap-x-6 gap-y-3 text-sm"
-            aria-label="About this site"
+            aria-label="Tentang laman ini / About this site"
           >
             {SITE_PAGES.filter((p) => p.slug !== slug).map((p) => (
               <Link key={p.slug} href={`/${p.slug}`} className="text-primary hover:underline">
-                {p.en.h1}
+                <T en={p.en.h1} ms={p.ms.h1} />
               </Link>
             ))}
             <Link href="/disclaimer" className="text-primary hover:underline">
-              Legal disclaimer
+              <T en="Legal disclaimer" ms="Penafian undang-undang" />
             </Link>
           </nav>
         </div>

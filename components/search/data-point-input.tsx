@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { DATA_POINT_TYPES, type DataPointType } from "@/lib/constants";
-import { validateDataPoint } from "@/lib/utils/validation";
+import { dataPointLabel } from "@/lib/labels";
+import { useLanguage } from "@/lib/language-context";
 
 export interface DataPointEntry {
   id: string;
@@ -16,17 +17,17 @@ export interface DataPointEntry {
 }
 
 const PLACEHOLDERS: Record<DataPointType, string> = {
-  phone: "e.g., 012-345 6789",
-  email: "e.g., example@email.com",
-  bank_account: "e.g., 1234567890",
-  whatsapp: "e.g., +60123456789",
-  telegram: "e.g., @username",
-  ewallet: "e.g., 012-3456789",
-  social_media: "e.g., facebook.com/username",
-  website: "e.g., https://example.com",
-  crypto_wallet: "e.g., 0x1234...",
-  name: "e.g., John Smith",
-  company: "e.g., ABC Company Sdn Bhd",
+  phone: "012-345 6789",
+  email: "example@email.com",
+  bank_account: "1234567890",
+  whatsapp: "+60123456789",
+  telegram: "@username",
+  ewallet: "012-3456789",
+  social_media: "facebook.com/username",
+  website: "https://example.com",
+  crypto_wallet: "0x1234...",
+  name: "John Smith",
+  company: "ABC Company Sdn Bhd",
 };
 
 const INPUT_MODES: Record<DataPointType, React.HTMLAttributes<HTMLInputElement>["inputMode"]> = {
@@ -68,9 +69,10 @@ export function DataPointInput({
   onChange,
   errors = {},
 }: DataPointInputProps) {
-  const typeOptions = Object.entries(DATA_POINT_TYPES).map(([value, label]) => ({
+  const { lang, tr } = useLanguage();
+  const typeOptions = Object.keys(DATA_POINT_TYPES).map((value) => ({
     value,
-    label,
+    label: dataPointLabel(value, lang),
   }));
 
   const addDataPoint = () => {
@@ -102,7 +104,7 @@ export function DataPointInput({
 
   return (
     <div className="space-y-4">
-      <Label>Information to Check</Label>
+      <Label>{tr("Information to Check", "Maklumat")}</Label>
       
       {dataPoints.map((dp, index) => (
         <div key={dp.id} className="flex flex-col sm:flex-row gap-2 sm:gap-3 sm:items-start">
@@ -113,7 +115,7 @@ export function DataPointInput({
                 updateDataPoint(dp.id, "type", e.target.value)
               }
               options={typeOptions}
-              aria-label={`Field ${index + 1} type`}
+              aria-label={tr(`Field ${index + 1} type`, `Jenis maklumat ${index + 1}`)}
             />
           </div>
           <div className="flex gap-2 sm:flex-1 sm:gap-3">
@@ -121,10 +123,10 @@ export function DataPointInput({
               <Input
                 value={dp.value}
                 onChange={(e) => updateDataPoint(dp.id, "value", e.target.value)}
-                placeholder={PLACEHOLDERS[dp.type] || "Enter value"}
+                placeholder={`${tr("e.g.", "cth.")} ${PLACEHOLDERS[dp.type]}`}
                 inputMode={INPUT_MODES[dp.type]}
                 autoComplete={AUTOCOMPLETE[dp.type]}
-                aria-label={`${DATA_POINT_TYPES[dp.type]} value`}
+                aria-label={dataPointLabel(dp.type, lang)}
                 className={errors[dp.id] ? "border-destructive" : ""}
               />
               {errors[dp.id] && (
@@ -138,6 +140,7 @@ export function DataPointInput({
                 size="icon"
                 onClick={() => removeDataPoint(dp.id)}
                 className="flex-shrink-0"
+                aria-label={tr("Remove this field", "Buang ruangan ini")}
               >
                 <Trash2 className="h-4 w-4" />
               </Button>
@@ -154,7 +157,7 @@ export function DataPointInput({
         className="w-full"
       >
         <Plus className="h-4 w-4 mr-2" />
-        Add Another Field
+        {tr("Add Another Field", "Tambah Maklumat Lain")}
       </Button>
     </div>
   );

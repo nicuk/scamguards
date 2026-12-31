@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { T } from "@/components/i18n/t";
 import { notFound } from "next/navigation";
 import { Search } from "lucide-react";
 import { indexPageRobots, resolveTypeIndex, type CheckIndexPage } from "@/lib/check-pages";
@@ -67,11 +68,11 @@ export async function TypeIndexView({ type, pageNumber }: { type: string; pageNu
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(graph) }} />
       <div className="container mx-auto px-4 py-12 max-w-3xl">
         <nav className="mb-6 text-sm text-muted-foreground">
-          <Link href="/" className="hover:text-primary">Home</Link>
+          <Link href="/" className="hover:text-primary"><T en="Home" ms="Utama" /></Link>
           <span className="mx-2">/</span>
-          <Link href="/check" className="hover:text-primary">Reported numbers</Link>
+          <Link href="/check" className="hover:text-primary"><T en="Reported numbers" ms="Nombor yang dilaporkan" /></Link>
           <span className="mx-2">/</span>
-          <span className="text-foreground">{copy.en}</span>
+          <span className="text-foreground"><T en={copy.en} ms={copy.ms} /></span>
         </nav>
 
         <h1 className="text-3xl md:text-4xl font-bold tracking-tight mb-2">
@@ -83,10 +84,10 @@ export async function TypeIndexView({ type, pageNumber }: { type: string; pageNu
         </h1>
         <p className="text-muted-foreground mb-6">
           {page.items.length > 0
-            ? "Newest report first. Each link opens the page for that identifier, with its reports, scam types and dates."
+            ? <T en="Newest report first. Each link opens the page for that identifier, with its reports, scam types and dates." ms="Laporan terbaru dahulu. Setiap pautan membuka halaman sendiri dengan laporan, jenis scam dan tarikhnya." />
             : readFailed
-            ? "The list could not be loaded just now. Please try again shortly, or use the search."
-            : "Nothing reported of this type yet."}
+            ? <T en="The list could not be loaded just now. Please try again shortly, or use the search." ms="Senarai tidak dapat dimuatkan sekarang. Cuba lagi sebentar lagi, atau gunakan semakan." />
+            : <T en="Nothing reported of this type yet." ms="Belum ada laporan untuk jenis ini." />}
         </p>
 
         <div className="flex flex-wrap gap-3 mb-8">
@@ -95,7 +96,7 @@ export async function TypeIndexView({ type, pageNumber }: { type: string; pageNu
             className="inline-flex items-center gap-2 h-11 px-5 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90"
           >
             <Search className="h-4 w-4" />
-            Semak / Check
+            <T en="Check" ms="Semak" />
           </Link>
           {landing && (
             <Link

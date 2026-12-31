@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { T } from "@/components/i18n/t";
 import { HeatBadge } from "@/components/leaderboard/heat-badge";
 import { IdentifierText } from "@/components/leaderboard/identifier-text";
 import { EntryStory } from "@/components/leaderboard/entry-story";
 import { ShareControl } from "@/components/leaderboard/share-control";
 import { AgreedNameLine } from "@/components/leaderboard/agreed-name";
+import { checkTypeLabel } from "@/lib/utils/check-url";
 import {
   formatReportDate,
   scamTypeShortLabel,
@@ -22,13 +24,14 @@ export const FOCUS_RING =
 /** The ranked list: an ordered list of cards, so it reads at 360px wide. */
 export function LeaderboardList({
   entries,
-  label,
+  labelledBy,
 }: {
   entries: LeaderboardEntry[];
-  label: string;
+  /** id of the heading that names the list. */
+  labelledBy: string;
 }) {
   return (
-    <ol role="list" aria-label={label} className="space-y-3">
+    <ol role="list" aria-labelledby={labelledBy} className="space-y-3">
       {entries.map((e) => (
         <li key={`${e.checkType}:${e.canonical}`} className="rounded-lg border bg-card p-4">
           <div className="flex items-start gap-3">
@@ -47,7 +50,7 @@ export function LeaderboardList({
                   >
                     <IdentifierText type={e.checkType} value={e.display} />
                   </Link>
-                  <HeatBadge level={e.heatLevel} />
+                  <T en={<HeatBadge level={e.heatLevel} />} ms={<HeatBadge level={e.heatLevel} lang="ms" />} />
                 </div>
                 <ShareControl
                   checkType={e.checkType}
@@ -62,28 +65,33 @@ export function LeaderboardList({
               </div>
               <AgreedNameLine name={e.agreedName} className="mt-1.5" />
               <p className="mt-1 text-xs text-muted-foreground">
-                {e.typeLabel} · Reported as: {scamTypeList(e.scamTypes)}
+                <T
+                  en={`${e.typeLabel} · Reported as: ${scamTypeList(e.scamTypes)}`}
+                  ms={`${checkTypeLabel(e.checkType, "ms")} · Dilaporkan sebagai: ${scamTypeList(e.scamTypes, "ms")}`}
+                />
               </p>
               <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
                 <div>
-                  <dt className="text-xs text-muted-foreground">Separate sources</dt>
+                  <dt className="text-xs text-muted-foreground"><T en="Separate sources" ms="Sumber berasingan" /></dt>
                   <dd className="font-semibold tabular-nums">{e.distinctSources}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-muted-foreground">Reports</dt>
+                  <dt className="text-xs text-muted-foreground"><T en="Reports" ms="Laporan" /></dt>
                   <dd className="font-semibold tabular-nums">{e.totalReports}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-muted-foreground">With evidence</dt>
+                  <dt className="text-xs text-muted-foreground"><T en="With evidence" ms="Ada bukti" /></dt>
                   <dd className="font-semibold tabular-nums">{e.evidenceReports}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-muted-foreground">Last reported</dt>
+                  <dt className="text-xs text-muted-foreground"><T en="Last reported" ms="Laporan terakhir" /></dt>
                   <dd className="font-semibold">
                     {e.lastReported ? (
-                      <time dateTime={e.lastReported}>{formatReportDate(e.lastReported)}</time>
+                      <time dateTime={e.lastReported}>
+                        <T en={formatReportDate(e.lastReported)} ms={formatReportDate(e.lastReported, "ms")} />
+                      </time>
                     ) : (
-                      "Not known"
+                      <T en="Not known" ms="Tidak diketahui" />
                     )}
                   </dd>
                 </div>

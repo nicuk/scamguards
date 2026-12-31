@@ -35,7 +35,7 @@ export async function SponsoredProjectsSection({
 
   if (placement === "inline") {
     return (
-      <aside aria-label="Sponsored projects" className={className}>
+      <aside aria-label="Projek ditaja / Sponsored projects" className={className}>
         <SponsorSlots sponsors={sponsors} minBid={minBid} reach={reach} />
       </aside>
     );
@@ -44,7 +44,7 @@ export async function SponsoredProjectsSection({
   return (
     <section
       id="sponsored-projects"
-      aria-label="Sponsored projects"
+      aria-label="Projek ditaja / Sponsored projects"
       className={`py-8 sm:py-10 ${className}`}
     >
       <div className="container mx-auto px-4">

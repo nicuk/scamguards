@@ -6,7 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { DATA_POINT_TYPES, DataPointType } from "@/lib/constants";
+import type { DataPointType } from "@/lib/constants";
+import { errorMessage } from "@/lib/error-messages";
+import { dataPointLabel } from "@/lib/labels";
+import { useLanguage } from "@/lib/language-context";
+import { scamTypeShortLabel } from "@/lib/scam-type-labels";
 
 interface ExtractedPoint {
   type: DataPointType;
@@ -20,6 +24,7 @@ interface SmartPasteProps {
 }
 
 export function SmartPaste({ onExtracted, onScamTypeDetected }: SmartPasteProps) {
+  const { lang, tr } = useLanguage();
   const [text, setText] = useState("");
   const [isExtracting, setIsExtracting] = useState(false);
   const [extractedPoints, setExtractedPoints] = useState<ExtractedPoint[]>([]);
@@ -29,7 +34,7 @@ export function SmartPaste({ onExtracted, onScamTypeDetected }: SmartPasteProps)
 
   const handleExtract = async () => {
     if (!text.trim()) {
-      setError("Please paste a message first.");
+      setError(tr("Please paste a message first.", "Sila tampal mesej dahulu."));
       return;
     }
 
@@ -59,7 +64,7 @@ export function SmartPaste({ onExtracted, onScamTypeDetected }: SmartPasteProps)
         onScamTypeDetected(data.suggestedScamType);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to extract data");
+      setError(errorMessage(err instanceof Error ? err.message : "Failed to extract data", lang));
     } finally {
       setIsExtracting(false);
     }
@@ -90,21 +95,27 @@ export function SmartPaste({ onExtracted, onScamTypeDetected }: SmartPasteProps)
     <div className="space-y-4">
       <div className="flex items-center gap-2 mb-2">
         <Sparkles className="h-5 w-5 text-primary" />
-        <span className="font-medium">Paste a Message</span>
-        <Badge variant="secondary" className="text-xs">AI-Powered</Badge>
+        <span className="font-medium">{tr("Paste a Message", "Tampal Mesej")}</span>
+        <Badge variant="secondary" className="text-xs">{tr("AI-Powered", "Guna AI")}</Badge>
       </div>
 
       <p className="text-sm text-muted-foreground">
-        Paste any suspicious message or chat. AI will find the phone numbers, emails, and bank accounts in it — then check if they've been reported as a scammer.
+        {tr("Paste any suspicious message or chat. AI will find the phone numbers, emails, and bank accounts in it — then check if they've been reported as a scammer.", "Tampal mana-mana mesej atau chat yang mencurigakan. AI akan cari nombor telefon, e-mel dan akaun bank di dalamnya, kemudian anda boleh semak sama ada ia pernah dilaporkan.")}
       </p>
 
       <Textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder="Paste the suspicious message here...
+        placeholder={tr(
+          `Paste the suspicious message here...
 
 Example:
-'Hello, I am selling One Piece cards. Please transfer RM500 to my Maybank account 1234567890. Contact me at 012-345 6789 or email me at seller@email.com'"
+'Hello, I am selling One Piece cards. Please transfer RM500 to my Maybank account 1234567890. Contact me at 012-345 6789 or email me at seller@email.com'`,
+          `Tampal mesej yang mencurigakan di sini...
+
+Contoh:
+'Hai, saya jual kad One Piece. Sila transfer RM500 ke akaun Maybank saya 1234567890. WhatsApp saya di 012-345 6789 atau e-mel seller@email.com'`
+        )}
         rows={6}
         className="font-mono text-sm"
       />
@@ -125,12 +136,12 @@ Example:
         {isExtracting ? (
           <>
             <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-            Scanning your message...
+            {tr("Scanning your message...", "Sedang membaca mesej anda...")}
           </>
         ) : (
           <>
             <Sparkles className="h-4 w-4 mr-2" />
-            Scan This Message
+            {tr("Scan This Message", "Baca Mesej Ini")}
           </>
         )}
       </Button>
@@ -141,15 +152,17 @@ Example:
           <div className="flex items-center gap-2">
             <CheckCircle className="h-5 w-5 text-success" />
             <span className="font-medium">
-              Found {extractedPoints.length} contact detail{extractedPoints.length !== 1 ? "s" : ""}
+              {tr(
+                `Found ${extractedPoints.length} contact detail${extractedPoints.length !== 1 ? "s" : ""}`,
+                `${extractedPoints.length} maklumat dijumpai`
+              )}
             </span>
           </div>
 
           {suggestedScamType && (
             <div className="text-sm">
-              <span className="text-muted-foreground">Looks like a </span>
-              <Badge variant="outline">{suggestedScamType.replace(/_/g, " ")}</Badge>
-              <span className="text-muted-foreground"> scam</span>
+              <span className="text-muted-foreground">{tr("Looks like:", "Nampak seperti:")} </span>
+              <Badge variant="outline">{scamTypeShortLabel(suggestedScamType, lang)}</Badge>
             </div>
           )}
 
@@ -163,7 +176,7 @@ Example:
                   >
                     <div className="flex items-center gap-3">
                       <Badge variant="secondary" className="capitalize">
-                        {DATA_POINT_TYPES[point.type]}
+                        {dataPointLabel(point.type, lang)}
                       </Badge>
                       <span className="font-mono text-sm">{point.value}</span>
                     </div>
@@ -181,6 +194,7 @@ Example:
                         size="sm"
                         onClick={() => removePoint(index)}
                         className="h-6 w-6 p-0 text-muted-foreground hover:text-destructive"
+                        aria-label={tr("Remove", "Buang")}
                       >
                         ×
                       </Button>
@@ -192,20 +206,20 @@ Example:
               <div className="flex gap-2">
                 <Button type="button" onClick={handleConfirm} className="flex-1">
                   <CheckCircle className="h-4 w-4 mr-2" />
-                  Search for Reports
+                  {tr("Search for Reports", "Semak Laporan")}
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setShowResults(false)}
                 >
-                  Cancel
+                  {tr("Cancel", "Batal")}
                 </Button>
               </div>
             </>
           ) : (
             <p className="text-sm text-muted-foreground">
-              No contact details found in that message. Try pasting more of the conversation, or type them in yourself below.
+              {tr("No contact details found in that message. Try pasting more of the conversation, or type them in yourself below.", "Tiada maklumat dijumpai dalam mesej itu. Cuba tampal lebih banyak perbualan, atau isi sendiri di bawah.")}
             </p>
           )}
         </div>

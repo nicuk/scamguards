@@ -10,10 +10,13 @@ import { DataPointInput, type DataPointEntry } from "./data-point-input";
 import { SmartPaste } from "./smart-paste";
 import { validateDataPoint, detectInputType } from "@/lib/utils/validation";
 import type { DataPointType } from "@/lib/constants";
+import { errorMessage } from "@/lib/error-messages";
+import { useLanguage } from "@/lib/language-context";
 
 type InputMode = "smart" | "manual";
 
 export function SearchForm() {
+  const { lang, tr } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [mode, setMode] = useState<InputMode>("smart");
@@ -73,7 +76,7 @@ export function SearchForm() {
       
       const validation = validateDataPoint(dp.type, dp.value);
       if (!validation.valid) {
-        errors[dp.id] = validation.error || "Invalid value";
+        errors[dp.id] = errorMessage(validation.error || "Invalid value", lang);
       } else {
         validPoints.push(dp);
       }
@@ -85,7 +88,7 @@ export function SearchForm() {
     }
 
     if (validPoints.length === 0) {
-      setError("Please type in at least one detail to search.");
+      setError(tr("Please type in at least one detail to search.", "Sila isi sekurang-kurangnya satu maklumat untuk disemak."));
       return;
     }
 
@@ -102,7 +105,7 @@ export function SearchForm() {
 
       router.push(`/results?${searchParams.toString()}`);
     } catch (err) {
-      setError("Something went wrong. Please try again.");
+      setError(tr("Something went wrong. Please try again.", "Ada masalah. Sila cuba lagi."));
       setIsLoading(false);
     }
   };
@@ -118,20 +121,20 @@ export function SearchForm() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Search className="h-5 w-5" />
-          Enter the Details
+          {tr("Enter the Details", "Isi Maklumat")}
         </CardTitle>
         <CardDescription>
-          Type in a phone number, email, or bank account and we'll check if it's been reported as a scammer.
+          {tr("Type in a phone number, email, or bank account and we'll check if it's been reported as a scammer.", "Isi nombor telefon, e-mel atau akaun bank, dan kami akan semak sama ada ia pernah dilaporkan sebagai scammer.")}
         </CardDescription>
       </CardHeader>
       <CardContent>
         {/* How it works explanation */}
         <div className="mb-6 p-4 rounded-lg bg-muted/60 border text-sm space-y-2">
-          <p className="font-medium">What you'll see after checking:</p>
+          <p className="font-medium">{tr("What you'll see after checking:", "Apa yang anda akan lihat selepas menyemak:")}</p>
           <ul className="text-muted-foreground space-y-1">
-            <li className="flex items-start gap-2"><span className="mt-0.5 shrink-0">→</span><span>A risk score showing how likely this contact is a scammer.</span></li>
-            <li className="flex items-start gap-2"><span className="mt-0.5 shrink-0">→</span><span>How many times this number, email, or account has been reported.</span></li>
-            <li className="flex items-start gap-2"><span className="mt-0.5 shrink-0">→</span><span>The types of scams linked to it and any other accounts connected to the same scammer.</span></li>
+            <li className="flex items-start gap-2"><span className="mt-0.5 shrink-0">→</span><span>{tr("A risk score showing how likely this contact is a scammer.", "Skor risiko yang menunjukkan kemungkinan ia milik scammer.")}</span></li>
+            <li className="flex items-start gap-2"><span className="mt-0.5 shrink-0">→</span><span>{tr("How many times this number, email, or account has been reported.", "Berapa kali nombor, e-mel atau akaun itu dilaporkan.")}</span></li>
+            <li className="flex items-start gap-2"><span className="mt-0.5 shrink-0">→</span><span>{tr("The types of scams linked to it and any other accounts connected to the same scammer.", "Jenis scam yang dikaitkan dengannya, dan akaun lain yang dikaitkan dengan scammer yang sama.")}</span></li>
           </ul>
         </div>
 
@@ -147,7 +150,7 @@ export function SearchForm() {
             }`}
           >
             <Sparkles className="h-4 w-4" />
-            Paste a Message
+            {tr("Paste a Message", "Tampal Mesej")}
           </button>
           <button
             type="button"
@@ -159,7 +162,7 @@ export function SearchForm() {
             }`}
           >
             <List className="h-4 w-4" />
-            Type It In
+            {tr("Type It In", "Isi Sendiri")}
           </button>
         </div>
 
@@ -173,7 +176,7 @@ export function SearchForm() {
             </div>
             <div className="relative flex justify-center text-xs uppercase">
               <span className="bg-card px-2 text-muted-foreground">
-                or type it in below
+                {tr("or type it in below", "atau isi sendiri di bawah")}
               </span>
             </div>
           </div>
@@ -185,7 +188,7 @@ export function SearchForm() {
             <>
               <div className="space-y-2">
                 <label className="text-sm font-medium">
-                  {mode === "smart" ? "Or type it in below:" : "Details to check:"}
+                  {mode === "smart" ? tr("Or type it in below:", "Atau isi sendiri di bawah:") : tr("Details to check:", "Maklumat untuk disemak:")}
                 </label>
                 <DataPointInput
                   dataPoints={dataPoints}
@@ -209,24 +212,24 @@ export function SearchForm() {
                   {isLoading ? (
                     <>
                       <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Searching...
+                      {tr("Searching...", "Sedang menyemak...")}
                     </>
                   ) : (
                     <>
                       <Search className="h-4 w-4 mr-2" />
-                      Search
+                      {tr("Search", "Semak")}
                     </>
                   )}
                 </Button>
                 <Button type="button" variant="outline" onClick={handleReset}>
-                  Reset
+                  {tr("Reset", "Kosongkan")}
                 </Button>
               </div>
             </>
           )}
 
           <p className="text-xs text-muted-foreground text-center">
-            Results are based on community reports. Always use your own judgement too.
+            {tr("Results are based on community reports. Always use your own judgement too.", "Keputusan berdasarkan laporan komuniti. Sentiasa guna pertimbangan anda sendiri juga.")}
           </p>
         </form>
       </CardContent>

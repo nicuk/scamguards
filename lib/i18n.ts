@@ -74,8 +74,8 @@ export const translations = {
   ms: {
     // Header
     home: "Utama",
-    search: "Cari",
-    reportScam: "Lapor Penipuan",
+    search: "Semak",
+    reportScam: "Lapor Scam",
     howItWorks: "Cara Ia Berfungsi",
     checkNow: "Semak Sekarang (Percuma)",
     
@@ -83,10 +83,10 @@ export const translations = {
     tagline: "Pengesanan Penipuan AI",
     heroTitle: "Ini Penipu Ke?",
     heroTitleSub: "Semak nombor telefon atau akaun bank di Malaysia",
-    heroDescription: "Tampal nombor telefon, emel, atau akaun bank. AI kami semak serta-merta jika ia pernah dilaporkan sebagai penipuan.",
+    heroDescription: "Tampal nombor telefon, e-mel, atau akaun bank. AI kami semak serta-merta jika ia pernah dilaporkan sebagai penipuan.",
     
     // Buttons
-    reportNow: "Lapor Penipu",
+    reportNow: "Lapor Scammer",
     submitReport: "Hantar Laporan",
     searchButton: "Semak dengan AI",
     
@@ -112,11 +112,11 @@ export const translations = {
     howItWorksTitle: "Cara Ia Berfungsi",
     howItWorksDesc: "3 langkah mudah untuk semak jika seseorang itu penipu",
     step1Title: "Tampal",
-    step1Desc: "Salin & tampal nombor telefon, emel, atau akaun bank yang ingin disemak.",
+    step1Desc: "Salin & tampal nombor telefon, e-mel, atau akaun bank yang ingin disemak.",
     step2Title: "AI Imbas",
     step2Desc: "AI kami mencari laporan penipuan dan analisis corak serta-merta.",
     step3Title: "Dapat Jawapan",
-    step3Desc: "Lihat jika ia mencurigakan, selamat, atau tidak diketahui — dengan skor keyakinan.",
+    step3Desc: "Lihat jika ia mencurigakan, selamat atau tidak diketahui — dengan skor keyakinan.",
     
     // Submit Page
     submitTitle: "Lapor Penipuan",
@@ -142,30 +142,27 @@ export const translations = {
   },
 } as const;
 
-// Detect user's preferred language
-export function detectLanguage(): Language {
-  if (typeof window === "undefined") return "en";
-  
-  // Check localStorage first
-  const stored = localStorage.getItem("scamguard-lang");
-  if (stored === "en" || stored === "ms") return stored;
-  
-  // Check browser language
-  const browserLang = navigator.language.toLowerCase();
-  if (browserLang.startsWith("ms") || browserLang.startsWith("my")) {
-    return "ms";
+/** Shown to everyone who has not chosen a language. */
+export const DEFAULT_LANGUAGE: Language = "ms";
+
+const STORAGE_KEY = "scamguard-lang";
+
+/** The language picked with the language button, or null. */
+export function savedLanguage(): Language | null {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    return stored === "en" || stored === "ms" ? stored : null;
+  } catch (error) {
+    // Storage can be blocked by the browser; the default language still works
+    console.warn("could not read the saved language:", error);
+    return null;
   }
-  
-  return "en";
 }
 
-// Save language preference
 export function setLanguage(lang: Language): void {
-  if (typeof window === "undefined") return;
-  localStorage.setItem("scamguard-lang", lang);
-}
-
-// Get translation
-export function t(lang: Language, key: keyof typeof translations.en): string {
-  return translations[lang][key] || translations.en[key] || key;
+  try {
+    localStorage.setItem(STORAGE_KEY, lang);
+  } catch (error) {
+    console.warn("could not save the language:", error);
+  }
 }

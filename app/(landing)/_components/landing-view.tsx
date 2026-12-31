@@ -10,7 +10,8 @@ import {
   type LandingTable,
 } from "@/lib/landing-pages";
 import { NewestReported } from "@/components/reported-by-type";
-import { getRelatedLinksForLanding } from "@/lib/internal-links";
+import { getRelatedLinksForLanding, type InternalLink } from "@/lib/internal-links";
+import { T } from "@/components/i18n/t";
 import {
   SITE_URL,
   generateBreadcrumbSchema,
@@ -141,6 +142,26 @@ function LocaleBlock({
   );
 }
 
+function RelatedLinks({ links }: { links: InternalLink[] }) {
+  return (
+    <div className="space-y-3">
+      {links.map((link) => (
+        <Link
+          key={link.href}
+          href={link.href}
+          className="flex items-start gap-3 p-4 rounded-lg border hover:bg-muted/50 transition-colors"
+        >
+          <div className="flex-1">
+            <p className="font-medium mb-1">{link.title}</p>
+            <p className="text-sm text-muted-foreground">{link.description}</p>
+          </div>
+          <ArrowRight className="h-4 w-4 mt-1 text-muted-foreground flex-shrink-0" />
+        </Link>
+      ))}
+    </div>
+  );
+}
+
 /**
  * A bilingual landing page: Bahasa Melayu first (the searches these pages
  * answer are mostly in Malay), then the same content in English.
@@ -148,7 +169,6 @@ function LocaleBlock({
 export function LandingView({ slug }: { slug: string }) {
   const page = mustGet(slug);
   const url = `${SITE_URL}/${page.slug}`;
-  const related = getRelatedLinksForLanding(page.slug);
 
   const graph = generatePageGraphSchema(
     url,
@@ -177,7 +197,7 @@ export function LandingView({ slug }: { slug: string }) {
       <article className="container mx-auto px-4 py-12" data-page-lang="ms-MY">
         <div className="max-w-2xl mx-auto">
           <nav className="flex items-center gap-2 text-sm text-muted-foreground mb-8">
-            <Link href="/" className="hover:text-primary">Home</Link>
+            <Link href="/" className="hover:text-primary"><T en="Home" ms="Utama" /></Link>
             <span>/</span>
             <span className="text-foreground truncate">{page.linkTitle}</span>
           </nav>
@@ -187,7 +207,7 @@ export function LandingView({ slug }: { slug: string }) {
               Read in English
             </a>
             {" · "}
-            Updated{" "}
+            <T en="Updated" ms="Dikemas kini" />{" "}
             <time dateTime={page.updatedAt}>
               {new Date(page.updatedAt).toLocaleDateString("en-MY", {
                 year: "numeric",
@@ -205,14 +225,14 @@ export function LandingView({ slug }: { slug: string }) {
               className="flex items-center justify-center gap-2 h-12 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-all"
             >
               <Search className="h-5 w-5" />
-              Semak Sekarang / Check Now
+              <T en="Check Now" ms="Semak Sekarang" />
             </Link>
             <Link
               href="/submit"
               className="flex items-center justify-center gap-2 h-12 rounded-xl border-2 border-input bg-background font-semibold hover:bg-accent hover:text-accent-foreground transition-all"
             >
               <FileText className="h-5 w-5" />
-              Lapor Scammer / Report
+              <T en="Report a Scammer" ms="Lapor Scammer" />
             </Link>
           </div>
 
@@ -225,7 +245,7 @@ export function LandingView({ slug }: { slug: string }) {
           </div>
 
           <section className="mt-12 pt-8 border-t">
-            <h2 className="text-lg font-bold mb-3">{page.outsideHosts ? "Sumber / Sources" : "Sumber rasmi / Official sources"}</h2>
+            <h2 className="text-lg font-bold mb-3">{page.outsideHosts ? <T en="Sources" ms="Sumber" /> : <T en="Official sources" ms="Sumber rasmi" />}</h2>
             <ul className="space-y-2">
               {page.sources.map((source) => (
                 <li key={source.url}>
@@ -243,22 +263,11 @@ export function LandingView({ slug }: { slug: string }) {
           </section>
 
           <section className="mt-12 pt-8 border-t">
-            <h2 className="text-xl font-bold mb-4">Panduan berkaitan / Related guides</h2>
-            <div className="space-y-3">
-              {related.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="flex items-start gap-3 p-4 rounded-lg border hover:bg-muted/50 transition-colors"
-                >
-                  <div className="flex-1">
-                    <p className="font-medium mb-1">{link.title}</p>
-                    <p className="text-sm text-muted-foreground">{link.description}</p>
-                  </div>
-                  <ArrowRight className="h-4 w-4 mt-1 text-muted-foreground flex-shrink-0" />
-                </Link>
-              ))}
-            </div>
+            <h2 className="text-xl font-bold mb-4"><T en="Related guides" ms="Panduan berkaitan" /></h2>
+            <T
+              en={<RelatedLinks links={getRelatedLinksForLanding(page.slug, "en")} />}
+              ms={<RelatedLinks links={getRelatedLinksForLanding(page.slug, "ms")} />}
+            />
           </section>
         </div>
       </article>

@@ -1,5 +1,6 @@
 import { MetadataRoute } from "next";
 import { SCAM_TYPES } from "@/lib/scam-data";
+import { MALAY_GUIDES } from "@/lib/scam-data-ms";
 import { BLOG_POSTS } from "@/lib/blog-data";
 import { LANDING_PAGES } from "@/lib/landing-pages";
 import { SITE_URL } from "@/lib/seo-config";
@@ -20,6 +21,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return buildSitemap({
     siteUrl: SITE_URL,
     scamGuides: SCAM_TYPES,
+    malayGuides: MALAY_GUIDES,
     blogPosts: BLOG_POSTS,
     landingPages: LANDING_PAGES,
     checkPages: checkPages ?? [],

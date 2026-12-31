@@ -1,5 +1,6 @@
 "use client";
 
+import { checkTypeLabel } from "@/lib/utils/check-url";
 import Link from "next/link";
 import { ArrowRight, ListOrdered } from "lucide-react";
 import { HeatBadge } from "@/components/leaderboard/heat-badge";
@@ -80,7 +81,7 @@ export function MostReportedTop10View({ entries }: { entries: LeaderboardEntry[]
                   </Link>
                   <AgreedNameLine name={e.agreedName} className="mt-0.5" />
                   <p className="text-xs text-muted-foreground">
-                    {e.typeLabel} · {c.reporters(e.distinctSources)}
+                    {checkTypeLabel(e.checkType, lang)} · {c.reporters(e.distinctSources)}
                   </p>
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     {c.categories}: {scamTypeList(e.scamTypes, lang)}

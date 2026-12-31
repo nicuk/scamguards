@@ -1,6 +1,9 @@
 import { BLOG_POSTS, type BlogPost } from "@/lib/blog-data";
 import { SCAM_TYPES, type ScamType } from "@/lib/scam-data";
 import { LANDING_PAGES } from "@/lib/landing-pages";
+import { malayGuideFor } from "@/lib/scam-data-ms";
+import type { Language } from "@/lib/i18n";
+import { POST_TRANSLATIONS } from "@/lib/page-language";
 import { SCAM_TYPES as SCAM_TYPE_KEYS } from "@/lib/constants";
 
 // Google had crawled most blog posts and scam guides without indexing them
@@ -110,19 +113,46 @@ export const CHECK_INDEX_LINKS: Record<"phone" | "account" | "email", InternalLi
   },
 };
 
-function landingLink(slug: string): InternalLink {
-  const page = LANDING_PAGES.find((p) => p.slug === slug);
-  if (!page) throw new Error(`lib/internal-links.ts: unknown landing page "${slug}"`);
-  return { href: `/${page.slug}`, title: page.linkTitle, description: page.linkDescription };
+export const CHECK_INDEX_LINKS_MS: Record<"phone" | "account" | "email", InternalLink> = {
+  phone: {
+    href: "/check/phone",
+    title: "Nombor telefon yang dilaporkan",
+    description: "Setiap nombor telefon yang ada laporan aktif di ScamGuards, terbaru dahulu.",
+  },
+  account: {
+    href: "/check/account",
+    title: "Akaun bank yang dilaporkan",
+    description: "Setiap akaun bank yang ada laporan aktif di ScamGuards, terbaru dahulu.",
+  },
+  email: {
+    href: "/check/email",
+    title: "E-mel yang dilaporkan",
+    description: "Setiap alamat e-mel yang ada laporan aktif di ScamGuards, terbaru dahulu.",
+  },
+};
+
+function checkIndexLink(type: "phone" | "account" | "email", lang: Language): InternalLink {
+  return (lang === "ms" ? CHECK_INDEX_LINKS_MS : CHECK_INDEX_LINKS)[type];
 }
 
-function guideLink(slug: string): InternalLink {
+function landingLink(slug: string, lang: Language): InternalLink {
+  const page = LANDING_PAGES.find((p) => p.slug === slug);
+  if (!page) throw new Error(`lib/internal-links.ts: unknown landing page "${slug}"`);
+  return {
+    href: `/${page.slug}`,
+    title: page.linkTitle,
+    description: lang === "ms" ? page.linkDescriptionMs : page.linkDescription,
+  };
+}
+
+function guideLink(slug: string, lang: Language): InternalLink {
   const scam = SCAM_TYPES.find((s) => s.slug === slug);
   if (!scam) throw new Error(`lib/internal-links.ts: unknown scam guide "${slug}"`);
+  const guide = lang === "ms" ? malayGuideFor(scam) : scam;
   return {
-    href: `/scams/${scam.slug}`,
-    title: scam.ms ? `${scam.title} (${scam.ms.title})` : scam.title,
-    description: scam.metaDescription,
+    href: `${lang === "ms" ? "/ms" : ""}/scams/${scam.slug}`,
+    title: guide.title,
+    description: guide.metaDescription,
   };
 }
 
@@ -159,11 +189,24 @@ if (unknownSlugs.length > 0) {
   );
 }
 
-export function getBlogsForScam(scamSlug: string): BlogPost[] {
-  const slugs = SCAM_TO_BLOGS[scamSlug] ?? [];
-  return slugs
+/**
+ * Posts about a scam, those in the reader's language first. A Malay reader
+ * gets the Malay version of a post instead of the English one.
+ */
+export function getBlogsForScam(scamSlug: string, lang: Language): BlogPost[] {
+  const slugs = (SCAM_TO_BLOGS[scamSlug] ?? []).map((slug) =>
+    lang === "ms" ? POST_TRANSLATIONS[slug] ?? slug : slug
+  );
+  const posts = Array.from(new Set(slugs))
     .map((slug) => BLOG_POSTS.find((p) => p.slug === slug))
     .filter((p): p is BlogPost => Boolean(p));
+  return postsInLanguageOrder(posts, lang);
+}
+
+/** The same posts, those in the given language first, otherwise in the same order. */
+export function postsInLanguageOrder(posts: BlogPost[], lang: Language): BlogPost[] {
+  const inLanguage = (p: BlogPost) => (p.language === "ms") === (lang === "ms");
+  return [...posts.filter(inLanguage), ...posts.filter((p) => !inLanguage(p))];
 }
 
 export function getScamsForBlog(blogSlug: string): ScamType[] {
@@ -181,11 +224,11 @@ export function guidePathForScamTypeKey(key: string | null | undefined): string 
  * unknown-caller pages, plus the index of reported identifiers most relevant
  * to that scam.
  */
-export function getCheckLinksForScam(scamSlug: string): InternalLink[] {
+export function getCheckLinksForScam(scamSlug: string, lang: Language): InternalLink[] {
   const phoneFirst = ["macau-scam", "telegram-job-scam", "love-scam"].includes(scamSlug);
   const links = phoneFirst
-    ? [landingLink("nombor-tidak-dikenali"), landingLink("semak-akaun-bank-scammer"), CHECK_INDEX_LINKS.phone]
-    : [landingLink("semak-akaun-bank-scammer"), landingLink("nombor-tidak-dikenali"), CHECK_INDEX_LINKS.account];
+    ? [landingLink("nombor-tidak-dikenali", lang), landingLink("semak-akaun-bank-scammer", lang), checkIndexLink("phone", lang)]
+    : [landingLink("semak-akaun-bank-scammer", lang), landingLink("nombor-tidak-dikenali", lang), checkIndexLink("account", lang)];
   return links;
 }
 
@@ -210,25 +253,26 @@ if (unknownExtra.length > 0) {
   throw new Error(`lib/internal-links.ts BLOG_EXTRA_LINKS: unknown ${unknownExtra.join(", ")}`);
 }
 
-/** The check tools every blog post links to, plus any post-specific guides. */
+/** The check tools every blog post links to, plus any post-specific guides, in the post's language. */
 export function getLandingLinksForBlog(blogSlug: string): InternalLink[] {
+  const lang: Language = BM_BLOG_SLUGS.has(blogSlug) ? "ms" : "en";
   const extras = (BLOG_EXTRA_LINKS[blogSlug] ?? []).map((path) =>
-    path.startsWith("/scams/") ? guideLink(path.slice("/scams/".length)) : landingLink(path.slice(1))
+    path.startsWith("/scams/") ? guideLink(path.slice("/scams/".length), lang) : landingLink(path.slice(1), lang)
   );
   return [
-    landingLink("nombor-tidak-dikenali"),
-    landingLink("semak-akaun-bank-scammer"),
-    CHECK_INDEX_LINKS.phone,
+    landingLink("nombor-tidak-dikenali", lang),
+    landingLink("semak-akaun-bank-scammer", lang),
+    checkIndexLink("phone", lang),
     ...extras,
   ];
 }
 
 /** Links from a landing page to the other landing page and related guides. */
-export function getRelatedLinksForLanding(slug: string): InternalLink[] {
-  const others = LANDING_PAGES.filter((p) => p.slug !== slug).map((p) => landingLink(p.slug));
+export function getRelatedLinksForLanding(slug: string, lang: Language): InternalLink[] {
+  const others = LANDING_PAGES.filter((p) => p.slug !== slug).map((p) => landingLink(p.slug, lang));
   const guides =
     slug === "nombor-tidak-dikenali"
       ? ["macau-scam", "telegram-job-scam", "love-scam"]
       : ["loan-scam", "telegram-job-scam", "ecommerce-scam"];
-  return [...others, ...guides.map(guideLink)];
+  return [...others, ...guides.map((g) => guideLink(g, lang))];
 }

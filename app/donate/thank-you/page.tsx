@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { Heart, ArrowRight, Share2, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { T } from "@/components/i18n/t";
 
 export const metadata: Metadata = {
   title: "Thank You for Your Donation | ScamGuards Malaysia",
@@ -18,23 +19,21 @@ export default function ThankYouPage() {
         </div>
 
         <h1 className="text-3xl md:text-4xl font-bold mb-4">
-          Thank You! 🙏
+          <T en="Thank You! 🙏" ms="Terima Kasih! 🙏" />
         </h1>
 
         <p className="text-lg text-muted-foreground mb-2">
-          Your donation helps ScamGuards stay free for all Malaysians.
+          <T en="Your donation helps ScamGuards stay free for all Malaysians." ms="Sumbangan anda membantu ScamGuards kekal percuma untuk semua rakyat Malaysia." />
         </p>
 
         <p className="text-muted-foreground mb-8">
-          Because of people like you, we can keep the AI running, the database
-          growing, and more Malaysians protected from scammers.
+          <T en="Because of people like you, we can keep the AI running, the database growing, and more Malaysians protected from scammers." ms="Dengan bantuan orang seperti anda, kami boleh terus menjalankan AI, menambah pangkalan data dan melindungi lebih ramai rakyat Malaysia daripada scammer." />
         </p>
 
         <div className="space-y-3 mb-10">
-          <p className="text-sm font-medium">One more thing you can do to help:</p>
+          <p className="text-sm font-medium"><T en="One more thing you can do to help:" ms="Satu lagi cara anda boleh membantu:" /></p>
           <p className="text-sm text-muted-foreground">
-            Share ScamGuards with someone you care about. The more people who
-            check before they pay, the fewer victims there are.
+            <T en="Share ScamGuards with someone you care about. The more people who check before they pay, the fewer victims there are." ms="Kongsi ScamGuards dengan orang yang anda sayang. Lebih ramai orang menyemak sebelum bayar, lebih sedikit mangsa." />
           </p>
         </div>
 
@@ -42,12 +41,12 @@ export default function ThankYouPage() {
           <Button asChild size="lg">
             <Link href="/" className="inline-flex items-center gap-2">
               <Shield className="h-5 w-5" />
-              Back to Home
+              <T en="Back to Home" ms="Kembali ke Halaman Utama" />
             </Link>
           </Button>
           <Button asChild variant="outline" size="lg">
             <Link href="/search" className="inline-flex items-center gap-2">
-              Check Someone Now
+              <T en="Check Someone Now" ms="Semak Sekarang" />
               <ArrowRight className="h-4 w-4" />
             </Link>
           </Button>

@@ -103,13 +103,14 @@ export function formatIdentifierDisplay(
   }
 }
 
-export function checkTypeLabel(type: CheckType): string {
+export function checkTypeLabel(type: CheckType, lang: "en" | "ms" = "en"): string {
+  const ms = lang === "ms";
   switch (type) {
     case "phone":
-      return "Phone Number";
+      return ms ? "Nombor telefon" : "Phone Number";
     case "email":
-      return "Email Address";
+      return ms ? "Alamat e-mel" : "Email Address";
     case "account":
-      return "Bank Account";
+      return ms ? "Akaun bank" : "Bank Account";
   }
 }

@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { errorMessage } from "@/lib/error-messages";
+import { useLanguage } from "@/lib/language-context";
 
 type SponsorEnquiryDialogProps = {
   open: boolean;
@@ -21,6 +23,7 @@ export function SponsorEnquiryDialog({
   minBid: initialMinBid,
   topBid: initialTopBid,
 }: SponsorEnquiryDialogProps) {
+  const { lang, tr } = useLanguage();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -115,13 +118,13 @@ export function SponsorEnquiryDialog({
       const data = (await res.json()) as { error?: string };
 
       if (!res.ok) {
-        setError(data.error || "Something went wrong. Please try again.");
+        setError(errorMessage(data.error || "Something went wrong. Please try again.", lang));
         return;
       }
 
       setDone(true);
     } catch {
-      setError("Network error. Please try again.");
+      setError(tr("Network error. Please try again.", "Masalah sambungan. Sila cuba lagi."));
     } finally {
       setSubmitting(false);
     }
@@ -145,7 +148,7 @@ export function SponsorEnquiryDialog({
           type="button"
           onClick={onClose}
           className="absolute right-4 top-4 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-          aria-label="Close"
+          aria-label={tr("Close", "Tutup")}
         >
           <X className="h-4 w-4" />
         </button>
@@ -157,13 +160,16 @@ export function SponsorEnquiryDialog({
               id="sponsor-enquiry-title"
               className="text-lg font-semibold mb-2"
             >
-              Enquiry received
+              {tr("Enquiry received", "Pertanyaan diterima")}
             </h3>
             <p className="text-sm text-muted-foreground mb-6">
-              We&apos;ll be in touch by email shortly with the next steps.
+              {tr(
+                "We'll be in touch by email shortly with the next steps.",
+                "Kami akan menghubungi anda melalui e-mel tidak lama lagi."
+              )}
             </p>
             <Button onClick={onClose} className="w-full">
-              Close
+              {tr("Close", "Tutup")}
             </Button>
           </div>
         ) : (
@@ -172,17 +178,18 @@ export function SponsorEnquiryDialog({
               id="sponsor-enquiry-title"
               className="text-lg font-semibold pr-8"
             >
-              Sponsor a slot
+              {tr("Sponsor a slot", "Taja satu slot")}
             </h3>
             <p className="mt-1 mb-5 text-sm text-muted-foreground">
-              Three slots, ranked by bid. All three are taken right now, so $
-              {minBid} is the lowest bid that claims one — ${topSlotBid} takes
-              the top slot outright.
+              {tr(
+                `Three slots, ranked by bid. All three are taken right now, so $${minBid} is the lowest bid that claims one. $${topSlotBid} takes the top slot outright.`,
+                `Tiga slot, disusun mengikut bida. Ketiga-tiganya sudah diambil sekarang, jadi $${minBid} ialah bida terendah untuk mendapat satu slot. $${topSlotBid} terus mendapat slot teratas.`
+              )}
             </p>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <Label htmlFor="sponsor-name">Your name</Label>
+                <Label htmlFor="sponsor-name">{tr("Your name", "Nama anda")}</Label>
                 <Input
                   ref={firstFieldRef}
                   id="sponsor-name"
@@ -195,7 +202,7 @@ export function SponsorEnquiryDialog({
               </div>
 
               <div>
-                <Label htmlFor="sponsor-email">Email</Label>
+                <Label htmlFor="sponsor-email">{tr("Email", "E-mel")}</Label>
                 <Input
                   id="sponsor-email"
                   name="email"
@@ -208,7 +215,7 @@ export function SponsorEnquiryDialog({
               </div>
 
               <div>
-                <Label htmlFor="sponsor-website">Website to feature</Label>
+                <Label htmlFor="sponsor-website">{tr("Website to feature", "Laman web untuk dipaparkan")}</Label>
                 <Input
                   id="sponsor-website"
                   name="website"
@@ -220,7 +227,7 @@ export function SponsorEnquiryDialog({
               </div>
 
               <div>
-                <Label htmlFor="sponsor-bid">Your bid (USD)</Label>
+                <Label htmlFor="sponsor-bid">{tr("Your bid (USD)", "Bida anda (USD)")}</Label>
                 <Input
                   // Remount when the live floor arrives so the uncontrolled
                   // default follows it
@@ -235,19 +242,21 @@ export function SponsorEnquiryDialog({
                   className="mt-1.5"
                 />
                 <p className="mt-1.5 text-xs text-muted-foreground">
-                  ${minBid} minimum · bid ${topSlotBid} or more to take the top
-                  slot.
+                  {tr(
+                    `$${minBid} minimum · bid $${topSlotBid} or more to take the top slot.`,
+                    `Minimum $${minBid} · bida $${topSlotBid} atau lebih untuk slot teratas.`
+                  )}
                 </p>
               </div>
 
               <div>
-                <Label htmlFor="sponsor-message">Anything else? (optional)</Label>
+                <Label htmlFor="sponsor-message">{tr("Anything else? (optional)", "Ada apa-apa lagi? (pilihan)")}</Label>
                 <Textarea
                   id="sponsor-message"
                   name="message"
                   maxLength={2000}
                   rows={3}
-                  placeholder="Tell us about your product"
+                  placeholder={tr("Tell us about your product", "Ceritakan tentang produk anda")}
                   className="mt-1.5"
                 />
               </div>
@@ -262,10 +271,10 @@ export function SponsorEnquiryDialog({
                 {submitting ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Sending…
+                    {tr("Sending…", "Sedang menghantar…")}
                   </>
                 ) : (
-                  "Send enquiry"
+                  tr("Send enquiry", "Hantar pertanyaan")
                 )}
               </Button>
             </form>
