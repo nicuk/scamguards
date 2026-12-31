@@ -1,5 +1,7 @@
 import type { Language } from "@/lib/i18n";
+import { QWEN_CHAT_URL } from "@/lib/ai/qwen";
 import { dataPointLabel } from "@/lib/labels";
+import { scamTypeShortLabel } from "@/lib/scam-type-labels";
 
 export interface AnalysisResult {
   status: "suspicious" | "no_known_info" | "clear";
@@ -10,11 +12,6 @@ export interface AnalysisResult {
     factor: string;
     impact: "positive" | "negative" | "neutral";
   }[];
-}
-
-export interface SearchInput {
-  type: string;
-  value: string;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -38,64 +35,91 @@ function reportFacts(matchedReports: MatchedReport[]) {
   };
 }
 
-/**
- * Call Qwen API via DashScope for analysis
- */
+/** How long to wait for the AI sentence before showing the standard one. */
+const SUMMARY_TIMEOUT_MS = 6000;
+
+/** One plain-text answer from Qwen. Throws when there is none. */
 async function callQwen(prompt: string): Promise<string> {
   const apiKey = process.env.DASHSCOPE_API_KEY;
-  
   if (!apiKey) {
     throw new Error("DASHSCOPE_API_KEY is not configured");
   }
 
-  const response = await fetch(
-    "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: "qwen-turbo",
-        messages: [
-          {
-            role: "system",
-            content: `You are a fraud risk analyst for ScamGuards Malaysia. Analyze search results and provide risk assessments.
-
-IMPORTANT GUIDELINES:
-- Use neutral, non-accusatory language
-- State facts, not accusations
-- "Suspicious" means matching reports exist, not confirmed fraud
-- Always explain the factors that influenced your assessment
-- Be helpful but cautious`,
-          },
-          {
-            role: "user",
-            content: prompt,
-          },
-        ],
-        temperature: 0.3,
-        max_tokens: 500,
-      }),
-    }
-  );
+  const response = await fetch(QWEN_CHAT_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: "qwen-plus",
+      messages: [
+        {
+          role: "system",
+          content: `You write one short summary for ScamGuards Malaysia, a site where people report suspected scammers.
+- Use only the facts you are given. Do not add numbers, dates or details.
+- Reports are not proof. Never say that someone is a scammer, and never say that they are safe.
+- Use plain, neutral words.
+- Reply with the summary only: 1 or 2 sentences, no heading, no quotation marks, no Markdown.`,
+        },
+        { role: "user", content: prompt },
+      ],
+      temperature: 0.3,
+      max_tokens: 200,
+    }),
+    signal: AbortSignal.timeout(SUMMARY_TIMEOUT_MS),
+  });
 
   if (!response.ok) {
-    const error = await response.text();
-    console.error("Qwen API error:", error);
+    console.error("Qwen API error:", await response.text());
     throw new Error(`Qwen API error: ${response.status}`);
   }
 
   const data = await response.json();
-  return data.choices[0]?.message?.content || "";
+  return data.choices?.[0]?.message?.content ?? "";
 }
 
 /**
- * Analyze search results using Qwen AI
+ * The AI's sentence when it is fit to show, else null. It is written about a
+ * reported person, so it is refused when it is empty or long, uses a number
+ * we did not give it, calls someone a scammer, or calls them safe.
+ */
+export function usableSummary(text: string, facts: string): string | null {
+  const summary = text.trim().replace(/\s+/g, " ");
+  if (!summary || summary.length > 400) return null;
+  const given = new Set(facts.match(/\d+/g) ?? []);
+  if ((summary.match(/\d+/g) ?? []).some((n) => !given.has(n))) return null;
+  if (/\b(is|are|ialah|adalah|seorang) (an? |the )?(\w+ )?(scammers?|fraudsters?|penipu)\b/i.test(summary)) return null;
+  if (/\b(safe|trustworthy|legitimate|selamat|sah|dipercayai)\b/i.test(summary)) return null;
+  return summary;
+}
+
+/**
+ * What the AI is told: our own counts, and nothing a visitor or a reporter
+ * typed. The results page takes its search from the link, so text from there
+ * could otherwise tell the AI what to write.
+ */
+function summaryFacts(matchedReports: MatchedReport[], trust: SearchTrustContext): string {
+  const { evidenceCount, moderatorVerifiedCount, disputedCount } = reportFacts(matchedReports);
+  const kinds = Array.from(new Set(matchedReports.map((r) => scamTypeShortLabel(r.scam_type, "en"))));
+  return [
+    `Reports that mention what was searched: ${matchedReports.length}`,
+    trust.distinctSources > 0 && `Separate reporters: ${trust.distinctSources}`,
+    `Kinds of scam reported: ${kinds.join(", ")}`,
+    moderatorVerifiedCount > 0 && `Reports checked by a moderator: ${moderatorVerifiedCount}`,
+    evidenceCount > 0 && `Reports with a file attached that nobody has reviewed: ${evidenceCount}`,
+    disputedCount > 0 && `Reports a moderator found may be wrong after a dispute: ${disputedCount}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+/**
+ * The verdict, the percentage and the reasons come from fixed rules over the
+ * reports. The AI only writes the summary sentence, and the standard sentence
+ * is shown when it cannot.
  */
 export async function analyzeSearchResults(
-  inputs: SearchInput[],
   matchedReports: MatchedReport[],
   trust: SearchTrustContext = { distinctSources: 0 },
   lang: Language = "en"
@@ -120,83 +144,23 @@ export async function analyzeSearchResults(
     };
   }
 
-  // Build prompt with context
-  const inputSummary = inputs
-    .map((i) => `- ${i.type}: ${i.value}`)
-    .join("\n");
-
-  const matchSummary = matchedReports
-    .map((r, idx) => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const points = r.matched_points.map((p: any) => p.type).join(", ");
-      const verified = r.is_verified ? "(checked by a moderator)" : "(not checked by a moderator)";
-      const evidence = r.evidence_url ? "(evidence file attached, not reviewed)" : "";
-      const disputed = r.is_disputed ? "(a moderator upheld a dispute against this report)" : "";
-      return `${idx + 1}. Scam type: ${r.scam_type} ${verified} ${evidence} ${disputed}\n   Matched: ${points}\n   Date: ${new Date(r.created_at).toLocaleDateString()}`;
-    })
-    .join("\n");
-
-  const { evidenceCount, moderatorVerifiedCount, disputedCount } =
-    reportFacts(matchedReports);
-
-  const prompt = `Analyze these search results and provide a fraud risk assessment.
-
-USER SEARCHED FOR:
-${inputSummary}
-
-DATABASE MATCHES FOUND: ${matchedReports.length} report(s)
-${matchSummary}
-
-ADDITIONAL CONTEXT:
-- Separate reporters (for the most-reported detail): ${trust.distinctSources}
-  (several reports from one reporter count once; weigh this more than the number of reports)
-- Reports with an evidence file attached (not reviewed by anyone): ${evidenceCount}
-- Reports checked and verified by a moderator: ${moderatorVerifiedCount}
-- Reports where a moderator upheld a dispute (the reported party showed it may be wrong): ${disputedCount}
-
-${tr("", "Write the summary and every factor in simple Bahasa Melayu as used in Malaysia. Keep the JSON keys and the status and impact values in English.\n\n")}Respond in JSON format only:
-{
-  "status": "suspicious" | "no_known_info" | "clear",
-  "confidence": 0-100,
-  "summary": "1-2 sentence factual explanation",
-  "matched_fields": ["list of matched data types"],
-  "factors": [
-    {"factor": "description of factor", "impact": "positive" | "negative" | "neutral"}
-  ]
-}`;
-
+  const analysis = ruleBasedAnalysis(matchedReports, trust, tr);
+  const facts = summaryFacts(matchedReports, trust);
   try {
-    const response = await callQwen(prompt);
-    
-    // Parse JSON from response
-    const jsonMatch = response.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) {
-      throw new Error("Could not parse JSON from response");
-    }
-    
-    const result = JSON.parse(jsonMatch[0]) as AnalysisResult;
-    
-    // Ensure valid status
-    if (!["suspicious", "no_known_info", "clear"].includes(result.status)) {
-      result.status = matchedReports.length > 0 ? "suspicious" : "no_known_info";
-    }
-    
-    // Ensure confidence is in range
-    result.confidence = Math.max(0, Math.min(100, result.confidence));
-    
-    return result;
+    const written = await callQwen(
+      `${facts}\n\nWrite the summary in ${tr("English", "simple Bahasa Melayu as used in Malaysia")}. End by telling the reader to be careful.`
+    );
+    const summary = usableSummary(written, facts);
+    if (!summary) throw new Error(`AI summary refused: ${written.slice(0, 200)}`);
+    return { ...analysis, summary };
   } catch (error) {
-    console.error("Analysis error:", error);
-    
-    // Fallback to rule-based analysis
-    return fallbackAnalysis(matchedReports, trust, tr);
+    console.error("Standard summary shown, AI summary failed:", error);
+    return analysis;
   }
 }
 
-/**
- * Fallback rule-based analysis if AI fails
- */
-function fallbackAnalysis(
+/** Status, percentage, reasons and the standard summary, from the reports alone. */
+function ruleBasedAnalysis(
   matchedReports: MatchedReport[],
   trust: SearchTrustContext,
   tr: (en: string, ms: string) => string
