@@ -58,8 +58,8 @@ describe("about, contact and privacy", () => {
 // dropped from the policy while the code still uses it, the row fails too.
 describe("the privacy policy matches the code", () => {
   it.each([
-    ["Alibaba Cloud", "lib/ai/extract.ts", /dashscope/],
-    ["Alibaba Cloud", "lib/ai/analyze.ts", /\$\{i\.type\}: \$\{i\.value\}/],
+    ["Alibaba Cloud", "lib/ai/extract.ts", /QWEN_CHAT_URL/],
+    ["Alibaba Cloud", "lib/ai/analyze.ts", /QWEN_CHAT_URL/],
     ["Google Analytics", "components/analytics.tsx", /googletagmanager/],
     ["Slack", "app/api/sponsors/enquiry/route.ts", /slack/i],
     ["**Vercel** ", "app/layout.tsx", /@vercel\/analytics/],

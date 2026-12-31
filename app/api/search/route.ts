@@ -147,9 +147,8 @@ export async function POST(request: NextRequest) {
     const heatLevel = heatLevelFor(uniqueReporters);
     const confidenceScore = confidenceFor(uniqueReporters);
 
-    // Analyze with AI
+    // Verdict by rule, summary sentence by AI
     const analysis = await analyzeSearchResults(
-      inputs,
       matchedReports,
       { distinctSources: uniqueReporters },
       lang

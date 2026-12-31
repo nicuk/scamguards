@@ -2,6 +2,7 @@
 // Persona: Empathetic Analyst who understands the full story
 // Now with multi-scammer detection!
 
+import { QWEN_CHAT_URL } from "@/lib/ai/qwen";
 import { DATA_POINT_TYPES, DataPointType, SCAM_TYPES, ScamType } from "@/lib/constants";
 
 export interface ExtractedReportData {
@@ -176,7 +177,7 @@ export async function analyzeReport(text: string): Promise<ExtractedReportData> 
 
   try {
     const response = await fetch(
-      "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions",
+      QWEN_CHAT_URL,
       {
         method: "POST",
         headers: {
@@ -327,7 +328,7 @@ export async function analyzeReportBatch(text: string): Promise<AnalysisResult> 
 
   try {
     const response = await fetch(
-      "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions",
+      QWEN_CHAT_URL,
       {
         method: "POST",
         headers: {

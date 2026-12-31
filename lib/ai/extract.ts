@@ -1,6 +1,7 @@
 // AI-powered data extraction from unstructured text
 // Uses Qwen to identify phone numbers, emails, bank accounts, etc.
 
+import { QWEN_CHAT_URL } from "@/lib/ai/qwen";
 import { DATA_POINT_TYPES, DataPointType } from "@/lib/constants";
 
 export interface ExtractedDataPoint {
@@ -81,7 +82,7 @@ export async function extractDataPoints(text: string): Promise<ExtractionResult>
 
   try {
     const response = await fetch(
-      "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions",
+      QWEN_CHAT_URL,
       {
         method: "POST",
         headers: {

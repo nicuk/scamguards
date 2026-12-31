@@ -160,7 +160,7 @@ const PRIVACY: SitePage = {
   metaTitle: "Privacy Policy (Dasar Privasi) | ScamGuards",
   metaDescription:
     "What ScamGuards collects when you search, report or dispute, what becomes public, which companies process it, and how to ask for your data. Dasar privasi ScamGuards.",
-  updatedAt: "2026-12-15",
+  updatedAt: "2026-12-31",
   en: {
     h1: "Privacy policy",
     intro:
@@ -185,7 +185,7 @@ const PRIVACY: SitePage = {
         id: "ai",
         heading: "Text sent to an AI service",
         content:
-          "When you paste a message or a chat for us to pick out the details, that text is sent to **Alibaba Cloud's Qwen AI service**. When a search matches a report, the detail you searched for is sent there too, to write the summary. This means it is processed outside Malaysia. To avoid it when reporting, type the details into the form yourself instead of pasting the chat.",
+          "When you paste a message or a chat for us to pick out the details, that text is sent to **Alibaba Cloud's Qwen AI service**. This means it is processed outside Malaysia. When a search matches a report, only the number and kind of reports are sent there to write the summary, not what you searched for. To avoid it when reporting, type the details into the form yourself instead of pasting the chat.",
       },
       {
         heading: "Other companies that handle data for us",
@@ -232,7 +232,7 @@ const PRIVACY: SitePage = {
       {
         heading: "Teks yang dihantar kepada perkhidmatan AI",
         content:
-          "Apabila anda menampal mesej atau perbualan untuk kami cari butirannya, teks itu dihantar kepada **perkhidmatan AI Qwen oleh Alibaba Cloud**. Apabila carian sepadan dengan laporan, maklumat yang anda cari turut dihantar ke sana untuk menulis ringkasan. Ini bermakna ia diproses di luar Malaysia. Untuk mengelakkannya semasa melapor, taip butiran terus dalam borang dan jangan tampal perbualan.",
+          "Apabila anda menampal mesej atau perbualan untuk kami cari butirannya, teks itu dihantar kepada **perkhidmatan AI Qwen oleh Alibaba Cloud**. Ini bermakna ia diproses di luar Malaysia. Apabila carian sepadan dengan laporan, hanya bilangan dan jenis laporan dihantar ke sana untuk menulis ringkasan, bukan apa yang anda cari. Untuk mengelakkannya semasa melapor, taip butiran terus dalam borang dan jangan tampal perbualan.",
       },
       {
         heading: "Syarikat lain yang mengendalikan data untuk kami",
