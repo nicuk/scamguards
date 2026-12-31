@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY_TRUST,
   HEAT_THRESHOLDS,
-  confidenceFor,
   heatLabel,
   heatLevelFor,
   parseIdentifierTrust,
@@ -29,16 +28,6 @@ describe("heatLevelFor", () => {
 
   it("pins the thresholds", () => {
     expect(HEAT_THRESHOLDS).toEqual({ MEDIUM: 3, HIGH: 5, CRITICAL: 10 });
-  });
-});
-
-describe("confidenceFor", () => {
-  it("is 50 + 10 per source, capped at 100", () => {
-    expect(confidenceFor(0)).toBe(50);
-    expect(confidenceFor(1)).toBe(60);
-    expect(confidenceFor(5)).toBe(100);
-    expect(confidenceFor(40)).toBe(100);
-    expect(confidenceFor(-3)).toBe(50);
   });
 });
 

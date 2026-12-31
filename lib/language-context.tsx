@@ -18,8 +18,6 @@ type LanguageContextType = {
   t: (key: keyof typeof translations.en) => string;
   /** For text used in one place: the version for the language being shown. */
   tr: (en: string, ms: string) => string;
-  /** False until the visitor's saved language has been read. */
-  ready: boolean;
 };
 
 const htmlLang = (lang: Language) => (lang === "ms" ? "ms-MY" : "en-MY");
@@ -73,7 +71,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const tr = (en: string, ms: string) => (lang === "ms" ? ms : en);
 
   return (
-    <LanguageContext.Provider value={{ lang, setLang, t, tr, ready: mounted }}>
+    <LanguageContext.Provider value={{ lang, setLang, t, tr }}>
       <div className="min-h-screen flex flex-col" lang={htmlLang(lang)}>
         {children}
       </div>

@@ -185,7 +185,7 @@ const PRIVACY: SitePage = {
         id: "ai",
         heading: "Text sent to an AI service",
         content:
-          "When you paste a message or a chat for us to pick out the details, that text is sent to **Alibaba Cloud's Qwen AI service**. This means it is processed outside Malaysia. When a search matches a report, only the number and kind of reports are sent there to write the summary, not what you searched for. To avoid it when reporting, type the details into the form yourself instead of pasting the chat.",
+          "When you paste a message or a chat for us to pick out the details, that text is sent to **Alibaba Cloud's Qwen AI service**. This means it is processed outside Malaysia. Checking a number does not use it: that is a lookup in our own database. To avoid the AI service, type the details into the form yourself instead of pasting the message.",
       },
       {
         heading: "Other companies that handle data for us",
@@ -232,7 +232,7 @@ const PRIVACY: SitePage = {
       {
         heading: "Teks yang dihantar kepada perkhidmatan AI",
         content:
-          "Apabila anda menampal mesej atau perbualan untuk kami cari butirannya, teks itu dihantar kepada **perkhidmatan AI Qwen oleh Alibaba Cloud**. Ini bermakna ia diproses di luar Malaysia. Apabila carian sepadan dengan laporan, hanya bilangan dan jenis laporan dihantar ke sana untuk menulis ringkasan, bukan apa yang anda cari. Untuk mengelakkannya semasa melapor, taip butiran terus dalam borang dan jangan tampal perbualan.",
+          "Apabila anda menampal mesej atau perbualan untuk kami cari butirannya, teks itu dihantar kepada **perkhidmatan AI Qwen oleh Alibaba Cloud**. Ini bermakna ia diproses di luar Malaysia. Semakan nombor tidak menggunakannya: ia hanya carian dalam pangkalan data kami sendiri. Untuk mengelakkan perkhidmatan AI, taip butiran terus dalam borang dan jangan tampal mesej itu.",
       },
       {
         heading: "Syarikat lain yang mengendalikan data untuk kami",

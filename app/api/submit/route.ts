@@ -19,7 +19,6 @@ import {
 } from "@/lib/submission";
 import {
   EMPTY_TRUST,
-  confidenceFor,
   fetchIdentifierTrust,
   heatLevelFor,
   strongestTrust,
@@ -349,7 +348,6 @@ export async function POST(request: NextRequest) {
 
     const hasExistingReports = before.totalReports > 0;
     const heatLevel = heatLevelFor(after.distinctSources);
-    const confidenceScore = confidenceFor(after.distinctSources);
 
     // How complete the report is (lib/report-detail.ts), recorded for
     // measurement only. Status above was decided without it, and nothing
@@ -392,13 +390,6 @@ export async function POST(request: NextRequest) {
       if (error) console.log("Materialized view refresh skipped:", error.message);
     });
 
-    let message = "Thank you for being the first to report this scammer.";
-    if (before.distinctSources >= 2) {
-      message = `This scammer has already been reported by ${before.distinctSources} separate reporters. Your report adds to the evidence.`;
-    } else if (hasExistingReports) {
-      message = "This scammer has been reported before. Your report adds to the evidence.";
-    }
-
     return NextResponse.json({
       success: true,
       reportId,
@@ -408,9 +399,7 @@ export async function POST(request: NextRequest) {
         hasExistingReports,
         totalPreviousReports: before.totalReports,
         previousSources: before.distinctSources,
-        confidenceScore,
         heatLevel,
-        message,
         // Per detail sent. sourceCount is separate reporters from
         // get_identifier_trust; sourcesKnown is false when that lookup
         // failed, and then sourceCount (0) must not be shown to anyone.

@@ -7,12 +7,12 @@ import { Search, FileText, ArrowLeft, Loader2, AlertCircle, Phone, Mail, CreditC
 import { Button } from "@/components/ui/button";
 import { ResultCard } from "@/components/results/result-card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import type { AnalysisResult } from "@/lib/ai/analyze";
 import { ReportInvite } from "@/components/results/report-invite";
 import { buildReportInvite } from "@/lib/report-invite";
 import { searchIdType, trackEvent } from "@/lib/analytics";
 import { dataPointLabel } from "@/lib/labels";
 import { useLanguage } from "@/lib/language-context";
+import type { SearchResult } from "@/lib/search-result";
 
 const TYPE_ICONS: Record<string, typeof Phone> = {
   phone: Phone,
@@ -28,19 +28,8 @@ const TYPE_ICONS: Record<string, typeof Phone> = {
   company: Building2,
 };
 
-interface SearchResult {
-  analysis: AnalysisResult;
-  reportCount: number;
-  dateRange?: { earliest: string; latest: string };
-  evidenceCount?: number;
-  moderatorVerifiedCount?: number;
-  disputedCount?: number;
-  uniqueReporters?: number;
-  identifierCount?: number;
-}
-
 function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
-  const { lang, tr, ready } = useLanguage();
+  const { lang, tr } = useLanguage();
   const searchParams = useSearchParams();
   const [result, setResult] = useState<SearchResult | null>(null);
   const [searchedInputs, setSearchedInputs] = useState<{ type: string; value: string }[]>([]);
@@ -51,8 +40,6 @@ function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
   const trackedSearch = useRef<string | null>(null);
 
   useEffect(() => {
-    // Wait for the saved language, so the results are asked for only once
-    if (!ready) return;
     let stale = false;
     const fetchResults = async () => {
       try {
@@ -88,7 +75,7 @@ function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
         const response = await fetch("/api/search", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ inputs, lang }),
+          body: JSON.stringify({ inputs }),
         });
 
         if (!response.ok) {
@@ -113,7 +100,10 @@ function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
       } catch (err) {
         console.error("Search error:", err);
         if (stale) return;
-        setError(["Something went wrong. Please try again.", "Ada masalah. Sila cuba lagi."]);
+        setError([
+          "We could not check our reports just now. That does not mean there are none, so please try again.",
+          "Kami tidak dapat menyemak laporan kami sekarang. Itu tidak bermakna tiada laporan, jadi sila cuba lagi.",
+        ]);
       } finally {
         if (!stale) setIsLoading(false);
       }
@@ -123,8 +113,7 @@ function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
     return () => {
       stale = true;
     };
-    // The summary is written on the server, so a change of language asks again
-  }, [searchParams, lang, ready]);
+  }, [searchParams]);
 
   const invite = useMemo(
     () => (result ? buildReportInvite(searchedInputs, result.reportCount) : null),
@@ -197,16 +186,7 @@ function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
       {/* Nothing found: the invitation to report comes first */}
       {invite?.prominent && <ReportInvite invite={invite} className="mb-6" />}
 
-      <ResultCard
-        result={result.analysis}
-        reportCount={result.reportCount}
-        dateRange={result.dateRange}
-        evidenceCount={result.evidenceCount}
-        moderatorVerifiedCount={result.moderatorVerifiedCount}
-        disputedCount={result.disputedCount}
-        uniqueReporters={result.uniqueReporters}
-        identifierCount={result.identifierCount}
-      />
+      <ResultCard result={result} />
 
       {invite && !invite.prominent && <ReportInvite invite={invite} />}
 
@@ -231,11 +211,11 @@ function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
       </div>
 
       {/* Dispute Link */}
-      {result.analysis.status === "suspicious" && (
+      {result.reportCount > 0 && (
         <div className="mt-6 text-center">
           <p className="text-sm text-muted-foreground">
             {tr("Think this is wrong?", "Rasa ini salah?")}{" "}
-            <Link href="/dispute" className="text-primary hover:underline">
+            <Link href="/dispute" className="text-primary underline">
               {tr("Let us know", "Beritahu kami")}
             </Link>
           </p>

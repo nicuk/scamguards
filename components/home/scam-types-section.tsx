@@ -47,7 +47,7 @@ export function ScamTypesSection() {
           {/* Gold & Silver - PRIORITY #2 */}
           <Link href={localizedPath("/scams/gold-silver-scam", lang)} className="group block">
             <Card className="h-full bg-background border-2 border-amber-500/20 relative overflow-hidden transition-colors group-hover:border-amber-500/50">
-              <div className="absolute top-0 right-0 bg-amber-500 text-white text-xs px-2 py-1 rounded-bl">
+              <div className="absolute top-0 right-0 bg-amber-500 text-amber-950 text-xs px-2 py-1 rounded-bl">
                 {tr("Hot", "Popular")}
               </div>
               <CardHeader className="pb-2">

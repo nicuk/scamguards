@@ -56,7 +56,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaDescription:
       "Complete guide to spotting fake TCG sellers in Malaysia. Covers WhatsApp groups, Carousell, Facebook. Protect yourself from One Piece and Pokemon card scams.",
     publishedAt: "2025-03-15",
-    updatedAt: "2026-12-24",
+    updatedAt: "2026-12-31",
     readingTime: "5 min read",
     excerpt:
       "How to check a One Piece, Pokemon or Dragon Ball card seller before you pay, the red flags to look for, and what to do if the cards never arrive.",
@@ -81,7 +81,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "How to Protect Yourself",
         content:
-          "**Before paying anyone, do this:**\n\n1. Copy the seller's phone number or bank account number\n2. Paste it into ScamGuards (scamguards.app/search)\n3. Check if there are existing reports against them\n4. If clean, still use COD or platform-protected payment\n5. Ask for a video call showing the cards with your name on paper\n\nThis 10-second check could save you hundreds of ringgit.",
+          "**Before paying anyone, do this:**\n\n1. Copy the seller's phone number or bank account number\n2. Paste it into ScamGuards (scamguards.app/search)\n3. Check if there are existing reports against them\n4. If nothing comes up, still use COD or platform-protected payment\n5. Ask for a video call showing the cards with your name on paper\n\nThis 10-second check could save you hundreds of ringgit.",
       },
       {
         heading: "What to Do If You Got Scammed",
@@ -100,7 +100,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaDescription:
       "How to check a WhatsApp number in Malaysia before you pay, the signs of a scammer, how to report the number, and what to do first if you already paid.",
     publishedAt: "2025-03-16",
-    updatedAt: "2026-12-25",
+    updatedAt: "2026-12-31",
     readingTime: "5 min read",
     excerpt:
       "Check a WhatsApp number before you pay, spot the signs of a scam, and know who to call first if you already sent money.",
@@ -123,7 +123,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "How to Check a WhatsApp Number",
         content:
-          "The name and photo on WhatsApp are easy to fake. The number is often the one real detail you have.\n\n1. **Open the chat, tap the contact name and copy the number.**\n2. **Paste it into the [ScamGuards search](/search).** You see any reports: how many, from how many separate people, and the type of scam. You can also paste a whole message, and it finds the numbers and accounts in it.\n3. **Check it on PDRM's [Semak Mule](https://semakmule.rmp.gov.my/)**, which is built from police reports.\n4. **If they gave you a bank account, check that too:** [semak akaun bank scammer](/semak-akaun-bank-scammer).\n\nNothing found only means nobody has reported it there yet. Scammers change numbers often.",
+          "The name and photo on WhatsApp are easy to fake. The number is often the one real detail you have.\n\n1. **Open the chat, tap the contact name and copy the number.**\n2. **Paste it into the [ScamGuards search](/search).** You see any reports: how many, from how many separate sources, and the type of scam. You can also paste a whole message, and it finds the numbers and accounts in it.\n3. **Check it on PDRM's [Semak Mule](https://semakmule.rmp.gov.my/)**, which is built from police reports.\n4. **If they gave you a bank account, check that too:** [semak akaun bank scammer](/semak-akaun-bank-scammer).\n\nNothing found only means nobody has reported it there yet. Scammers change numbers often.",
       },
       {
         heading: "Signs You Are Talking to a WhatsApp Scammer",
@@ -646,7 +646,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaDescription:
       "Cara semak, check atau cek nombor telefon scammer di Malaysia secara percuma: ScamGuards, Semak Mule PDRM, Google dan Truecaller, langkah demi langkah.",
     publishedAt: "2026-04-14",
-    updatedAt: "2026-12-24",
+    updatedAt: "2026-12-31",
     readingTime: "6 min read",
     excerpt:
       "Nak semak kalau nombor telefon tu penipu? Ini 4 cara percuma untuk check nombor scammer di Malaysia — termasuk Semak Mule PDRM.",
@@ -672,7 +672,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Jawapan Ringkas: Cara Semak Nombor Telefon Scammer",
         content:
-          "Tampal nombor itu di [halaman semak ScamGuards](/search), dalam apa-apa format (012-345 6789, 0123456789 atau +60123456789). Jika ia pernah dilaporkan, anda akan nampak berapa laporan, berapa pelapor berasingan, jenis penipuan dan tarikh. Kemudian semak juga di [Semak Mule PDRM](https://semakmule.rmp.gov.my/). Kedua-duanya percuma.\n\n**In English:** to check a scam phone number in Malaysia, paste it into the [ScamGuards search](/search), then check it on PDRM's Semak Mule. Every reported number has its own page; browse them in the [list of reported phone numbers](/check/phone).",
+          "Tampal nombor itu di [halaman semak ScamGuards](/search), dalam apa-apa format (012-345 6789, 0123456789 atau +60123456789). Jika ia pernah dilaporkan, anda akan nampak berapa laporan, berapa sumber berasingan, jenis penipuan dan tarikh. Kemudian semak juga di [Semak Mule PDRM](https://semakmule.rmp.gov.my/). Kedua-duanya percuma.\n\n**In English:** to check a scam phone number in Malaysia, paste it into the [ScamGuards search](/search), then check it on PDRM's Semak Mule. Every reported number has its own page; browse them in the [list of reported phone numbers](/check/phone).",
       },
       {
         heading: "Kenapa Anda Perlu Semak Nombor Telefon Sebelum Bayar",
@@ -682,7 +682,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Cara 1: ScamGuards (Tak Perlu Daftar)",
         content:
-          "**Masa: 10 saat | Kos: Percuma | Perlu daftar: Tidak**\n\n1. Pergi ke **scamguards.app/search**\n2. Tampal nombor telefon yang anda nak semak\n3. Klik \"Semak Sekarang\"\n\nScamGuards akan mencari nombor itu dalam laporan yang dihantar pengguna dan yang disalin daripada senarai awam, dan tunjukkan berapa laporan, berapa pelapor berasingan serta jenis penipuan.\n\n**Kelebihan:** Nombor telefon, akaun bank dan emel dalam satu carian. Setiap yang dilaporkan ada halaman sendiri.\n\n**Had:** Pangkalan data kami masih kecil dan laporan tidak disahkan satu per satu. Tiada rekod tidak bermakna nombor itu selamat.\n\n**Bila guna:** Sebelum anda bayar sesiapa yang anda jumpa online — penjual WhatsApp, Carousell, Facebook Marketplace, atau sesiapa yang minta transfer bank.",
+          "**Masa: 10 saat | Kos: Percuma | Perlu daftar: Tidak**\n\n1. Buka **scamguards.app**\n2. Tampal nombor telefon yang anda nak semak di kotak carian\n3. Tekan **Semak** (ikon kanta pembesar di telefon)\n\nScamGuards akan mencari nombor itu dalam laporan yang dihantar pengguna dan yang disalin daripada senarai awam, dan tunjukkan berapa laporan, berapa sumber berasingan serta jenis penipuan.\n\n**Kelebihan:** Nombor telefon, akaun bank dan emel dalam satu carian. Setiap yang dilaporkan ada halaman sendiri.\n\n**Had:** Pangkalan data kami masih kecil dan laporan tidak disahkan satu per satu. Tiada rekod tidak bermakna nombor itu selamat.\n\n**Bila guna:** Sebelum anda bayar sesiapa yang anda jumpa online — penjual WhatsApp, Carousell, Facebook Marketplace, atau sesiapa yang minta transfer bank.",
       },
       {
         heading: "Cara 2: Semak Mule PDRM (Rasmi Kerajaan)",
@@ -702,7 +702,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Cara Terbaik: Guna Lebih Daripada Satu Kaedah",
         content:
-          "Tiada satu kaedah yang sempurna. Setiap satu merangkumi aspek yang berbeza:\n\n- **ScamGuards**: Laporan pengguna dan senarai awam\n- **Semak Mule**: Kes rasmi yang dilaporkan kepada polis\n- **Google**: Seluruh internet\n- **Truecaller/GetContact**: Label daripada pengguna lain\n\n**Cadangan terbaik:** Semak di ScamGuards dan di Semak Mule, kerana kedua-duanya memegang laporan yang berbeza. Lihat [perbandingan Semak Mule, ScamGuards, PenipuMY dan Whoscall](/semak-mule-vs-scamguards).\n\n**Kalau nombor bersih di semua platform — masih berhati-hati.** Penipu sering guna nombor baru. Guna COD atau bayar melalui checkout platform bila boleh.",
+          "Tiada satu kaedah yang sempurna. Setiap satu merangkumi aspek yang berbeza:\n\n- **ScamGuards**: Laporan pengguna dan senarai awam\n- **Semak Mule**: Kes rasmi yang dilaporkan kepada polis\n- **Google**: Seluruh internet\n- **Truecaller/GetContact**: Label daripada pengguna lain\n\n**Cadangan terbaik:** Semak di ScamGuards dan di Semak Mule, kerana kedua-duanya memegang laporan yang berbeza. Mahu semak di tempat lain juga? Lihat [laman semak scammer selain Semak Mule](/semak-mule-vs-scamguards).\n\n**Tiada rekod di mana-mana? Masih berhati-hati.** Penipu sering guna nombor baru. Guna COD atau bayar melalui checkout platform bila boleh.",
       },
       {
         heading: "Apa Nak Buat Kalau Nombor Itu Memang Penipu?",
@@ -724,7 +724,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaDescription:
       "Tanda-tanda love scam di Malaysia, cara semak nombor dan gambar profil penipu cinta, dan langkah lapor jika anda sudah menghantar wang.",
     publishedAt: "2026-04-14",
-    updatedAt: "2026-12-24",
+    updatedAt: "2026-12-31",
     readingTime: "7 min read",
     excerpt:
       "Tanda-tanda utama love scam, cara untuk semak, dan apa nak buat kalau anda atau orang yang anda sayang terlibat.",
@@ -759,7 +759,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Cara Semak Kalau Seseorang Itu Penipu Cinta",
         content:
-          "**Semak nombor telefon mereka:**\n- Pergi ke **scamguards.app/search** dan tampal nombor telefon, emel, atau mana-mana butiran yang mereka berikan. AI akan tunjukkan jika nombor itu pernah dilaporkan.\n\n**Reverse image search gambar profil:**\n- Simpan gambar profil mereka\n- Pergi ke **images.google.com** → klik ikon kamera → muat naik gambar\n- Jika gambar yang sama muncul di profil lain dengan nama berbeza, ia kemungkinan besar dicuri.\n\n**Semak konsistensi cerita:**\n- Catat butiran yang mereka kongsi (tempat kerja, universiti, kampung halaman)\n- Google butiran tersebut — adakah ia masuk akal?\n- Tanya soalan terperinci dan lihat jika jawapan berubah\n\n**Minta video call secara langsung:**\n- Bukan video yang dirakam. Video call langsung di mana anda boleh minta mereka melambai atau menunjukkan sesuatu.\n- Jika mereka sentiasa menolak video call selepas berminggu-minggu berhubung, itu red flag besar.",
+          "**Semak nombor telefon mereka:**\n- Pergi ke **scamguards.app/search** dan tampal nombor telefon, emel, atau mana-mana butiran yang mereka berikan. Anda akan nampak jika ia pernah dilaporkan.\n\n**Reverse image search gambar profil:**\n- Simpan gambar profil mereka\n- Pergi ke **images.google.com** → klik ikon kamera → muat naik gambar\n- Jika gambar yang sama muncul di profil lain dengan nama berbeza, ia kemungkinan besar dicuri.\n\n**Semak konsistensi cerita:**\n- Catat butiran yang mereka kongsi (tempat kerja, universiti, kampung halaman)\n- Google butiran tersebut — adakah ia masuk akal?\n- Tanya soalan terperinci dan lihat jika jawapan berubah\n\n**Minta video call secara langsung:**\n- Bukan video yang dirakam. Video call langsung di mana anda boleh minta mereka melambai atau menunjukkan sesuatu.\n- Jika mereka sentiasa menolak video call selepas berminggu-minggu berhubung, itu red flag besar.",
       },
       {
         heading: "Apa Nak Buat Kalau Anda Sudah Menjadi Mangsa",
@@ -775,7 +775,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaDescription:
       "Angry at a scammer? Posting their photo can backfire. Freeze their money, put their number and bank account on record, and warn others in 3 simple steps.",
     publishedAt: "2026-09-15",
-    updatedAt: "2026-12-24",
+    updatedAt: "2026-12-31",
     readingTime: "7 min read",
     excerpt:
       "Posting a scammer's face and bank account online feels like justice, but it rarely stops them and can put you on the wrong side of Malaysia's doxxing law. Here's the revenge that works: three steps, mostly copy and paste.",
@@ -824,7 +824,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Step 2: Copy, paste, done. Put their details on record",
         content:
-          "Once the money side is moving, make sure the scammer's details are recorded where the next victim will actually look. You don't need to fill in a form field by field.\n\nGo to [scamguards.app/submit](/submit) and use **Tell My Story**. Paste the WhatsApp chat, the seller's post, or just describe what happened in your own words, then tap **Read My Story**. The AI reads it, writes a short summary, and picks out what it finds, such as the bank account, the WhatsApp number, the scam type and the platform. It shows you all of it before anything is sent. Remove anything wrong, then tap **Report This Scammer**. If it missed something, choose **Edit Before Reporting** and add it yourself.\n\nThe numbers, bank accounts and emails in your report are saved with it. When anyone later searches one of them on ScamGuards, your report comes up, and reported numbers and accounts get their own page on the site. That's the version of exposing a scammer that's still working long after a viral post has been buried, because the warning appears at the exact moment someone is about to transfer money.\n\nTwo things make your report count. **Write what happened and include every detail you have**: reports with a proper description, more than one detail and a specific scam type are published straight away, while very thin ones are held for review first. And it's fair both ways: anyone who believes they were reported by mistake can file a dispute, and ScamGuards presents reports as community information, not legal proof.\n\nHere's what it looks like on a phone. The number and account are masked examples, not a real person.",
+          "Once the money side is moving, make sure the scammer's details are recorded where the next victim will actually look. You don't need to fill in a form field by field.\n\nGo to [scamguards.app/submit](/submit) (tap **EN** at the top for English) and use **Tell My Story**. Paste the WhatsApp chat, the seller's post, or just describe what happened in your own words, then tap **Read My Story**. An AI service reads that text, so take out your own name and personal details first. It writes a short summary, and picks out what it finds, such as the bank account, the WhatsApp number, the scam type and the platform. It shows you all of it before anything is published. Remove anything wrong, then tap **Report This Scammer**. If it missed something, choose **Edit Before Reporting** and add it yourself.\n\nThe numbers, bank accounts and emails in your report are saved with it. When anyone later searches one of them on ScamGuards, your report comes up, and reported numbers and accounts get their own page on the site. That's the version of exposing a scammer that's still working long after a viral post has been buried, because the warning appears at the exact moment someone is about to transfer money.\n\nTwo things make your report count. **Write what happened and include every detail you have**: reports with a proper description, more than one detail and a specific scam type are published straight away, while very thin ones are held for review first. And it's fair both ways: anyone who believes they were reported by mistake can file a dispute, and ScamGuards presents reports as community information, not legal proof.\n\nHere's what it looks like on a phone. The number and account are masked examples, not a real person.",
         figures: [
           {
             src: "/blog/expose-scammer-malaysia/report-paste.webp",
@@ -836,7 +836,7 @@ export const BLOG_POSTS: BlogPost[] = [
           {
             src: "/blog/expose-scammer-malaysia/report-found.webp",
             alt: "ScamGuards showing Done! Here's what we found: an AI summary of the ticket scam, scam type E-commerce Scam, platform Facebook, and three details found: a masked bank account, a masked WhatsApp number and the Facebook group, with Report This Scammer and Edit Before Reporting buttons",
-            caption: "The AI finds the bank account and WhatsApp number for you. Nothing is sent until you tap Report This Scammer.",
+            caption: "The AI finds the bank account and WhatsApp number for you. Nothing is published until you tap Report This Scammer.",
             width: 672,
             height: 1404,
           },
@@ -888,7 +888,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaDescription:
       "Geram kena tipu? Viralkan gambar scammer boleh makan diri. Bekukan duit, simpan nombor dan akaun bank mereka dalam rekod, dan beri amaran dalam 3 langkah.",
     publishedAt: "2026-09-15",
-    updatedAt: "2026-12-24",
+    updatedAt: "2026-12-31",
     readingTime: "6 minit bacaan",
     excerpt:
       "Viralkan muka dan akaun bank scammer memang puas hati, tapi jarang hentikan mereka, malah boleh buat anda sendiri kena di bawah undang-undang doxxing. Ini cara balas yang betul: tiga langkah, kebanyakannya salin dan tampal.",
@@ -937,7 +937,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Langkah 2: Salin, tampal, siap. Simpan butiran mereka dalam rekod",
         content:
-          "Bila urusan duit sudah bergerak, pastikan butiran scammer direkodkan di tempat mangsa seterusnya betul-betul akan cari. Anda tak perlu isi borang satu per satu.\n\nPergi ke [scamguards.app/submit](/submit) dan guna **Tell My Story**. Tampal perbualan WhatsApp, post penjual, atau tulis sahaja apa yang berlaku dalam bahasa anda sendiri, kemudian tekan **Read My Story**. AI akan baca, tulis ringkasan pendek, dan keluarkan apa yang dijumpai, seperti akaun bank, nombor WhatsApp, jenis scam dan platform. Semuanya ditunjukkan kepada anda sebelum apa-apa dihantar. Buang yang salah, kemudian tekan **Report This Scammer**. Kalau ada yang tertinggal, pilih **Edit Before Reporting** dan tambah sendiri.\n\nNombor telefon, akaun bank dan emel dalam laporan anda disimpan bersama laporan itu. Bila sesiapa cari salah satu daripadanya di ScamGuards, laporan anda akan keluar, dan nombor serta akaun yang pernah dilaporkan mendapat halaman sendiri di laman ini. Inilah cara dedah scammer yang masih berkesan lama selepas post viral tenggelam, kerana amaran muncul tepat ketika seseorang hendak transfer duit.\n\nDua perkara buat laporan anda lebih bermakna. **Ceritakan apa yang berlaku dan masukkan semua butiran yang ada**: laporan yang ada penerangan, lebih daripada satu butiran dan jenis scam yang jelas diterbitkan terus, manakala laporan yang terlalu nipis disemak dahulu. Ia juga adil untuk semua pihak: sesiapa yang rasa dilaporkan secara salah boleh buat pertikaian, dan ScamGuards memaparkan laporan sebagai maklumat komuniti, bukan bukti undang-undang.\n\nBeginilah rupanya di telefon. Nombor dan akaun di bawah adalah contoh yang ditutup, bukan orang sebenar. Paparan borang di laman ini dalam Bahasa Inggeris.",
+          "Bila urusan duit sudah bergerak, pastikan butiran scammer direkodkan di tempat mangsa seterusnya betul-betul akan cari. Anda tak perlu isi borang satu per satu.\n\nPergi ke [scamguards.app/submit](/submit) dan guna **Cerita Saya**. Tampal perbualan WhatsApp, post penjual, atau tulis sahaja apa yang berlaku dalam bahasa anda sendiri, kemudian tekan **Baca Cerita Saya**. Teks itu dibaca oleh perkhidmatan AI, jadi padam nama dan butiran peribadi anda sendiri dahulu. AI akan tulis ringkasan pendek, dan keluarkan apa yang dijumpai, seperti akaun bank, nombor WhatsApp, jenis scam dan platform. Semuanya ditunjukkan kepada anda sebelum apa-apa diterbitkan. Buang yang salah, kemudian tekan **Lapor Scammer Ini**. Kalau ada yang tertinggal, pilih **Ubah Sebelum Lapor** dan tambah sendiri.\n\nNombor telefon, akaun bank dan emel dalam laporan anda disimpan bersama laporan itu. Bila sesiapa cari salah satu daripadanya di ScamGuards, laporan anda akan keluar, dan nombor serta akaun yang pernah dilaporkan mendapat halaman sendiri di laman ini. Inilah cara dedah scammer yang masih berkesan lama selepas post viral tenggelam, kerana amaran muncul tepat ketika seseorang hendak transfer duit.\n\nDua perkara buat laporan anda lebih bermakna. **Ceritakan apa yang berlaku dan masukkan semua butiran yang ada**: laporan yang ada penerangan, lebih daripada satu butiran dan jenis scam yang jelas diterbitkan terus, manakala laporan yang terlalu nipis disemak dahulu. Ia juga adil untuk semua pihak: sesiapa yang rasa dilaporkan secara salah boleh buat pertikaian, dan ScamGuards memaparkan laporan sebagai maklumat komuniti, bukan bukti undang-undang.\n\nBeginilah rupanya di telefon. Nombor dan akaun di bawah adalah contoh yang ditutup, bukan orang sebenar. Gambar ini menunjukkan paparan bahasa Inggeris: **Read My Story** ialah **Baca Cerita Saya**, dan **Report This Scammer** ialah **Lapor Scammer Ini**.",
         figures: [
           {
             src: "/blog/cara-dedah-scammer-malaysia/report-paste.webp",
@@ -949,7 +949,7 @@ export const BLOG_POSTS: BlogPost[] = [
           {
             src: "/blog/cara-dedah-scammer-malaysia/report-found.webp",
             alt: "ScamGuards memaparkan Done! Here's what we found: ringkasan AI tentang scam tiket, jenis E-commerce Scam, platform Facebook group, serta akaun bank dan nombor WhatsApp yang ditutup, dengan butang Report This Scammer dan Edit Before Reporting",
-            caption: "AI jumpa akaun bank dan nombor WhatsApp untuk anda. Tiada apa dihantar sehingga anda tekan Report This Scammer.",
+            caption: "AI jumpa akaun bank dan nombor WhatsApp untuk anda. Tiada apa diterbitkan sehingga anda tekan Report This Scammer.",
             width: 672,
             height: 1188,
           },
@@ -1001,7 +1001,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaDescription:
       "Lost money to a scam in Malaysia? Free help for what comes next: 997 runs 24/7, AKPK for debt, a free loan check, fake recovery offers and who to talk to.",
     publishedAt: "2026-09-15",
-    updatedAt: "2026-12-24",
+    updatedAt: "2026-12-31",
     readingTime: "7 min read",
     excerpt:
       "Stopping the money comes first. After that come the bills, the debt, fake \"we can get your money back\" offers, and the shame. This guide shows you where to get free help.",
@@ -1060,7 +1060,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "You Don't Have to Face This Alone",
         content:
-          "Many victims feel ashamed and keep quiet. In August 2026, a counsellor told The Star that shame and guilt stop some victims from reporting ([The Star](https://www.thestar.com.my/news/nation/2026/08/31/scams-that-steal-more-than-money)).\n\nScams are run by organised groups who are very good at tricking people. Being tricked by them does not mean you are foolish.\n\n**Free people to talk to:**\n- **Befrienders KL:** 03-7627 2929. Open 24 hours. Free and private ([Befrienders](https://www.befrienders.org.my/))\n- **Talian HEAL 15555:** the Ministry of Health's mental health line. 8am to midnight, every day ([The Star](https://www.thestar.com.my/news/nation/2026/07/09/malaysias-mental-health-helpline-received-more-than-230000-calls-since-launch-says-health-ministry))\n- **Talian Kasih 15999**, or WhatsApp 019-261 5999. Open 24 hours, for counselling and welfare help ([MyGOV](https://www.malaysia.gov.my/en/topics/talian-kasih-15999))\n\n**If you feel like ending your life,** call Befrienders now, or go to the nearest hospital emergency department.\n\n**How ScamGuards helps.** Your money may be gone. But the scammer may still be using the same phone number and bank account on other people. You can help stop that:\n1. Go to scamguards.app/submit and choose **Tell My Story**\n2. Paste your chat with the scammer, then press **Read My Story**. It picks out details like the phone number for you to check\n3. Press **Report This Scammer**. Nothing is sent until you do\n\nOnce your report is live, that number or account gets its own public page. The next person who searches for it will see your warning.",
+          "Many victims feel ashamed and keep quiet. In August 2026, a counsellor told The Star that shame and guilt stop some victims from reporting ([The Star](https://www.thestar.com.my/news/nation/2026/08/31/scams-that-steal-more-than-money)).\n\nScams are run by organised groups who are very good at tricking people. Being tricked by them does not mean you are foolish.\n\n**Free people to talk to:**\n- **Befrienders KL:** 03-7627 2929. Open 24 hours. Free and private ([Befrienders](https://www.befrienders.org.my/))\n- **Talian HEAL 15555:** the Ministry of Health's mental health line. 8am to midnight, every day ([The Star](https://www.thestar.com.my/news/nation/2026/07/09/malaysias-mental-health-helpline-received-more-than-230000-calls-since-launch-says-health-ministry))\n- **Talian Kasih 15999**, or WhatsApp 019-261 5999. Open 24 hours, for counselling and welfare help ([MyGOV](https://www.malaysia.gov.my/en/topics/talian-kasih-15999))\n\n**If you feel like ending your life,** call Befrienders now, or go to the nearest hospital emergency department.\n\n**How ScamGuards helps.** Your money may be gone. But the scammer may still be using the same phone number and bank account on other people. You can help stop that:\n1. Go to scamguards.app/submit (tap **EN** at the top for English) and choose **Tell My Story**\n2. Paste your chat with the scammer, without your own name and personal details, then press **Read My Story**. An AI service reads it and picks out details like the phone number for you to check\n3. Press **Report This Scammer**. Nothing is published until you do\n\nOnce your report is live, that number or account gets its own public page. The next person who searches for it will see your warning.",
       },
     ],
   },
@@ -1071,7 +1071,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaDescription:
       "Kena scam dan hilang duit? Bantuan percuma selepas itu: talian 997 24 jam, AKPK untuk hutang, semak CCRIS percuma, tawaran pemulihan palsu dan tempat mengadu.",
     publishedAt: "2026-09-15",
-    updatedAt: "2026-12-24",
+    updatedAt: "2026-12-31",
     readingTime: "7 minit bacaan",
     excerpt:
       "Perkara pertama ialah menyekat duit. Selepas itu datang bil, hutang, tawaran palsu \"kami boleh dapatkan balik duit anda\", dan rasa malu. Panduan ini tunjuk di mana anda boleh dapat bantuan percuma.",
@@ -1120,7 +1120,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Hati-hati Scam Kedua: \"Kami Boleh Dapatkan Balik Duit Anda\"",
         content:
-          "Scammer sering kejar mangsa yang sama sekali lagi. Kali ini, mereka berpura-pura nak menolong.\n\nAnda mungkin nampak iklan Facebook, atau dapat mesej WhatsApp. Orang itu mengaku ejen pemulihan dana, atau pegawai 997 (NSRC). Mereka janji boleh dapatkan balik duit anda. Tapi mereka minta bayaran dulu.\n\n**Polis sudah beri amaran.** Pada April 2026, polis kata \"pegawai NSRC\" palsu mengutip bayaran daripada mangsa, sedikit demi sedikit ([Malay Mail](https://www.malaymail.com/news/malaysia/2026/04/13/pay-more-lose-more-police-warn-of-double-scam-trapping-victims-with-fake-recovery-offers/216147)). Polis juga beri amaran tentang iklan Facebook palsu yang guna logo PDRM ([Malay Mail](https://www.malaymail.com/news/malaysia/2025/05/18/scam-ad-promising-to-recover-scam-money-is-a-scam-itself-pdrm-warn/177151)). Begitu juga surat palsu yang kata agensi kerajaan pulangkan duit scam ([The Vibes](https://www.thevibes.com/articles/news/117151/police-warn-public-against-fake-fund-recovery-documents)).\n\n**Ingat tiga perkara:**\n- Polis, 997 dan bank tidak pernah minta bayaran untuk pulangkan duit anda\n- Tiada sesiapa boleh janji duit anda pasti kembali\n- Kalau kena bayar \"yuran\", \"cukai\" atau \"caj pelepasan\" dulu, itu scam\n\n**Ragu-ragu dengan satu mesej?** Salin dan tampal di scamguards.app/search. Kotak **Paste a Message** akan cari nombor telefon, akaun bank dan e-mel di dalamnya. Kemudian anda boleh tengok kalau ada orang pernah melaporkannya.",
+          "Scammer sering kejar mangsa yang sama sekali lagi. Kali ini, mereka berpura-pura nak menolong.\n\nAnda mungkin nampak iklan Facebook, atau dapat mesej WhatsApp. Orang itu mengaku ejen pemulihan dana, atau pegawai 997 (NSRC). Mereka janji boleh dapatkan balik duit anda. Tapi mereka minta bayaran dulu.\n\n**Polis sudah beri amaran.** Pada April 2026, polis kata \"pegawai NSRC\" palsu mengutip bayaran daripada mangsa, sedikit demi sedikit ([Malay Mail](https://www.malaymail.com/news/malaysia/2026/04/13/pay-more-lose-more-police-warn-of-double-scam-trapping-victims-with-fake-recovery-offers/216147)). Polis juga beri amaran tentang iklan Facebook palsu yang guna logo PDRM ([Malay Mail](https://www.malaymail.com/news/malaysia/2025/05/18/scam-ad-promising-to-recover-scam-money-is-a-scam-itself-pdrm-warn/177151)). Begitu juga surat palsu yang kata agensi kerajaan pulangkan duit scam ([The Vibes](https://www.thevibes.com/articles/news/117151/police-warn-public-against-fake-fund-recovery-documents)).\n\n**Ingat tiga perkara:**\n- Polis, 997 dan bank tidak pernah minta bayaran untuk pulangkan duit anda\n- Tiada sesiapa boleh janji duit anda pasti kembali\n- Kalau kena bayar \"yuran\", \"cukai\" atau \"caj pelepasan\" dulu, itu scam\n\n**Ragu-ragu dengan satu mesej?** Salin dan tampal di scamguards.app/search. Kotak **Tampal Mesej** akan cari nombor telefon, akaun bank dan e-mel di dalamnya. Kemudian anda boleh tengok kalau ada orang pernah melaporkannya.",
       },
       {
         heading: "Bank Tak Mahu Pulangkan Duit? Ini Pilihan Anda",
@@ -1130,7 +1130,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Anda Tak Perlu Hadapi Seorang Diri",
         content:
-          "Ramai mangsa rasa malu dan memilih untuk diam. Pada Ogos 2026, seorang kaunselor memberitahu The Star bahawa rasa malu dan bersalah membuatkan sesetengah mangsa tidak melapor ([The Star](https://www.thestar.com.my/news/nation/2026/08/31/scams-that-steal-more-than-money)).\n\nScam dijalankan oleh kumpulan tersusun yang sangat pandai menipu. Tertipu oleh mereka tidak bermaksud anda bodoh.\n\n**Tempat bercakap yang percuma:**\n- **Befrienders KL:** 03-7627 2929. Dibuka 24 jam. Percuma dan sulit ([Befrienders](https://www.befrienders.org.my/))\n- **Talian HEAL 15555:** talian kesihatan mental Kementerian Kesihatan. 8 pagi hingga 12 tengah malam, setiap hari ([The Star](https://www.thestar.com.my/news/nation/2026/07/09/malaysias-mental-health-helpline-received-more-than-230000-calls-since-launch-says-health-ministry))\n- **Talian Kasih 15999**, atau WhatsApp 019-261 5999. Dibuka 24 jam, untuk kaunseling dan bantuan kebajikan ([MyGOV](https://www.malaysia.gov.my/en/topics/talian-kasih-15999))\n\n**Kalau terfikir untuk menamatkan nyawa,** telefon Befrienders sekarang, atau pergi ke unit kecemasan hospital terdekat.\n\n**Bagaimana ScamGuards membantu.** Duit anda mungkin sudah hilang. Tetapi scammer itu mungkin masih guna nombor telefon dan akaun bank yang sama untuk menipu orang lain. Anda boleh bantu hentikannya:\n1. Pergi ke scamguards.app/submit dan pilih **Tell My Story**\n2. Tampal perbualan anda dengan scammer, kemudian tekan **Read My Story**. Ia akan keluarkan butiran seperti nombor telefon untuk anda semak\n3. Tekan **Report This Scammer**. Tiada apa dihantar sebelum anda tekan\n\nSelepas laporan anda disiarkan, nombor atau akaun itu akan ada halaman awamnya sendiri. Orang seterusnya yang mencarinya akan nampak amaran anda.",
+          "Ramai mangsa rasa malu dan memilih untuk diam. Pada Ogos 2026, seorang kaunselor memberitahu The Star bahawa rasa malu dan bersalah membuatkan sesetengah mangsa tidak melapor ([The Star](https://www.thestar.com.my/news/nation/2026/08/31/scams-that-steal-more-than-money)).\n\nScam dijalankan oleh kumpulan tersusun yang sangat pandai menipu. Tertipu oleh mereka tidak bermaksud anda bodoh.\n\n**Tempat bercakap yang percuma:**\n- **Befrienders KL:** 03-7627 2929. Dibuka 24 jam. Percuma dan sulit ([Befrienders](https://www.befrienders.org.my/))\n- **Talian HEAL 15555:** talian kesihatan mental Kementerian Kesihatan. 8 pagi hingga 12 tengah malam, setiap hari ([The Star](https://www.thestar.com.my/news/nation/2026/07/09/malaysias-mental-health-helpline-received-more-than-230000-calls-since-launch-says-health-ministry))\n- **Talian Kasih 15999**, atau WhatsApp 019-261 5999. Dibuka 24 jam, untuk kaunseling dan bantuan kebajikan ([MyGOV](https://www.malaysia.gov.my/en/topics/talian-kasih-15999))\n\n**Kalau terfikir untuk menamatkan nyawa,** telefon Befrienders sekarang, atau pergi ke unit kecemasan hospital terdekat.\n\n**Bagaimana ScamGuards membantu.** Duit anda mungkin sudah hilang. Tetapi scammer itu mungkin masih guna nombor telefon dan akaun bank yang sama untuk menipu orang lain. Anda boleh bantu hentikannya:\n1. Pergi ke scamguards.app/submit dan pilih **Cerita Saya**\n2. Tampal perbualan anda dengan scammer, tanpa nama dan butiran peribadi anda sendiri, kemudian tekan **Baca Cerita Saya**. Perkhidmatan AI akan membacanya dan keluarkan butiran seperti nombor telefon untuk anda semak\n3. Tekan **Lapor Scammer Ini**. Tiada apa diterbitkan sebelum anda tekan\n\nSelepas laporan anda disiarkan, nombor atau akaun itu akan ada halaman awamnya sendiri. Orang seterusnya yang mencarinya akan nampak amaran anda.",
       },
     ],
   },

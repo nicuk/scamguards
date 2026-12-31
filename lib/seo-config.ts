@@ -8,7 +8,7 @@ export const SEO_CONFIG = {
   siteUrl: SITE_URL,
   defaultTitle: "Scam Malaysia? Check Scammer Phone Numbers & Bank Accounts Free | ScamGuards",
   defaultDescription:
-    "Semak nombor telefon scammer & check bank account before you transfer. Paste any phone number, email, or akaun bank — instantly see if it's been reported. Free, no sign-up. AI-powered scam detection for Malaysia.",
+    "Semak nombor telefon scammer & check bank account before you transfer. Paste any phone number, email or akaun bank to see if it has been reported in Malaysia. Free, no sign-up.",
 
   keywords: [
     // 1K-10K volume (Google Ads data) — primary targets
@@ -38,10 +38,6 @@ export const SEO_CONFIG = {
     "nombor telefon penipu",
     "lapor penipu",
     "scam database malaysia",
-
-    // AI branding (low volume but brand moat)
-    "ai scam checker",
-    "ai scam checker malaysia",
 
     // Long-tail scam types (blog/content support)
     "carousell scammer malaysia",
@@ -239,10 +235,11 @@ export function generateRootGraphSchema() {
           priceValidUntil: `${new Date().getFullYear() + 1}-12-31`,
         },
         featureList: [
-          "AI-powered scam phone number checker",
-          "Bank account scam database lookup",
-          "Email and WhatsApp scammer verification",
-          "Community-sourced scam reports",
+          "Phone number lookup in reported scams",
+          "Bank account lookup in reported scams",
+          "Email lookup in reported scams",
+          "Community scam reports, with the number of separate sources",
+          "AI picks out phone numbers and accounts from a pasted chat",
           "Bilingual support (English & Bahasa Malaysia)",
         ],
         audience: { "@type": "Audience", geographicArea: { "@type": "Country", name: "Malaysia" } },

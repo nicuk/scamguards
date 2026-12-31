@@ -24,9 +24,11 @@ export function Header() {
   ];
 
   const toggleLanguage = () => setLang(lang === "en" ? "ms" : "en");
-  // The button names the language it switches to
+  // The button names the language it switches to. Its spoken label starts with
+  // the text it shows, so "click EN" works for voice control.
   const otherLanguage = lang === "en" ? "BM" : "EN";
-  const switchLabel = lang === "en" ? "Tukar ke Bahasa Melayu (BM)" : "Switch to English (EN)";
+  const switchTitle = lang === "en" ? "Tukar ke Bahasa Melayu" : "Switch to English";
+  const switchLabel = `${otherLanguage}: ${switchTitle}`;
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -65,7 +67,7 @@ export function Header() {
             <button
               onClick={toggleLanguage}
               className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md border hover:bg-muted transition-colors"
-              title={switchLabel}
+              title={switchTitle}
               aria-label={switchLabel}
             >
               <Globe className="h-4 w-4" />
@@ -76,7 +78,7 @@ export function Header() {
             </Button>
             <Link
               href="/donate"
-              className="flex items-center gap-1 px-3 py-1.5 text-sm font-medium rounded-md bg-pink-500/10 text-pink-600 dark:text-pink-400 border border-pink-500/20 hover:bg-pink-500/20 transition-colors"
+              className="flex items-center gap-1 px-3 py-1.5 text-sm font-medium rounded-md bg-pink-500/10 text-pink-700 dark:text-pink-400 border border-pink-500/20 hover:bg-pink-500/20 transition-colors"
             >
               <Heart className="h-3.5 w-3.5" />
               <span>{lang === "ms" ? "Sumbang" : "Donate"}</span>
@@ -131,7 +133,7 @@ export function Header() {
               <Link
                 href="/donate"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-center gap-2 text-sm font-medium text-pink-600 dark:text-pink-400 py-2"
+                className="flex items-center justify-center gap-2 text-sm font-medium text-pink-700 dark:text-pink-400 py-2"
               >
                 <Heart className="h-4 w-4" />
                 {lang === "ms" ? "Sumbang" : "Donate"}

@@ -84,10 +84,9 @@ export default function DisclaimerPage() {
                 <li>Guarantee the safety of any transaction</li>
               </ul>
               <p>
-                Results showing &quot;suspicious&quot; activity indicate that matching
-                reports exist in our database, not that fraud has been proven.
-                Results showing &quot;clear&quot; or &quot;no known information&quot; do not
-                guarantee safety.
+                A result that shows reports means matching reports exist in our
+                database, not that fraud has been proven. A result with no
+                reports does not mean the number, account or person is safe.
               </p>
             </CardContent>
           </Card>

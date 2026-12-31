@@ -95,7 +95,7 @@ export default async function TwitterImage() {
             fontSize: 24,
           }}
         >
-          Free • Community-Driven • AI-Powered
+          Free • Community-Driven • No Sign-Up
         </div>
       </div>
     ),

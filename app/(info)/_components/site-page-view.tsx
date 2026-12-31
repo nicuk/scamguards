@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DateText } from "@/components/i18n/date-text";
 import { T } from "@/components/i18n/t";
 import Link from "next/link";
 import { renderContent } from "@/app/blog/_components/article-content";
@@ -98,14 +99,7 @@ export function SitePageView({ slug }: { slug: SitePage["slug"] }) {
               }
             />
             {" · "}
-            <T en="Updated" ms="Dikemas kini" />{" "}
-            <time dateTime={page.updatedAt}>
-              {new Date(page.updatedAt).toLocaleDateString("en-MY", {
-                year: "numeric",
-                month: "long",
-                day: "numeric",
-              })}
-            </time>
+            <T en="Updated" ms="Dikemas kini" /> <DateText iso={page.updatedAt} />
           </p>
           <T
             en={

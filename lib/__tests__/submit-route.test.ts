@@ -154,13 +154,13 @@ describe("POST /api/submit: heat counts separate reporters, never submissions", 
   it("one reporter with many reports stays LOW", async () => {
     db.trust = trustRow(40, 1);
     const { body } = await submit({});
-    expect(body.duplicateInfo).toMatchObject({ heatLevel: "LOW", confidenceScore: 60 });
+    expect(body.duplicateInfo).toMatchObject({ heatLevel: "LOW" });
   });
 
   it("ten separate reporters is CRITICAL", async () => {
     db.trust = trustRow(10, 10);
     const { body } = await submit({});
-    expect(body.duplicateInfo).toMatchObject({ heatLevel: "CRITICAL", confidenceScore: 100 });
+    expect(body.duplicateInfo).toMatchObject({ heatLevel: "CRITICAL" });
   });
 });
 

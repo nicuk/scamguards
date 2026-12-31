@@ -164,7 +164,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/donate"
-                  className="inline-flex items-center gap-2 text-pink-600 dark:text-pink-400 hover:text-pink-500 transition-colors font-medium"
+                  className="inline-flex items-center gap-2 text-pink-700 dark:text-pink-400 hover:text-pink-800 transition-colors font-medium"
                 >
                   <Heart className="h-4 w-4" />
                   <span><T en="Support ScamGuards" ms="Sokong ScamGuards" /></span>

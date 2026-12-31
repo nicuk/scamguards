@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, FileText, Search } from "lucide-react";
@@ -10,7 +11,9 @@ import {
   type LandingTable,
 } from "@/lib/landing-pages";
 import { NewestReported } from "@/components/reported-by-type";
+import { AccountCheckForm } from "@/components/search/account-check-form";
 import { getRelatedLinksForLanding, type InternalLink } from "@/lib/internal-links";
+import { DateText } from "@/components/i18n/date-text";
 import { T } from "@/components/i18n/t";
 import {
   SITE_URL,
@@ -90,11 +93,13 @@ function LocaleBlock({
   lang,
   id,
   headingLevel,
+  afterIntro,
 }: {
   locale: LandingLocale;
   lang: "ms-MY" | "en-MY";
   id: string;
   headingLevel: "h1" | "h2";
+  afterIntro?: ReactNode;
 }) {
   const Heading = headingLevel;
   const faqTitle = lang === "ms-MY" ? "Soalan lazim" : "Frequently asked questions";
@@ -110,6 +115,7 @@ function LocaleBlock({
         {locale.h1}
       </Heading>
       <p className="tldr text-lg text-muted-foreground mb-8">{locale.intro}</p>
+      {afterIntro}
       <div className="space-y-10">
         {locale.sections.map((section) => (
           <div key={section.heading}>
@@ -207,17 +213,16 @@ export function LandingView({ slug }: { slug: string }) {
               Read in English
             </a>
             {" · "}
-            <T en="Updated" ms="Dikemas kini" />{" "}
-            <time dateTime={page.updatedAt}>
-              {new Date(page.updatedAt).toLocaleDateString("en-MY", {
-                year: "numeric",
-                month: "long",
-                day: "numeric",
-              })}
-            </time>
+            <T en="Updated" ms="Dikemas kini" /> <DateText iso={page.updatedAt} />
           </p>
 
-          <LocaleBlock locale={page.ms} lang="ms-MY" id="bahasa-melayu" headingLevel="h1" />
+          <LocaleBlock
+            locale={page.ms}
+            lang="ms-MY"
+            id="bahasa-melayu"
+            headingLevel="h1"
+            afterIntro={page.checkForm === "account" && <AccountCheckForm />}
+          />
 
           <div className="my-10 grid sm:grid-cols-2 gap-4">
             <Link

@@ -95,24 +95,3 @@ export const EWALLETS = [
   "MAE by Maybank",
   "Other",
 ] as const;
-
-// Result status types
-export const RESULT_STATUS = {
-  suspicious: {
-    label: "Suspicious",
-    description: "Matching reports found in our database",
-    color: "destructive",
-  },
-  no_known_info: {
-    label: "No Known Information",
-    description: "No matching reports found",
-    color: "muted",
-  },
-  clear: {
-    label: "Clear",
-    description: "No suspicious patterns detected",
-    color: "success",
-  },
-} as const;
-
-export type ResultStatus = keyof typeof RESULT_STATUS;

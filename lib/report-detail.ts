@@ -6,7 +6,7 @@
  *
  * Completeness, never truth. A full score says the reporter filled things
  * in, not that anything they wrote is correct or was checked. So this score
- * must NOT feed heat or risk level (separate reporters, lib/trust.ts),
+ * must NOT feed heat (separate reporters, lib/trust.ts),
  * credibility or moderation (lib/utils/credibility.ts), the most-reported
  * list, or any ordering. Only a moderator verifies a report.
  *

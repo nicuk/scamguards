@@ -85,10 +85,8 @@ export function SubmitForm({ cardGroup = false }: { cardGroup?: boolean }) {
   const [duplicateInfo, setDuplicateInfo] = useState<{
     hasExistingReports: boolean;
     totalPreviousReports: number;
-    previousSources?: number;
-    confidenceScore: number;
+    previousSources: number;
     heatLevel: HeatLevel;
-    message: string;
   } | null>(null);
 
   const [scamType, setScamType] = useState<string>(startType);
@@ -440,7 +438,7 @@ export function SubmitForm({ cardGroup = false }: { cardGroup?: boolean }) {
           {/* Duplicate Detection Info (when there is no single detail to talk about) */}
           {!impact && duplicateInfo && duplicateInfo.hasExistingReports && (
             <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-lg max-w-md mx-auto">
-              <div className="flex items-center gap-2 mb-2">
+              <div className="mb-2">
                 <Badge className={`${
                   duplicateInfo.heatLevel === "CRITICAL" ? "bg-red-500" :
                   duplicateInfo.heatLevel === "HIGH" ? "bg-orange-500" :
@@ -448,14 +446,16 @@ export function SubmitForm({ cardGroup = false }: { cardGroup?: boolean }) {
                 }`}>
                   {heatLabel(duplicateInfo.heatLevel, lang)}
                 </Badge>
-                <span className="text-sm font-medium">
-                  {tr("Confidence:", "Keyakinan:")} {duplicateInfo.confidenceScore}%
-                </span>
               </div>
               <p className="text-sm text-amber-800">
-                🔥 {duplicateInfo.message}
+                {duplicateInfo.previousSources >= 2
+                  ? tr(
+                      `Already reported by ${duplicateInfo.previousSources} separate sources. Your report adds to the evidence.`,
+                      `Sudah dilaporkan oleh ${duplicateInfo.previousSources} sumber berasingan. Laporan anda menambah bukti.`
+                    )
+                  : tr("Reported before. Your report adds to the evidence.", "Pernah dilaporkan sebelum ini. Laporan anda menambah bukti.")}
               </p>
-              <p className="text-xs text-amber-600 mt-1">
+              <p className="text-xs text-amber-800 mt-1">
                 {tr("Multiple reports strengthen the case against this scammer.", "Lebih banyak laporan menguatkan kes terhadap scammer ini.")}
               </p>
             </div>

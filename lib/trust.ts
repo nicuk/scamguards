@@ -46,11 +46,6 @@ export function heatLabel(level: HeatLevel, lang: "en" | "ms" = "en"): string {
   return HEAT_LABELS[level][lang];
 }
 
-/** 50 base + 10 per separate source, capped at 100. */
-export function confidenceFor(distinctSources: number): number {
-  return Math.min(100, 50 + Math.max(0, distinctSources) * 10);
-}
-
 export interface IdentifierTrust {
   /** Active reports that contain this identifier. */
   totalReports: number;
