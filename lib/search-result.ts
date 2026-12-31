@@ -106,6 +106,32 @@ export function resultCounts(
     : `${reports} from ${uniqueReporters} separate sources`;
 }
 
+const kindOf = (type: string) => (type === "whatsapp" ? "phone" : type);
+
+/**
+ * Said beside the counts when the reports are about another kind of number than
+ * the one searched. A number is looked up as a phone and as a bank account
+ * (lookupsFor), and a report about a phone number is not one about the account
+ * someone is about to pay. Null when a kind that was searched matched.
+ */
+export function otherKindNote(
+  { reportCount, matchedTypes }: Pick<SearchResult, "reportCount" | "matchedTypes">,
+  searchedTypes: string[],
+  lang: Language
+): string | null {
+  const searched = searchedTypes.map(kindOf);
+  const matched = matchedTypes.map(kindOf);
+  if (reportCount === 0 || matched.some((kind) => searched.includes(kind))) return null;
+  const phone = matched.includes("phone");
+  if (lang === "ms") {
+    return phone
+      ? "Laporan itu tentang nombor telefon, bukan akaun bank."
+      : "Laporan itu tentang akaun bank, bukan nombor telefon.";
+  }
+  const subject = reportCount === 1 ? "The report is" : "The reports are";
+  return phone ? `${subject} about a phone number, not a bank account.` : `${subject} about a bank account, not a phone number.`;
+}
+
 /** Date added and kind of scam, or what to do when nothing was found. */
 export function resultSummary(
   { reportCount, scamTypes, dateRange }: Pick<SearchResult, "reportCount" | "scamTypes" | "dateRange">,

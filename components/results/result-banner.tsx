@@ -2,12 +2,13 @@
 
 import { AlertTriangle, HelpCircle } from "lucide-react";
 import { useLanguage } from "@/lib/language-context";
-import { resultCounts, resultHeading, type SearchResult } from "@/lib/search-result";
+import { otherKindNote, resultCounts, resultHeading, type SearchResult } from "@/lib/search-result";
 import { cn } from "@/lib/utils";
 
 /** Reported or not, and the counts. Never a score, and never "safe". */
-export function ResultBanner({ result }: { result: SearchResult }) {
+export function ResultBanner({ result, searchedTypes }: { result: SearchResult; searchedTypes: string[] }) {
   const { lang } = useLanguage();
+  const note = otherKindNote(result, searchedTypes, lang);
   const found = result.reportCount > 0;
   const Icon = found ? AlertTriangle : HelpCircle;
   const textColor = found ? "text-destructive" : "text-muted-foreground";
@@ -23,6 +24,7 @@ export function ResultBanner({ result }: { result: SearchResult }) {
       <div>
         <h2 className={cn("text-2xl font-bold", textColor)}>{resultHeading(result, lang)}</h2>
         <p className="mt-1 font-medium">{resultCounts(result, lang)}</p>
+        {note && <p className="mt-1 text-sm">{note}</p>}
       </div>
     </div>
   );

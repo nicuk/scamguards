@@ -19,8 +19,8 @@ describe("the check box on the bank account page", () => {
       attribute(tag, "name"),
       attribute(tag, "value"),
     ]);
-    // The names results-view.tsx reads. The type is fixed, so an account that
-    // looks like a phone number is still looked up as an account.
+    // The names results-view.tsx reads. The type is fixed, so the results page
+    // calls it a bank account and says so when a report is about a phone number.
     expect(sent).toEqual([
       ["type_0", "bank_account"],
       ["count", "1"],

@@ -186,7 +186,7 @@ function ResultsContent({ sponsorSlot }: { sponsorSlot?: ReactNode }) {
       {/* Nothing found: the invitation to report comes first */}
       {invite?.prominent && <ReportInvite invite={invite} className="mb-6" />}
 
-      <ResultCard result={result} />
+      <ResultCard result={result} searchedTypes={searchedInputs.map((input) => input.type)} />
 
       {invite && !invite.prominent && <ReportInvite invite={invite} />}
 

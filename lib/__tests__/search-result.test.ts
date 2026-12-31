@@ -1,6 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/language-context", () => ({
+  useLanguage: () => ({ lang: "ms", tr: (_en: string, ms: string) => ms }),
+}));
+
+import { ResultCard } from "@/components/results/result-card";
 import {
   countReports,
+  otherKindNote,
   reportedPages,
   resultCounts,
   resultHeading,
@@ -122,6 +131,43 @@ describe("what the result says", () => {
         expect(text !== claims).toBe(n === 0);
       }
     }
+  });
+
+  // A number is looked up as a phone and as a bank account, so the reports can
+  // be about the other kind (lookupsFor).
+  it.each([
+    [["bank_account"], ["phone"], "The report is about a phone number, not a bank account.", "Laporan itu tentang nombor telefon, bukan akaun bank."],
+    [["bank_account"], ["whatsapp"], "The report is about a phone number, not a bank account.", "Laporan itu tentang nombor telefon, bukan akaun bank."],
+    [["phone"], ["bank_account"], "The report is about a bank account, not a phone number.", "Laporan itu tentang akaun bank, bukan nombor telefon."],
+    [["whatsapp"], ["bank_account"], "The report is about a bank account, not a phone number.", "Laporan itu tentang akaun bank, bukan nombor telefon."],
+    // The kind that was searched matched: nothing to add
+    [["bank_account"], ["bank_account"], null, null],
+    [["phone"], ["whatsapp"], null, null],
+    [["phone"], ["phone", "bank_account"], null, null],
+    [["phone", "bank_account"], ["phone"], null, null],
+    [["name"], ["name"], null, null],
+  ])("searched %j, reported as %j", (searched, matchedTypes, en, ms) => {
+    expect(otherKindNote({ reportCount: 1, matchedTypes }, searched, "en")).toBe(en);
+    expect(otherKindNote({ reportCount: 1, matchedTypes }, searched, "ms")).toBe(ms);
+  });
+
+  it("says nothing about kinds when nothing was found, and follows the number of reports", () => {
+    expect(otherKindNote({ reportCount: 0, matchedTypes: [] }, ["bank_account"], "en")).toBeNull();
+    expect(otherKindNote({ reportCount: 2, matchedTypes: ["phone"] }, ["bank_account"], "en")).toBe(
+      "The reports are about a phone number, not a bank account."
+    );
+  });
+
+  it("puts the kind in the result box, before the details", () => {
+    const page = (searchedTypes: string[]) => {
+      const result = { ...countReports([report()]), uniqueReporters: 1, identifierCount: 1, pages: [] };
+      return renderToStaticMarkup(createElement(ResultCard, { searchedTypes, result }));
+    };
+    const note = "Laporan itu tentang nombor telefon, bukan akaun bank.";
+    const [box, details] = page(["bank_account"]).split("Apa Yang Kami Jumpa");
+    expect(box).toContain(note);
+    expect(details).not.toContain(note);
+    expect(page(["phone"])).not.toContain(note);
   });
 
   it("sends people to Semak Mule when nothing was found", () => {

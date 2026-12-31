@@ -36,8 +36,9 @@ const PHONE_TYPES = ["phone", "whatsapp"];
  * A number is looked up as a phone and as a bank account, whichever was
  * picked. The home page box has to guess (detectInputType) and the two look
  * alike, so trusting the guess would answer "no reports" about a number that
- * has them. A WhatsApp number is a phone number: the reporter and the person
- * checking may each have picked either one.
+ * has them. The result says when the reports are about the other kind
+ * (otherKindNote). A WhatsApp number is a phone number: the reporter and the
+ * person checking may each have picked either one.
  */
 export function lookupsFor(type: string, value: string): { types: string[]; value: string }[] {
   if (type !== "bank_account" && !PHONE_TYPES.includes(type)) {

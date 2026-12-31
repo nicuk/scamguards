@@ -23,7 +23,7 @@ import {
   Paperclip,
 } from "lucide-react";
 
-export function ResultCard({ result }: { result: SearchResult }) {
+export function ResultCard({ result, searchedTypes }: { result: SearchResult; searchedTypes: string[] }) {
   const { lang, tr } = useLanguage();
   const {
     reportCount,
@@ -38,7 +38,7 @@ export function ResultCard({ result }: { result: SearchResult }) {
   return (
     <div className="space-y-6">
       {/* Reported or not, and how many times */}
-      <ResultBanner result={result} />
+      <ResultBanner result={result} searchedTypes={searchedTypes} />
 
       <Card>
         <CardHeader>
