@@ -4,6 +4,7 @@ import { BookOpen, ArrowRight, Clock } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { T } from "@/components/i18n/t";
 import { BLOG_POSTS, readingTimeLabel, type BlogPost } from "@/lib/blog-data";
+import { formatDay } from "@/lib/format-day";
 import { postsInLanguageOrder } from "@/lib/internal-links";
 import { SponsoredProjectsSection } from "@/components/home/sponsored-projects-section";
 import { SITE_URL, generatePageGraphSchema, generateBreadcrumbSchema, generateItemListSchema, SHARE_IMAGES } from "@/lib/seo-config";
@@ -101,13 +102,10 @@ function PostList({ posts }: { posts: BlogPost[] }) {
                 <Clock className="h-4 w-4" />
                 <span>{readingTimeLabel(post)}</span>
                 <span className="mx-1">&middot;</span>
-                <time dateTime={post.publishedAt}>
-                  {new Date(post.publishedAt).toLocaleDateString(post.language === "ms" ? "ms-MY" : "en-MY", {
-                    year: "numeric",
-                    month: "long",
-                    day: "numeric",
-                  })}
-                </time>
+                <span>
+                  {post.language === "ms" ? "Dikemas kini" : "Updated"}{" "}
+                  <time dateTime={post.updatedAt}>{formatDay(post.updatedAt, post.language === "ms" ? "ms" : "en")}</time>
+                </span>
               </div>
               <h2 className="font-semibold text-xl mb-2">{post.title}</h2>
               <p className="text-muted-foreground mb-3">{post.excerpt}</p>

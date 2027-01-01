@@ -38,12 +38,12 @@ export const metadata: Metadata = {
 
 const homeFAQs = [
   {
-    question: "How does the AI scam checker work?",
+    question: "How does the ScamGuards scam checker work?",
     answer:
-      "Simply paste any phone number, email, or bank account into ScamGuards. We search the reports people have sent in, plus entries copied from public lists and published warnings, and show you what was reported and how many separate people reported it. If nothing is found, it only means nobody has reported it here yet, not that it is safe.",
+      "Paste a phone number, email or bank account into ScamGuards. We search the reports people have sent in, plus entries copied from public lists and published warnings, and show you how many reports there are, how many separate sources they came from and the type of scam. If nothing is found, it only means nobody has reported it here yet, not that it is safe. AI is only used to pick out the numbers and accounts when you paste a whole message.",
   },
   {
-    question: "Is ScamGuards' AI scam checker free?",
+    question: "Is ScamGuards free?",
     answer:
       "Yes. Checking and reporting are free, with no sign-up and no credit card. The site is supported by labelled sponsor slots and donations.",
   },
@@ -55,7 +55,7 @@ const homeFAQs = [
   {
     question: "How do I report a scammer?",
     answer:
-      "Click 'Report Scam', paste or type the scammer's details (phone, email, bank account), select the scam type, and submit. You can also paste your whole story and our AI will extract the details automatically!",
+      "Click 'Report Scam', paste or type the scammer's details (phone, email, bank account), select the scam type, and submit. You can also paste your whole story and AI will pick out the details for you to check before you send it.",
   },
   {
     question: "What types of scams can I check or report on ScamGuards?",

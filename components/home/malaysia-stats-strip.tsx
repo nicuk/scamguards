@@ -31,7 +31,7 @@ export function MalaysiaStatsStrip() {
             </div>
           ))}
         </div>
-        <p className="text-center text-[11px] text-muted-foreground/60 mt-3">
+        <p className="text-center text-[11px] text-muted-foreground mt-3">
           {lang === "ms" ? "Sumber" : "Source"}:{" "}
           <a
             href={ANNUAL_SOURCE.url}

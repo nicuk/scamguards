@@ -1,3 +1,5 @@
+import { normalizeDataPoint } from "@/lib/utils/normalize";
+
 /**
  * Helpers for matching user input against data_points through PostgREST.
  */
@@ -23,6 +25,29 @@ export function escapeIlike(value: string): string {
 /** ILIKE pattern for "contains this text". */
 export function containsPattern(value: string): string {
   return `%${escapeIlike(value)}%`;
+}
+
+const PHONE_TYPES = ["phone", "whatsapp"];
+
+/**
+ * Where to look for a detail: each form it can be stored in, with the types
+ * stored that way.
+ *
+ * A number is looked up as a phone and as a bank account, whichever was
+ * picked. The home page box has to guess (detectInputType) and the two look
+ * alike, so trusting the guess would answer "no reports" about a number that
+ * has them. The result says when the reports are about the other kind
+ * (otherKindNote). A WhatsApp number is a phone number: the reporter and the
+ * person checking may each have picked either one.
+ */
+export function lookupsFor(type: string, value: string): { types: string[]; value: string }[] {
+  if (type !== "bank_account" && !PHONE_TYPES.includes(type)) {
+    return [{ types: [type], value: normalizeDataPoint(type, value) }];
+  }
+  return [
+    { types: PHONE_TYPES, value: normalizeDataPoint("phone", value) },
+    { types: ["bank_account"], value: normalizeDataPoint("bank_account", value) },
+  ].filter((lookup) => lookup.value !== "");
 }
 
 /** Concatenate result lists, keeping the first row seen for each id. */

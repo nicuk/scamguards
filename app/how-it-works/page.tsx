@@ -12,7 +12,6 @@ import {
   ShieldAlert,
   ShieldCheck,
   ClipboardPaste,
-  Sparkles,
   Brain,
   ArrowRight,
 } from "lucide-react";
@@ -59,15 +58,15 @@ const pageFAQs = [
   },
   {
     question: "How accurate are the results?",
-    answer: "Results are based on community reports and AI analysis. They provide an indication of risk but should not be treated as definitive proof of fraud or safety.",
+    answer: "A result is a count of the reports in our database, not a judgement about anyone. We do not verify each report, so treat one as a warning, not proof. If there are no reports, nobody has reported it here yet. It does not mean it is safe.",
     questionMs: "Sejauh mana keputusan ini tepat?",
-    answerMs: "Keputusan berdasarkan laporan komuniti dan analisis AI. Ia memberi gambaran tentang risiko, tetapi bukan bukti muktamad tentang penipuan atau keselamatan.",
+    answerMs: "Keputusan ialah bilangan laporan dalam pangkalan data kami, bukan penilaian tentang sesiapa. Kami tidak mengesahkan setiap laporan, jadi anggap ia satu amaran, bukan bukti. Jika tiada laporan, belum ada sesiapa melaporkannya di sini. Ia tidak bermakna selamat.",
   },
   {
     question: "Can I report anonymously?",
-    answer: "Yes. We do not ask for your name or email when you report. However, reports with evidence are weighted more heavily in our analysis.",
+    answer: "Yes. We do not ask for your name or email when you report. You can attach evidence, and the result then shows that a report has evidence attached.",
     questionMs: "Boleh saya lapor tanpa nama?",
-    answerMs: "Ya. Kami tidak meminta nama atau e-mel anda untuk menghantar laporan. Laporan yang ada bukti diberi lebih berat dalam analisis kami.",
+    answerMs: "Ya. Kami tidak meminta nama atau e-mel anda untuk menghantar laporan. Anda boleh melampirkan bukti, dan keputusan akan menunjukkan bahawa laporan itu ada bukti dilampirkan.",
   },
 ];
 
@@ -81,11 +80,11 @@ function PageJsonLd() {
   const checkHowTo = {
     "@type": "HowTo",
     name: "How to check if someone is a scammer in Malaysia",
-    description: "Use ScamGuards to instantly check if a phone number, email, or bank account has been reported as a scam.",
+    description: "Use ScamGuards to check if a phone number, email or bank account has been reported as a scam.",
     step: [
       { "@type": "HowToStep", position: 1, name: "Copy details", text: "Copy the phone number, bank account, or email of the person you want to check." },
       { "@type": "HowToStep", position: 2, name: "Paste into ScamGuards", text: "Go to scamguards.app/search and paste the details into the search box." },
-      { "@type": "HowToStep", position: 3, name: "Get instant results", text: "Our AI searches community reports and shows you a risk level with confidence score." },
+      { "@type": "HowToStep", position: 3, name: "Read the result", text: "See how many reports there are, how many separate sources they came from and the type of scam. No reports does not mean it is safe." },
     ],
     totalTime: "PT10S",
   };
@@ -148,7 +147,7 @@ export default function HowItWorksPage() {
 
             <div className="grid md:grid-cols-3 gap-6 mb-8">
               <Card className="relative">
-                <div className="absolute -top-3 left-5 bg-red-500 text-white w-7 h-7 rounded-full flex items-center justify-center font-bold text-sm">
+                <div className="absolute -top-3 left-5 bg-red-600 text-white w-7 h-7 rounded-full flex items-center justify-center font-bold text-sm">
                   1
                 </div>
                 <CardHeader>
@@ -171,18 +170,18 @@ export default function HowItWorksPage() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-base">
                     <Brain className="h-5 w-5 text-red-500" />
-                    <T en="AI Processes" ms="AI Memproses" />
+                    <T en="Check the Details" ms="Semak Butiran" />
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <p className="text-muted-foreground text-sm">
-                    <T en="Our AI identifies phone numbers, bank accounts, and patterns from your report and adds it to the database." ms="AI kami mengenal pasti nombor telefon, akaun bank dan corak dalam laporan anda, lalu menambahnya ke pangkalan data." />
+                    <T en="Look over what the AI found and fix anything that is wrong. Nothing is published until you submit the report." ms="Semak apa yang AI jumpa dan betulkan jika ada yang salah. Tiada apa-apa diterbitkan sehingga anda menghantar laporan itu." />
                   </p>
                 </CardContent>
               </Card>
 
               <Card className="relative">
-                <div className="absolute -top-3 left-5 bg-red-500 text-white w-7 h-7 rounded-full flex items-center justify-center font-bold text-sm">
+                <div className="absolute -top-3 left-5 bg-red-600 text-white w-7 h-7 rounded-full flex items-center justify-center font-bold text-sm">
                   3
                 </div>
                 <CardHeader>
@@ -225,7 +224,7 @@ export default function HowItWorksPage() {
 
             <div className="grid md:grid-cols-3 gap-6 mb-8">
               <Card className="relative">
-                <div className="absolute -top-3 left-5 bg-blue-500 text-white w-7 h-7 rounded-full flex items-center justify-center font-bold text-sm">
+                <div className="absolute -top-3 left-5 bg-blue-600 text-white w-7 h-7 rounded-full flex items-center justify-center font-bold text-sm">
                   1
                 </div>
                 <CardHeader>
@@ -247,30 +246,30 @@ export default function HowItWorksPage() {
                 </div>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-base">
-                    <Sparkles className="h-5 w-5 text-blue-500" />
-                    <T en="AI Scans Instantly" ms="AI Terus Menyemak" />
+                    <Search className="h-5 w-5 text-blue-500" />
+                    <T en="We Look It Up" ms="Kami Cari Laporannya" />
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <p className="text-muted-foreground text-sm">
-                    <T en="Our AI searches community reports and analyzes patterns — results in seconds." ms="AI kami mencari dalam laporan komuniti dan menganalisis corak. Keputusan keluar dalam beberapa saat." />
+                    <T en="We search our reports for the same number, account or email. It takes seconds." ms="Kami mencari nombor, akaun atau e-mel yang sama dalam laporan kami. Ia mengambil beberapa saat sahaja." />
                   </p>
                 </CardContent>
               </Card>
 
               <Card className="relative">
-                <div className="absolute -top-3 left-5 bg-blue-500 text-white w-7 h-7 rounded-full flex items-center justify-center font-bold text-sm">
+                <div className="absolute -top-3 left-5 bg-blue-600 text-white w-7 h-7 rounded-full flex items-center justify-center font-bold text-sm">
                   3
                 </div>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-base">
                     <CheckCircle className="h-5 w-5 text-blue-500" />
-                    <T en="Decide Safely" ms="Buat Keputusan" />
+                    <T en="See the Reports" ms="Lihat Laporan" />
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <p className="text-muted-foreground text-sm">
-                    <T en="See a clear risk level with a confidence score before you pay. Suspicious, unknown, or clear." ms="Lihat tahap risiko dan skor keyakinan sebelum anda bayar: mencurigakan, tidak diketahui atau tiada tanda." />
+                    <T en="See how many reports there are, from how many separate sources, and the type of scam, before you pay." ms="Sebelum anda bayar, lihat bilangan laporan, berapa sumber berasingan dan jenis scam." />
                   </p>
                 </CardContent>
               </Card>
@@ -293,20 +292,20 @@ export default function HowItWorksPage() {
             <h2 className="text-2xl font-bold mb-8 text-center">
               <T en="Understanding Results" ms="Memahami Keputusan" />
             </h2>
-            <div className="grid md:grid-cols-3 gap-6">
+            <div className="grid md:grid-cols-2 gap-6">
               <Card className="border-destructive/30">
                 <CardHeader>
                   <div className="flex items-center gap-3">
-                    <AlertTriangle className="h-8 w-8 text-destructive" />
+                    <AlertTriangle className="h-8 w-8 flex-shrink-0 text-destructive" />
                     <div>
-                      <CardTitle className="text-destructive"><T en="Suspicious" ms="Mencurigakan" /></CardTitle>
-                      <CardDescription><T en="Exercise caution" ms="Berhati-hati" /></CardDescription>
+                      <CardTitle className="text-destructive"><T en="Reported as a scammer" ms="Dilaporkan sebagai scammer" /></CardTitle>
+                      <CardDescription><T en="With the number of reports and separate sources" ms="Dengan bilangan laporan dan sumber berasingan" /></CardDescription>
                     </div>
                   </div>
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm text-muted-foreground">
-                    <T en="The information you searched has appeared in one or more community reports. This does not confirm fraud, but suggests extra caution is warranted." ms="Maklumat yang anda semak ada dalam satu atau lebih laporan komuniti. Ini tidak mengesahkan penipuan, tetapi anda patut lebih berhati-hati." />
+                    <T en="What you searched appears in one or more reports. This does not prove fraud, but do not pay until you have checked further. More separate sources make a stronger warning." ms="Maklumat yang anda semak ada dalam satu atau lebih laporan. Ini bukan bukti penipuan, tetapi jangan bayar sebelum anda menyemak lebih lanjut. Lebih banyak sumber berasingan, lebih kuat amarannya." />
                   </p>
                 </CardContent>
               </Card>
@@ -314,33 +313,16 @@ export default function HowItWorksPage() {
               <Card className="border-muted">
                 <CardHeader>
                   <div className="flex items-center gap-3">
-                    <HelpCircle className="h-8 w-8 text-muted-foreground" />
+                    <HelpCircle className="h-8 w-8 flex-shrink-0 text-muted-foreground" />
                     <div>
-                      <CardTitle><T en="No Known Info" ms="Tiada Maklumat" /></CardTitle>
-                      <CardDescription><T en="No reports found" ms="Tiada laporan dijumpai" /></CardDescription>
+                      <CardTitle><T en="No Reports Found" ms="Tiada Laporan Dijumpai" /></CardTitle>
+                      <CardDescription><T en="This does not mean it is safe" ms="Ini tidak bermakna ia selamat" /></CardDescription>
                     </div>
                   </div>
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm text-muted-foreground">
-                    <T en="We found no matching reports in our database. This does not mean it's safe — the information may simply not have been reported yet." ms="Kami tidak menjumpai laporan yang sepadan. Ini tidak bermakna ia selamat; mungkin belum ada orang yang melaporkannya." />
-                  </p>
-                </CardContent>
-              </Card>
-
-              <Card className="border-success/30">
-                <CardHeader>
-                  <div className="flex items-center gap-3">
-                    <CheckCircle className="h-8 w-8 text-success" />
-                    <div>
-                      <CardTitle className="text-success"><T en="Clear" ms="Tiada Tanda" /></CardTitle>
-                      <CardDescription><T en="No suspicious patterns" ms="Tiada corak mencurigakan" /></CardDescription>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-muted-foreground">
-                    <T en="No suspicious patterns were detected based on available data. Always verify through official channels for important transactions." ms="Tiada corak mencurigakan dikesan berdasarkan data yang ada. Sentiasa sahkan melalui saluran rasmi untuk transaksi penting." />
+                    <T en="Nobody has reported it here yet. Our database is still small and not every scam gets reported, so check PDRM's Semak Mule too and pay in a way that protects you." ms="Belum ada sesiapa melaporkannya di sini. Pangkalan data kami masih kecil dan bukan semua scam dilaporkan, jadi semak juga di Semak Mule PDRM dan bayar dengan cara yang melindungi anda." />
                   </p>
                 </CardContent>
               </Card>
@@ -365,7 +347,7 @@ export default function HowItWorksPage() {
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle className="h-4 w-4 text-success mt-1 flex-shrink-0" />
-                      <span><T en="Provide risk assessments based on reported data" ms="Memberi penilaian risiko berdasarkan data yang dilaporkan" /></span>
+                      <span><T en="Show how many reports there are and how many separate sources they came from" ms="Menunjukkan bilangan laporan dan berapa sumber berasingan" /></span>
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle className="h-4 w-4 text-success mt-1 flex-shrink-0" />
@@ -402,7 +384,7 @@ export default function HowItWorksPage() {
                     </li>
                     <li className="flex items-start gap-2">
                       <XCircle className="h-4 w-4 text-destructive mt-1 flex-shrink-0" />
-                      <span><T en={"Guarantee that \"clear\" results are safe"} ms={"Menjamin keputusan \"tiada tanda\" itu selamat"} /></span>
+                      <span><T en="Say that a number with no reports is safe" ms="Mengatakan bahawa nombor tanpa laporan itu selamat" /></span>
                     </li>
                     <li className="flex items-start gap-2">
                       <XCircle className="h-4 w-4 text-destructive mt-1 flex-shrink-0" />

@@ -15,7 +15,6 @@ import { scamTypeShortLabel } from "@/lib/scam-type-labels";
 interface ExtractedPoint {
   type: DataPointType;
   value: string;
-  confidence: number;
 }
 
 interface SmartPasteProps {
@@ -85,18 +84,12 @@ export function SmartPaste({ onExtracted, onScamTypeDetected }: SmartPasteProps)
     setExtractedPoints((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const getConfidenceColor = (confidence: number) => {
-    if (confidence >= 85) return "bg-green-100 text-green-800";
-    if (confidence >= 70) return "bg-yellow-100 text-yellow-800";
-    return "bg-orange-100 text-orange-800";
-  };
-
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2 mb-2">
         <Sparkles className="h-5 w-5 text-primary" />
         <span className="font-medium">{tr("Paste a Message", "Tampal Mesej")}</span>
-        <Badge variant="secondary" className="text-xs">{tr("AI-Powered", "Guna AI")}</Badge>
+        <Badge variant="secondary" className="text-xs">{tr("Uses AI", "Guna AI")}</Badge>
       </div>
 
       <p className="text-sm text-muted-foreground">
@@ -180,25 +173,16 @@ Contoh:
                       </Badge>
                       <span className="font-mono text-sm">{point.value}</span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`text-xs px-2 py-0.5 rounded ${getConfidenceColor(
-                          point.confidence
-                        )}`}
-                      >
-                        {point.confidence}%
-                      </span>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => removePoint(index)}
-                        className="h-6 w-6 p-0 text-muted-foreground hover:text-destructive"
-                        aria-label={tr("Remove", "Buang")}
-                      >
-                        ×
-                      </Button>
-                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => removePoint(index)}
+                      className="h-6 w-6 p-0 text-muted-foreground hover:text-destructive"
+                      aria-label={tr("Remove", "Buang")}
+                    >
+                      ×
+                    </Button>
                   </div>
                 ))}
               </div>

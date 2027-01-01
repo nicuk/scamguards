@@ -136,13 +136,10 @@ export function detectInputType(input: string): string {
 
   const digits = trimmed.replace(/\D/g, "");
 
-  // Malaysian phone patterns
-  if (
-    trimmed.startsWith("+60") ||
-    digits.startsWith("60") ||
-    digits.startsWith("01") ||
-    (digits.startsWith("0") && digits.length >= 9 && digits.length <= 12)
-  ) {
+  // Only a complete phone number counts: many bank accounts also start with 0
+  // or 60. This is a guess for the label and the report form; the search looks
+  // a number up as both (lookupsFor in lib/search.ts)
+  if (trimmed.startsWith("+60") || isValidMalaysianPhone(trimmed)) {
     return "phone";
   }
 

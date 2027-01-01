@@ -1,15 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { analyzeSearchResults } from "@/lib/ai/analyze";
 import { normalizeDataPoint } from "@/lib/utils/normalize";
-import {
-  confidenceFor,
-  fetchIdentifierTrust,
-  heatLevelFor,
-  strongestTrust,
-  type IdentifierTrust,
-} from "@/lib/trust";
-import { containsPattern, mergeById, topIdentifiers } from "@/lib/search";
+import { fetchIdentifierTrust, strongestTrust, type IdentifierTrust } from "@/lib/trust";
+import { containsPattern, lookupsFor, mergeById, topIdentifiers } from "@/lib/search";
+import { countReports, reportedPages, type SearchResult } from "@/lib/search-result";
 
 interface SearchInput {
   type: string;
@@ -26,8 +20,6 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const { inputs } = body as { inputs: SearchInput[] };
-    // The language the summary is written in
-    const lang = body.lang === "ms" ? "ms" : "en";
 
     if (!inputs || inputs.length === 0) {
       return NextResponse.json(
@@ -38,14 +30,9 @@ export async function POST(request: NextRequest) {
 
     const supabase = await createClient();
 
-    // Normalize all inputs
-    const normalizedInputs = inputs.map((input) => ({
-      ...input,
-      normalizedValue: normalizeDataPoint(input.type, input.value),
-    }));
-
-    // Search for matching data points (exact + fuzzy for names)
-    const matchPromises = normalizedInputs.map(async (input) => {
+    // Search for matching data points (exact + fuzzy for names). A failed
+    // lookup is an error: answering "no reports" would be a false all-clear.
+    const matchPromises = inputs.map(async (input) => {
       // For names, use fuzzy matching; for others, use exact match
       if (input.type === "name" || input.type === "company") {
         // Partial match on either column. Two queries merged here rather than
@@ -56,7 +43,7 @@ export async function POST(request: NextRequest) {
             .from("data_points")
             .select("*, reports(*)")
             .eq("type", input.type)
-            .ilike("normalized_value", containsPattern(input.normalizedValue)),
+            .ilike("normalized_value", containsPattern(normalizeDataPoint(input.type, input.value))),
           supabase
             .from("data_points")
             .select("*, reports(*)")
@@ -64,9 +51,8 @@ export async function POST(request: NextRequest) {
             .ilike("value", containsPattern(input.value)),
         ]);
 
-        if (byNormalized.error || byValue.error) {
-          console.error("Fuzzy search error:", byNormalized.error || byValue.error);
-        }
+        const failed = byNormalized.error || byValue.error;
+        if (failed) throw new Error(`Name lookup failed: ${failed.message}`);
         type Row = AnyRecord & { id: string };
         return mergeById(
           (byNormalized.data || []) as Row[],
@@ -74,17 +60,19 @@ export async function POST(request: NextRequest) {
         );
       } else {
         // Exact match for phone, email, etc.
-        const { data, error } = await supabase
-          .from("data_points")
-          .select("*, reports(*)")
-          .eq("normalized_value", input.normalizedValue)
-          .eq("type", input.type);
+        const found = await Promise.all(
+          lookupsFor(input.type, input.value).map(({ types, value }) =>
+            supabase
+              .from("data_points")
+              .select("*, reports(*)")
+              .eq("normalized_value", value)
+              .in("type", types)
+          )
+        );
 
-        if (error) {
-          console.error("Search error:", error);
-          return [];
-        }
-        return (data || []) as AnyRecord[];
+        const failed = found.find((f) => f.error)?.error;
+        if (failed) throw new Error(`Lookup failed: ${failed.message}`);
+        return found.flatMap((f) => (f.data || []) as AnyRecord[]);
       }
     });
 
@@ -110,26 +98,11 @@ export async function POST(request: NextRequest) {
 
     const matchedReports = Array.from(reportMap.values());
 
-    // Date range and per-report facts, over every matched active report
-    let dateRange: { earliest: string; latest: string } | undefined;
-    if (matchedReports.length > 0) {
-      const dates = matchedReports.map((r) => new Date(r.created_at).getTime());
-      dateRange = {
-        earliest: new Date(Math.min(...dates)).toISOString(),
-        latest: new Date(Math.max(...dates)).toISOString(),
-      };
-    }
-    // Evidence attached and moderator-verified are separate facts: an upload
-    // is not a check.
-    const evidenceCount = matchedReports.filter((r) => r.evidence_url).length;
-    const moderatorVerifiedCount = matchedReports.filter((r) => r.is_verified).length;
-    const disputedCount = matchedReports.filter((r) => r.is_disputed).length;
-
-    // Separate reporters and heat come from get_identifier_trust, per exact
-    // identifier. A search can match several identifiers (several inputs, or
-    // a fuzzy name match), so we show the strongest single identifier and
-    // never add identifiers together. Past the cap, the identifiers in the
-    // most matched reports are the ones looked up.
+    // Separate sources come from get_identifier_trust, per exact identifier. A
+    // search can match several identifiers (several inputs, or a fuzzy name
+    // match), so we show the strongest single identifier and never add
+    // identifiers together. Past the cap, the identifiers in the most matched
+    // reports are the ones looked up.
     const { identifiers: checkedIdentifiers, total: identifierCount } = topIdentifiers(
       matchedReports as { id: string; matched_points: { type: string; normalized_value: string }[] }[],
       MAX_TRUST_LOOKUPS
@@ -143,16 +116,13 @@ export async function POST(request: NextRequest) {
     const strongest = strongestTrust(
       trusts.filter((t): t is IdentifierTrust => t !== null)
     );
-    const uniqueReporters = strongest.distinctSources;
-    const heatLevel = heatLevelFor(uniqueReporters);
-    const confidenceScore = confidenceFor(uniqueReporters);
 
-    // Verdict by rule, summary sentence by AI
-    const analysis = await analyzeSearchResults(
-      matchedReports,
-      { distinctSources: uniqueReporters },
-      lang
-    );
+    const result: SearchResult = {
+      ...countReports(matchedReports),
+      uniqueReporters: strongest.distinctSources,
+      identifierCount,
+      pages: reportedPages(checkedIdentifiers),
+    };
 
     // Log the search (audit trail)
     await supabase.from("audit_logs").insert({
@@ -161,32 +131,11 @@ export async function POST(request: NextRequest) {
         input_count: inputs.length,
         input_types: inputs.map((i) => i.type),
         match_count: matchedReports.length,
-        result_status: analysis.status,
+        result_status: matchedReports.length > 0 ? "suspicious" : "no_known_info",
       },
     });
 
-    return NextResponse.json({
-      analysis,
-      reportCount: matchedReports.length,
-      dateRange,
-      evidenceCount,
-      moderatorVerifiedCount,
-      disputedCount,
-      uniqueReporters,
-      identifierCount,
-      scammerProfile: {
-        totalReportCount: matchedReports.length,
-        distinctSources: uniqueReporters,
-        confidenceScore,
-        heatLevel,
-        corroborated: uniqueReporters >= 2,
-        message: uniqueReporters >= 2
-          ? `Reported by ${uniqueReporters} separate reporters`
-          : matchedReports.length > 0
-            ? "Reported, but not yet by more than one reporter"
-            : null,
-      },
-    });
+    return NextResponse.json(result);
   } catch (error) {
     console.error("Search API error:", error);
     return NextResponse.json(

@@ -43,7 +43,7 @@ export async function GET() {
   <channel>
     <title>ScamGuards Malaysia</title>
     <link>${SITE_URL}</link>
-    <description>AI-powered scam detection and prevention guides for Malaysia. Check scammers, report fraud, protect the community.</description>
+    <description>Scam warnings and prevention guides for Malaysia, in Bahasa Melayu and English. Check a number, report a scammer.</description>
     <language>en-MY</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
     <atom:link href="${SITE_URL}/feed.xml" rel="self" type="application/rss+xml"/>

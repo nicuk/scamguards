@@ -1,4 +1,4 @@
-// AI-powered data extraction from unstructured text
+// Picks phone numbers, accounts and other details out of pasted text
 // Uses Qwen to identify phone numbers, emails, bank accounts, etc.
 
 import { QWEN_CHAT_URL } from "@/lib/ai/qwen";
@@ -163,8 +163,8 @@ export async function extractDataPoints(text: string): Promise<ExtractionResult>
 function fallbackExtraction(text: string): ExtractionResult {
   const dataPoints: ExtractedDataPoint[] = [];
 
-  // Malaysian phone numbers
-  const phoneRegex = /(?:\+?60|0)[1-9]\d{1,2}[-\s]?\d{3,4}[-\s]?\d{4}/g;
+  // Malaysian phone numbers, never a piece of a longer bank account number
+  const phoneRegex = /(?<!\d)(?:\+?60|0)[1-9]\d{1,2}[-\s]?\d{3,4}[-\s]?\d{4}(?!\d)/g;
   const phones = text.match(phoneRegex) || [];
   phones.forEach((phone) => {
     dataPoints.push({ type: "phone", value: phone.trim(), confidence: 85 });

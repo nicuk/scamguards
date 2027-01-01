@@ -180,12 +180,6 @@ export function SmartReportPaste({ onAnalyzed, onBatchAnalyzed, adjustScamType }
     setExpandedScammer(null);
   };
 
-  const getConfidenceColor = (confidence: number) => {
-    if (confidence >= 85) return "bg-green-100 text-green-800";
-    if (confidence >= 70) return "bg-yellow-100 text-yellow-800";
-    return "bg-orange-100 text-orange-800";
-  };
-
   const selectedCount = result?.scammers?.filter(s => s.selected).length || 0;
   const unlistedCount =
     result?.scammers?.filter(s => s.selected && identifierHint(s.dataPoints) !== null).length || 0;
@@ -195,7 +189,7 @@ export function SmartReportPaste({ onAnalyzed, onBatchAnalyzed, adjustScamType }
       <div className="flex items-center gap-2 mb-2">
         <Sparkles className="h-5 w-5 text-primary" />
         <span className="font-medium">{tr("Tell My Story", "Cerita Saya")}</span>
-        <Badge variant="secondary" className="text-xs">{tr("AI-Powered", "Guna AI")}</Badge>
+        <Badge variant="secondary" className="text-xs">{tr("Uses AI", "Guna AI")}</Badge>
       </div>
 
       <p className="text-sm text-muted-foreground">
@@ -345,9 +339,6 @@ Yee Rong - Carousell - Scam Labubu'`
                         {scammer.scamType && (
                           <Badge variant="outline">
                             {scamTypeLabel(scammer.scamType, lang)}
-                            <span className={`ml-1 text-xs px-1 rounded ${getConfidenceColor(scammer.scamTypeConfidence)}`}>
-                              {scammer.scamTypeConfidence}%
-                            </span>
                           </Badge>
                         )}
                         {scammer.amountLost && (
@@ -370,22 +361,17 @@ Yee Rong - Carousell - Scam Labubu'`
                               </Badge>
                               <span className="font-mono">{point.value}</span>
                             </div>
-                            <div className="flex items-center gap-1">
-                              <span className={`text-xs px-1.5 py-0.5 rounded ${getConfidenceColor(point.confidence)}`}>
-                                {point.confidence}%
-                              </span>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  removeDataPoint(scammer.id, index);
-                                }}
-                                className="text-muted-foreground hover:text-destructive ml-1"
-                                aria-label={tr("Remove", "Buang")}
-                              >
-                                ×
-                              </button>
-                            </div>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                removeDataPoint(scammer.id, index);
+                              }}
+                              className="text-muted-foreground hover:text-destructive ml-1"
+                              aria-label={tr("Remove", "Buang")}
+                            >
+                              ×
+                            </button>
                           </div>
                         ))}
                       </div>
@@ -457,9 +443,6 @@ Yee Rong - Carousell - Scam Labubu'`
                         <Badge variant="outline">
                           {scamTypeLabel(result.scammers[0].scamType, lang)}
                         </Badge>
-                        <span className={`text-xs px-1.5 py-0.5 rounded ${getConfidenceColor(result.scammers[0].scamTypeConfidence)}`}>
-                          {result.scammers[0].scamTypeConfidence}%
-                        </span>
                       </div>
                     )}
                     {result.scammers[0].platform && (
@@ -496,21 +479,16 @@ Yee Rong - Carousell - Scam Labubu'`
                               </Badge>
                               <span className="font-mono text-sm">{point.value}</span>
                             </div>
-                            <div className="flex items-center gap-2">
-                              <span className={`text-xs px-2 py-0.5 rounded ${getConfidenceColor(point.confidence)}`}>
-                                {point.confidence}%
-                              </span>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => removeDataPoint(result.scammers[0].id, index)}
-                                className="h-6 w-6 p-0 text-muted-foreground hover:text-destructive"
-                                aria-label={tr("Remove", "Buang")}
-                              >
-                                ×
-                              </Button>
-                            </div>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => removeDataPoint(result.scammers[0].id, index)}
+                              className="h-6 w-6 p-0 text-muted-foreground hover:text-destructive"
+                              aria-label={tr("Remove", "Buang")}
+                            >
+                              ×
+                            </Button>
                           </div>
                         ))}
                       </div>

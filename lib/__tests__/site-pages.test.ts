@@ -59,7 +59,7 @@ describe("about, contact and privacy", () => {
 describe("the privacy policy matches the code", () => {
   it.each([
     ["Alibaba Cloud", "lib/ai/extract.ts", /QWEN_CHAT_URL/],
-    ["Alibaba Cloud", "lib/ai/analyze.ts", /QWEN_CHAT_URL/],
+    ["Alibaba Cloud", "lib/ai/report-analyzer.ts", /QWEN_CHAT_URL/],
     ["Google Analytics", "components/analytics.tsx", /googletagmanager/],
     ["Slack", "app/api/sponsors/enquiry/route.ts", /slack/i],
     ["**Vercel** ", "app/layout.tsx", /@vercel\/analytics/],

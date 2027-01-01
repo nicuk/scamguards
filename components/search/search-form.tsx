@@ -119,7 +119,7 @@ export function SearchForm() {
   return (
     <Card className="max-w-2xl mx-auto">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+        <CardTitle as="h2" className="flex items-center gap-2">
           <Search className="h-5 w-5" />
           {tr("Enter the Details", "Isi Maklumat")}
         </CardTitle>
@@ -132,9 +132,9 @@ export function SearchForm() {
         <div className="mb-6 p-4 rounded-lg bg-muted/60 border text-sm space-y-2">
           <p className="font-medium">{tr("What you'll see after checking:", "Apa yang anda akan lihat selepas menyemak:")}</p>
           <ul className="text-muted-foreground space-y-1">
-            <li className="flex items-start gap-2"><span className="mt-0.5 shrink-0">→</span><span>{tr("A risk score showing how likely this contact is a scammer.", "Skor risiko yang menunjukkan kemungkinan ia milik scammer.")}</span></li>
-            <li className="flex items-start gap-2"><span className="mt-0.5 shrink-0">→</span><span>{tr("How many times this number, email, or account has been reported.", "Berapa kali nombor, e-mel atau akaun itu dilaporkan.")}</span></li>
-            <li className="flex items-start gap-2"><span className="mt-0.5 shrink-0">→</span><span>{tr("The types of scams linked to it and any other accounts connected to the same scammer.", "Jenis scam yang dikaitkan dengannya, dan akaun lain yang dikaitkan dengan scammer yang sama.")}</span></li>
+            <li className="flex items-start gap-2"><span className="mt-0.5 shrink-0">→</span><span>{tr("How many reports mention this number, email or account.", "Berapa laporan yang menyebut nombor, e-mel atau akaun itu.")}</span></li>
+            <li className="flex items-start gap-2"><span className="mt-0.5 shrink-0">→</span><span>{tr("How many separate sources they came from, and when they were added.", "Berapa sumber berasingan, dan bila laporan itu dimasukkan.")}</span></li>
+            <li className="flex items-start gap-2"><span className="mt-0.5 shrink-0">→</span><span>{tr("The type of scam, and a link to read what was reported.", "Jenis scam, dan pautan untuk membaca apa yang dilaporkan.")}</span></li>
           </ul>
         </div>
 

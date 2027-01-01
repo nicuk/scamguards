@@ -94,7 +94,7 @@ export function RecentReportsFeed() {
                       &ldquo;{r.snippet}&rdquo;
                     </span>
                   )}
-                  <span className="text-muted-foreground/60 text-xs">
+                  <span className="text-muted-foreground text-xs">
                     {timeAgo(r.createdAt, lang)}
                   </span>
                 </div>

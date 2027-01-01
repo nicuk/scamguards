@@ -41,7 +41,13 @@ const BANNED: Array<[string, RegExp, string[]]> = [
   ["the superseded rise", /76%/, []],
   ["January-November 2025 figures labelled 2024", /(28,698|14,881|9,296|978)[^.\n]{0,80}\b(in|pada) 2024|(715\.7|123\.7|43\.7) (million|juta)[^.\n]{0,60}\b(in|pada) 2024/i, []],
   ["links to an article nobody could open", /scoop\.my/i, []],
-  ["a claim to be the only one", /only free AI-powered/i, []],
+  ["a claim to be the only one", /only free (AI|scam)/i, []],
+  // A search is a lookup of reports: no score, no "safe" result, no AI (lib/search-result.ts)
+  ["a score or risk level on a result", /how sure we are|confidence score|risk (score|level)|(skor|tahap) (keyakinan|risiko)/i, []],
+  ["a result that says nothing is wrong", /suspicious patterns|corak mencurigakan|["“;]clear["”&\\]|suspicious, unknown|looks safe/i, []],
+  ["AI doing the check", /\bAI[- ]powered|dikuasakan (oleh )?AI\b|\bAI (scam check|scans|analysis)|analisis AI\b|\bAI (kami )?(imbas|semak|cari |terus menyemak|akan tunjukkan)|our AI (instantly )?(searches|checks)/i, []],
+  // Pasted text goes to an AI service before the report is submitted (the privacy page says so)
+  ["pasted text not being sent", /(nothing|anything) is sent|(tiada|sebelum) apa(-apa)? dihantar/i, []],
   ["thousands of reports", /(ribuan|thousands of) (community |scam )?(laporan|reports)/i, []],
   ["official databases as our source", /compiled from public reports|official databases/i, []],
 ];
@@ -102,5 +108,11 @@ describe("scam figures", () => {
 
   it("llm.txt is the same file as llms.txt", () => {
     expect(read("public/llm.txt")).toBe(read("public/llms.txt"));
+  });
+
+  it("llms.txt gives every address as a named link", () => {
+    const text = read("public/llms.txt");
+    expect(text.match(/\]\(https:\/\//g)!.length).toBeGreaterThan(20);
+    expect(text).not.toMatch(/(?<!\]\()https?:\/\//);
   });
 });

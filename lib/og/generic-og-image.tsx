@@ -117,7 +117,7 @@ export function GenericOgImage() {
           fontSize: 24,
         }}
       >
-        Free • Community-Driven • AI-Powered Analysis
+        Free • Community-Driven • No Sign-Up
       </div>
     </div>
   );

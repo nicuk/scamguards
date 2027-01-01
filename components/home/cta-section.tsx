@@ -16,12 +16,12 @@ export function CtaSection() {
             ? "Jangan Jadi Mangsa Seterusnya"
             : "Don\u2019t Be the Next Victim"}
         </h2>
-        <p className="text-primary-foreground/80 mb-4 max-w-2xl mx-auto text-lg">
+        <p className="text-primary-foreground/90 mb-4 max-w-2xl mx-auto text-lg">
           {lang === "ms"
             ? "Setiap hari, rakyat Malaysia kehilangan wang kepada penipu. Semak dahulu sebelum anda bayar — atau laporkan jika anda sudah kena tipu."
             : "Every day, Malaysians lose money to scammers. Check first before you pay — or report if you\u2019ve already been cheated."}
         </p>
-        <p className="text-primary-foreground/60 mb-8 text-sm">
+        <p className="text-primary-foreground/90 mb-8 text-sm">
           {lang === "ms"
             ? "Percuma. Tiada daftar. 10 saat sahaja."
             : "Free. No sign-up. 10 seconds."}
